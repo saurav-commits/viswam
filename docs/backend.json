@@ -51,6 +51,7 @@
         "targetExam": { "type": "string" },
         "price": { "type": "string" },
         "color": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "targetExam"]

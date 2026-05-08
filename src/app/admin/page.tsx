@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { 
@@ -21,7 +21,9 @@ import {
   Youtube,
   FileVideo,
   Eye,
-  BookMarked
+  BookMarked,
+  Image as ImageIcon,
+  X
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -41,6 +43,7 @@ import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import Link from 'next/link';
+import Image from 'next/image';
 
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
@@ -56,9 +59,10 @@ export default function SuperuserDashboard() {
   const [isCourseOpen, setIsCourseOpen] = useState(false);
   
   const [newSession, setNewSession] = useState({ title: '', url: '', type: 'youtube' });
-  const [newCourse, setNewCourse] = useState({ title: '', targetExam: 'NEET', description: '', color: '#8AC7FF' });
+  const [newCourse, setNewCourse] = useState({ title: '', targetExam: 'NEET', description: '', thumbnailUrl: '' });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
@@ -135,6 +139,7 @@ export default function SuperuserDashboard() {
     setIsSubmitting(true);
     const courseData = {
       ...newCourse,
+      color: '#8AC7FF', // Default fallback color
       createdAt: new Date().toISOString()
     };
 
@@ -150,7 +155,7 @@ export default function SuperuserDashboard() {
 
     toast({ title: "Success", description: "Course added successfully." });
     setIsCourseOpen(false);
-    setNewCourse({ title: '', targetExam: 'NEET', description: '', color: '#8AC7FF' });
+    setNewCourse({ title: '', targetExam: 'NEET', description: '', thumbnailUrl: '' });
     setIsSubmitting(false);
   };
 
@@ -170,6 +175,17 @@ export default function SuperuserDashboard() {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: docRef.path, operation: 'delete' }));
     });
     toast({ title: "Deleted", description: "Course removed successfully." });
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setNewCourse({ ...newCourse, thumbnailUrl: reader.result as string });
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const extractYoutubeId = (url: string) => {
@@ -290,8 +306,35 @@ export default function SuperuserDashboard() {
                     <Input placeholder="Course Name" className="bg-white/5" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground uppercase">Background Color (Hex)</Label>
-                    <Input placeholder="#8AC7FF" className="bg-white/5" value={newCourse.color} onChange={(e) => setNewCourse({...newCourse, color: e.target.value})} />
+                    <Label className="text-xs text-muted-foreground uppercase">Course Thumbnail</Label>
+                    {newCourse.thumbnailUrl ? (
+                      <div className="relative aspect-video rounded-xl overflow-hidden group">
+                        <img src={newCourse.thumbnailUrl} alt="Preview" className="w-full h-full object-cover" />
+                        <button 
+                          onClick={() => setNewCourse({...newCourse, thumbnailUrl: ''})}
+                          className="absolute top-2 right-2 p-1 bg-black/50 rounded-full hover:bg-black/70"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        className="w-full h-24 border-dashed border-white/20 bg-white/5 hover:bg-white/10 flex flex-col gap-2"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                        <span className="text-xs font-medium">Select Thumbnail from Gallery</span>
+                      </Button>
+                    )}
+                    <input 
+                      type="file" 
+                      ref={fileInputRef} 
+                      className="hidden" 
+                      accept="image/*" 
+                      onChange={handleFileSelect} 
+                    />
                   </div>
                 </div>
                 <DialogFooter>
@@ -311,8 +354,12 @@ export default function SuperuserDashboard() {
               {courses?.map((course: any) => (
                 <div key={course.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10">
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg flex items-center justify-center font-black text-[10px]" style={{ backgroundColor: course.color, color: '#0A0E17' }}>
-                      {course.targetExam}
+                    <div className="w-10 h-10 rounded-lg flex items-center justify-center font-black text-[10px] overflow-hidden bg-white/10">
+                      {course.thumbnailUrl ? (
+                        <img src={course.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <span style={{ color: '#8AC7FF' }}>{course.targetExam}</span>
+                      )}
                     </div>
                     <div>
                       <h4 className="font-bold text-sm">{course.title}</h4>

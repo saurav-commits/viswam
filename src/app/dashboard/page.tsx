@@ -215,13 +215,18 @@ export default function StudentDashboard() {
               [1, 2].map(i => <div key={i} className="h-48 bg-white/5 rounded-[2.5rem] animate-pulse" />)
             ) : (
               dbCourses?.map((course: any) => (
-                <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-8 relative overflow-hidden group" style={{ backgroundColor: course.color || '#8AC7FF' }}>
+                <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-8 relative overflow-hidden group min-h-[200px]" style={{ backgroundColor: course.color || '#8AC7FF' }}>
+                  {course.thumbnailUrl && (
+                    <div className="absolute inset-0 opacity-40">
+                      <img src={course.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+                    </div>
+                  )}
                   <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl -mr-16 -mt-16" />
                   <div className="relative z-10">
                     <h4 className="font-black text-slate-900 text-4xl tracking-tighter italic uppercase">{course.targetExam}</h4>
                     <p className="text-slate-800 text-sm font-bold mt-2 truncate">{course.title}</p>
                   </div>
-                  <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 text-sm font-bold shadow-lg shadow-black/20">
+                  <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 text-sm font-bold shadow-lg shadow-black/20 mt-auto relative z-10">
                     Unlock Course
                   </Button>
                 </Card>
