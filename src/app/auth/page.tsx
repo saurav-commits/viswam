@@ -29,13 +29,10 @@ export default function AuthPage() {
   useEffect(() => {
     if (!auth || !recaptchaContainerRef.current) return;
 
-    // Initialize reCAPTCHA verifier only once
     if (!recaptchaVerifier.current) {
       recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         size: 'invisible',
-        callback: () => {
-          // reCAPTCHA solved automatically
-        },
+        callback: () => {},
         'expired-callback': () => {
           toast({
             variant: "destructive",
@@ -45,15 +42,10 @@ export default function AuthPage() {
         }
       });
       
-      // Pre-render the reCAPTCHA for faster response
       recaptchaVerifier.current.render().catch(err => {
         console.error("Failed to render reCAPTCHA:", err);
       });
     }
-
-    return () => {
-      // Avoid clearing too frequently to prevent lag
-    };
   }, [auth, toast]);
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -63,8 +55,6 @@ export default function AuthPage() {
     setIsLoading(true);
     try {
       const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`;
-      
-      // Use the pre-initialized verifier
       const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current);
       setConfirmationResult(confirmation);
       setStep('otp');
@@ -79,7 +69,6 @@ export default function AuthPage() {
         title: "Error",
         description: error.message || "Failed to send OTP. Please try again.",
       });
-      // Reset reCAPTCHA if it fails
       if (recaptchaVerifier.current) {
         recaptchaVerifier.current.clear();
         recaptchaVerifier.current = null;
@@ -96,18 +85,13 @@ export default function AuthPage() {
     setIsLoading(true);
     try {
       const result = await confirmationResult.confirm(otp);
-      
-      // Immediately update profile if name was provided
       if (result.user && displayName) {
         await updateProfile(result.user, { displayName });
       }
-      
       toast({
         title: "Welcome!",
         description: "Logged in successfully.",
       });
-      
-      // Force immediate replacement to dashboard
       router.replace('/dashboard');
     } catch (error: any) {
       toast({
@@ -132,7 +116,7 @@ export default function AuthPage() {
       <div className="w-full max-w-md space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500 relative z-10 mx-auto md:mx-0">
         <div className="space-y-3">
           <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
-            {step === 'phone' ? 'Join the Class' : 'Verify Identity'}
+            {step === 'phone' ? 'Login or Signup' : 'Verify Identity'}
           </h2>
           <p className="text-muted-foreground text-lg">
             {step === 'phone' 
@@ -142,7 +126,6 @@ export default function AuthPage() {
         </div>
 
         <div className="space-y-6">
-          {/* Hidden reCAPTCHA container */}
           <div ref={recaptchaContainerRef} className="hidden" />
           
           {step === 'phone' ? (
