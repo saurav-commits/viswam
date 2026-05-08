@@ -77,8 +77,8 @@ export function SidebarNav() {
             <span className="text-xs font-bold uppercase tracking-wider">Support Us</span>
           </div>
           <p className="text-xs text-muted-foreground mb-3">Make a difference in education.</p>
-          <Button variant="secondary" size="sm" className="w-full bg-tertiary text-white hover:bg-tertiary/90 h-8 rounded-lg text-xs font-bold">
-            Donate Now
+          <Button asChild variant="secondary" size="sm" className="w-full bg-tertiary text-white hover:bg-tertiary/90 h-8 rounded-lg text-xs font-bold">
+            <Link href="/dashboard/donate">Donate Now</Link>
           </Button>
         </div>
 

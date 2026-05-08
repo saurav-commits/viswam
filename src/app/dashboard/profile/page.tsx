@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useUser, useAuth } from '@/firebase';
@@ -83,7 +84,7 @@ export default function ProfilePage() {
           <h2 className="text-sm font-medium text-[#44474E] px-1">App</h2>
           <div className="space-y-2">
             <ProfileLink 
-              href="#" 
+              href="/dashboard/donate" 
               icon={<CircleDollarSign className="w-6 h-6" />} 
               label="Donate Us" 
             />
