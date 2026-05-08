@@ -1,8 +1,7 @@
-
 "use client";
 
-import { useMemo } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useMemo, use } from 'react';
+import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { 
@@ -20,11 +19,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export default function VideoWatchPage() {
+export default function VideoWatchPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const router = useRouter();
-  const params = useParams();
+  const { sessionId } = use(params);
   const db = useFirestore();
-  const sessionId = params.sessionId as string;
 
   const sessionRef = useMemo(() => {
     if (!db || !sessionId) return null;
@@ -58,90 +56,102 @@ export default function VideoWatchPage() {
   return (
     <div className="min-h-screen bg-[#F0F2F5] text-slate-900 font-body pb-12">
       {/* Top Header */}
-      <div className="flex items-center justify-between p-4 sticky top-0 bg-[#F0F2F5] z-50">
+      <div className="flex items-center justify-between p-4 md:p-6 lg:px-12 sticky top-0 bg-[#F0F2F5]/80 backdrop-blur-md z-50 max-w-7xl mx-auto w-full">
         <Button 
           variant="ghost" 
           size="icon" 
-          className="rounded-full bg-white/80 shadow-sm"
+          className="rounded-full bg-white shadow-sm hover:bg-slate-50"
           onClick={() => router.back()}
         >
           <ArrowLeft className="w-5 h-5" />
         </Button>
-        <div className="flex gap-2">
-          <Button variant="ghost" size="icon" className="rounded-full bg-white/80 shadow-sm">
+        <div className="flex gap-3">
+          <Button variant="ghost" size="icon" className="rounded-full bg-white shadow-sm hover:bg-slate-50">
             <Share2 className="w-5 h-5" />
           </Button>
-          <Button variant="ghost" size="icon" className="rounded-full bg-white/80 shadow-sm">
+          <Button variant="ghost" size="icon" className="rounded-full bg-white shadow-sm hover:bg-slate-50">
             <MoreVertical className="w-5 h-5" />
           </Button>
         </div>
       </div>
 
-      <div className="max-w-md mx-auto px-4 space-y-4">
-        {/* Video Player Section */}
-        <div className="rounded-2xl overflow-hidden border-4 border-[#5E5ED3] aspect-video bg-white shadow-xl relative group">
-          {isYoutube ? (
-            <iframe 
-              className="w-full h-full"
-              src={videoSrc}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          ) : (
-            <video 
-              className="w-full h-full object-cover" 
-              controls 
-              autoPlay 
-              src={videoSrc} 
-            />
-          )}
-        </div>
-
-        {/* Title & Stats Section */}
-        <Card className="rounded-[2rem] bg-[#E8EDF7] border-none p-6 shadow-sm">
-          <h1 className="text-2xl font-black uppercase tracking-tight text-slate-900 mb-2">
-            {session.title}
-          </h1>
-          <div className="flex items-center gap-2 text-slate-500 text-sm font-medium">
-            <span>1.2M views</span>
-            <span className="opacity-50">•</span>
-            <span>3 months ago</span>
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:items-start">
+        {/* Main Video Section */}
+        <div className="lg:col-span-8 space-y-6">
+          <div className="rounded-[2rem] overflow-hidden border-4 border-[#5E5ED3] aspect-video bg-black shadow-2xl relative group ring-8 ring-white/50">
+            {isYoutube ? (
+              <iframe 
+                className="w-full h-full"
+                src={videoSrc}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <video 
+                className="w-full h-full object-contain" 
+                controls 
+                autoPlay 
+                src={videoSrc} 
+              />
+            )}
           </div>
-        </Card>
 
-        {/* Interaction Bar */}
-        <div className="flex justify-between items-center px-2">
-          <InteractionButton icon={<ThumbsUp className="w-5 h-5" />} label="Like" />
-          <InteractionButton icon={<ThumbsDown className="w-5 h-5" />} label="Dislike" />
-          <InteractionButton icon={<Flag className="w-5 h-5" />} label="Report" />
-          <InteractionButton icon={<MessageSquare className="w-5 h-5" />} label="Feedback" />
-        </div>
+          <Card className="rounded-[2.5rem] bg-white border-none p-8 shadow-xl shadow-slate-200/50">
+            <div className="space-y-4">
+              <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tight text-slate-900 leading-tight">
+                {session.title}
+              </h1>
+              <div className="flex items-center gap-3 text-slate-400 text-sm font-bold uppercase tracking-wider">
+                <span>1.2M views</span>
+                <span className="opacity-30">•</span>
+                <span>Uploaded {new Date(session.startTime).toLocaleDateString()}</span>
+              </div>
+            </div>
 
-        {/* Instructor & Action Section */}
-        <div className="bg-white rounded-[2rem] p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-lg overflow-hidden border border-slate-100 flex items-center justify-center bg-slate-50">
-                <Avatar className="w-full h-full rounded-none">
+            <div className="mt-8 pt-8 border-t border-slate-100 flex flex-wrap gap-4 items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Avatar className="w-14 h-14 rounded-2xl border border-slate-100">
                   <AvatarImage src="https://picsum.photos/seed/faculty/100" />
                   <AvatarFallback><User /></AvatarFallback>
                 </Avatar>
+                <div>
+                  <h4 className="font-bold text-lg text-slate-900 uppercase leading-none">{session.tutor || 'PVV SATYANARAYANA'}</h4>
+                  <p className="text-xs text-slate-500 font-bold uppercase tracking-widest mt-1">Physics Faculty</p>
+                </div>
               </div>
-              <div>
-                <h4 className="font-bold text-sm text-slate-900 uppercase">{session.tutor || 'PVV SATYANARAYANA'}</h4>
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Physics Faculty</p>
-              </div>
+              <Button className="bg-[#121212] hover:bg-slate-800 text-white rounded-full px-8 h-12 font-black text-sm uppercase tracking-widest shadow-lg transition-all active:scale-95">
+                ASK DOUBT
+              </Button>
             </div>
-            <Button className="bg-[#121212] hover:bg-slate-800 text-white rounded-full px-6 h-10 font-black text-xs uppercase tracking-widest shadow-lg">
-              ASK DOUBT
-            </Button>
+          </Card>
+        </div>
+
+        {/* Sidebar/Details Section */}
+        <div className="lg:col-span-4 space-y-8">
+          {/* Interaction Bar */}
+          <div className="grid grid-cols-4 gap-4 px-2">
+            <InteractionButton icon={<ThumbsUp className="w-6 h-6" />} label="Like" />
+            <InteractionButton icon={<ThumbsDown className="w-6 h-6" />} label="Dislike" />
+            <InteractionButton icon={<Flag className="w-6 h-6" />} label="Report" />
+            <InteractionButton icon={<MessageSquare className="w-6 h-6" />} label="Feedback" />
           </div>
 
-          <div className="bg-[#E8EDF7] rounded-3xl p-6">
-            <p className="text-slate-600 text-sm leading-relaxed font-medium">
-              {session.description || `${session.title} is a core branch of physics that studies the relationships between heat, work, temperature, and energy, governing how energy is transferred and transformed in physical systems.`}
+          <Card className="rounded-[2.5rem] bg-[#E8EDF7] border-none p-8 space-y-6">
+            <h3 className="font-bold text-slate-900 uppercase tracking-widest text-xs">About this Session</h3>
+            <p className="text-slate-600 text-base leading-relaxed font-medium">
+              {session.description || `${session.title} is a specialized study track designed to bridge the gap between theoretical understanding and practical application in physics. In this session, we deep-dive into core principles and solve complex numerical problems.`}
             </p>
-          </div>
+            <div className="space-y-3 pt-4">
+              <div className="flex items-center gap-3 text-sm font-bold text-slate-700">
+                 <div className="w-2 h-2 rounded-full bg-[#5E5ED3]" />
+                 <span>Topic: Classical Mechanics</span>
+              </div>
+              <div className="flex items-center gap-3 text-sm font-bold text-slate-700">
+                 <div className="w-2 h-2 rounded-full bg-[#5E5ED3]" />
+                 <span>Duration: {session.duration || 60} Minutes</span>
+              </div>
+            </div>
+          </Card>
         </div>
       </div>
     </div>
@@ -150,11 +160,11 @@ export default function VideoWatchPage() {
 
 function InteractionButton({ icon, label }: { icon: React.ReactNode, label: string }) {
   return (
-    <button className="flex flex-col items-center gap-1 group">
-      <div className="w-14 h-14 bg-[#E8EDF7] rounded-2xl flex items-center justify-center text-slate-700 group-hover:bg-[#5E5ED3] group-hover:text-white transition-all shadow-sm">
+    <button className="flex flex-col items-center gap-2 group">
+      <div className="w-16 h-16 bg-white rounded-[1.5rem] flex items-center justify-center text-slate-700 group-hover:bg-[#5E5ED3] group-hover:text-white transition-all shadow-md group-active:scale-90">
         {icon}
       </div>
-      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tighter">{label}</span>
+      <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{label}</span>
     </button>
   );
 }
