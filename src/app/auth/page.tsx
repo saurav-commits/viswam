@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,30 +9,90 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ArrowLeft, Loader2, Info } from 'lucide-react';
 import Link from 'next/link';
+import { useAuth } from '@/firebase';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AuthPage() {
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const auth = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
+  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
+  const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  const handleSendOtp = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!auth || !recaptchaContainerRef.current) return;
+
+    if (!recaptchaVerifier.current) {
+      recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+        size: 'invisible',
+        callback: () => {
+          // reCAPTCHA solved
+        }
+      });
+    }
+
+    return () => {
+      if (recaptchaVerifier.current) {
+        recaptchaVerifier.current.clear();
+        recaptchaVerifier.current = null;
+      }
+    };
+  }, [auth]);
+
+  const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth || !recaptchaVerifier.current) return;
+
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`;
+      const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current);
+      setConfirmationResult(confirmation);
       setStep('otp');
-    }, 1500);
+      toast({
+        title: "OTP Sent",
+        description: `A 6-digit code has been sent to ${formattedPhone}`,
+      });
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to send OTP. Please try again.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
+  const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!confirmationResult) return;
+
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await confirmationResult.confirm(otp);
+      toast({
+        title: "Success",
+        description: "Successfully logged in!",
+      });
       router.push('/dashboard');
-    }, 1500);
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Verification Failed",
+        description: "The code you entered is invalid. Please try again.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -55,6 +115,7 @@ export default function AuthPage() {
         </div>
 
         <div className="space-y-6">
+          <div ref={recaptchaContainerRef} />
           {step === 'phone' ? (
             <form onSubmit={handleSendOtp} className="space-y-6">
               <div className="space-y-3">

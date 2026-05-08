@@ -1,0 +1,62 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores extended information about a student or admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["student", "superuser"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "phoneNumber", "role"]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "Information about a live or recorded physics session.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "tutor": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "duration": { "type": "number" },
+        "status": { "type": "string", "enum": ["live", "upcoming", "recorded"] },
+        "thumbnailUrl": { "type": "string" },
+        "videoUrl": { "type": "string" }
+      },
+      "required": ["title", "tutor", "startTime", "status"]
+    },
+    "Test": {
+      "title": "Test",
+      "description": "Details about educational tests and mock exams.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "topics": { "type": "array", "items": { "type": "string" } },
+        "totalScore": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "totalScore"]
+    }
+  },
+  "auth": {
+    "providers": ["phone"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles and settings."
+    },
+    "/sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "List of all physics sessions."
+    },
+    "/tests/{testId}": {
+      "schema": "Test",
+      "description": "Available tests and mock exams."
+    }
+  }
+}
