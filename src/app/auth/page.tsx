@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ArrowLeft, Loader2, Info, User, Phone, Mail, Lock, Sparkles } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { ArrowLeft, Loader2, Info, User, Phone, Mail, Lock, Sparkles, LogOut, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useFirestore, useUser } from '@/firebase';
 import { 
@@ -17,18 +18,20 @@ import {
   updateProfile,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  User as FirebaseUser
+  User as FirebaseUser,
+  signOut
 } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from '@/lib/utils';
 
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com"];
 
 export default function AuthPage() {
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
-  const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  const [step, setStep] = useState<'phone' | 'otp' | 'quick-login'>('phone');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,17 +48,17 @@ export default function AuthPage() {
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  // Auto-redirect if already logged in
+  // Check if user is already logged in to show quick login card
   useEffect(() => {
     if (!userLoading && currentUser) {
-      handleRedirect(currentUser);
+      setStep('quick-login');
     }
   }, [currentUser, userLoading]);
 
   useEffect(() => {
     if (!auth || !recaptchaContainerRef.current) return;
 
-    if (!recaptchaVerifier.current && method === 'phone') {
+    if (!recaptchaVerifier.current && method === 'phone' && step === 'phone') {
       recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         size: 'invisible',
         callback: () => {},
@@ -72,7 +75,7 @@ export default function AuthPage() {
         console.error("Failed to render reCAPTCHA:", err);
       });
     }
-  }, [auth, toast, method]);
+  }, [auth, toast, method, step]);
 
   const handleRedirect = (user: FirebaseUser) => {
     const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
@@ -198,6 +201,17 @@ export default function AuthPage() {
     }
   };
 
+  const handleSwitchAccount = async () => {
+    if (!auth) return;
+    setIsLoading(true);
+    try {
+      await signOut(auth);
+      setStep('phone');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   if (userLoading) {
     return (
       <div className="min-h-screen bg-[#12151C] flex items-center justify-center">
@@ -216,182 +230,225 @@ export default function AuthPage() {
       </Link>
 
       <div className="w-full max-w-md space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500 relative z-10 mx-auto md:mx-0">
-        <div className="space-y-3">
-          <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
-            {step === 'otp' ? 'Verify Identity' : 'Login or Signup'}
-          </h2>
-          <p className="text-muted-foreground text-lg">
-            {step === 'otp' 
-              ? `Enter the 6-digit code we just sent you`
-              : 'Join the Viswam Physics community'}
-          </p>
-        </div>
+        
+        {step === 'quick-login' && currentUser ? (
+          <div className="space-y-8 animate-in zoom-in-95 duration-500">
+            <div className="space-y-2">
+              <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">Welcome Back</h2>
+              <p className="text-muted-foreground text-lg">Confirm your profile to continue</p>
+            </div>
 
-        <div className="space-y-6">
-          <div ref={recaptchaContainerRef} className="hidden" />
-          
-          {step === 'phone' ? (
-            <Tabs defaultValue="phone" onValueChange={(v) => setMethod(v as 'phone' | 'email')} className="w-full">
-              <TabsList className="grid grid-cols-2 bg-white/5 border border-white/10 rounded-2xl h-12 p-1 mb-8">
-                <TabsTrigger value="phone" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white">Phone</TabsTrigger>
-                <TabsTrigger value="email" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white">Email</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="phone" className="space-y-6">
-                <form onSubmit={handleSendOtp} className="space-y-6">
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
-                      <div className="relative group">
-                        <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
-                        <Input 
-                          id="name" 
-                          type="text" 
-                          placeholder="e.g. Rahul Sharma" 
-                          className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
-                          value={displayName}
-                          onChange={(e) => setDisplayName(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="phone" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Contact Number</Label>
-                      <div className="relative group">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold group-focus-within:text-primary transition-colors">+91</span>
-                        <Input 
-                          id="phone" 
-                          type="tel" 
-                          placeholder="9876543210" 
-                          className="h-14 pl-14 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <Alert className="bg-primary/10 border-primary/20 rounded-2xl p-5 border-dashed">
-                    <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
-                        <Info className="h-5 w-5 text-primary" />
-                      </div>
-                      <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
-                        Secure phone verification. We use standard carrier SMS for authentication.
-                      </AlertDescription>
-                    </div>
-                  </Alert>
-
-                  <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
-                  </Button>
-                </form>
-              </TabsContent>
-
-              <TabsContent value="email" className="space-y-6">
-                <form onSubmit={handleEmailAuth} className="space-y-6">
-                   <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="email-name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
-                      <div className="relative group">
-                        <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
-                        <Input 
-                          id="email-name" 
-                          type="text" 
-                          placeholder="Enter your name" 
-                          className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
-                          value={displayName}
-                          onChange={(e) => setDisplayName(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="email" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Email Address</Label>
-                      <div className="relative group">
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
-                        <Input 
-                          id="email" 
-                          type="email" 
-                          placeholder="name@example.com" 
-                          className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="password" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Password</Label>
-                      <div className="relative group">
-                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
-                        <Input 
-                          id="password" 
-                          type="password" 
-                          placeholder="••••••••" 
-                          className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <Alert className="bg-primary/10 border-primary/20 rounded-2xl p-5 border-dashed">
-                    <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
-                        <Sparkles className="h-5 w-5 text-primary" />
-                      </div>
-                      <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
-                        One account for all Viswam Physics resources. Login or create a new account.
-                      </AlertDescription>
-                    </div>
-                  </Alert>
-
-                  <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
-                  </Button>
-                </form>
-              </TabsContent>
-            </Tabs>
-          ) : (
-            <form onSubmit={handleVerifyOtp} className="space-y-8">
-              <div className="space-y-4 text-center">
-                <Label htmlFor="otp" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em]">Enter 6-Digit Code</Label>
-                <Input 
-                  id="otp" 
-                  type="text" 
-                  placeholder="000000" 
-                  maxLength={6}
-                  className="h-20 bg-white/5 border-white/10 rounded-3xl text-center tracking-[0.5em] font-bold text-3xl focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  required
-                  autoFocus
-                />
+            <Card className="bg-white/5 border-white/10 rounded-[2.5rem] p-8 space-y-6 relative overflow-hidden group hover:border-primary/50 transition-all">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-3xl -mr-16 -mt-16" />
+              <div className="flex flex-col items-center gap-6 relative z-10">
+                <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center border-4 border-primary/10">
+                  <User className="w-12 h-12 text-primary" />
+                </div>
+                <div className="text-center">
+                  <h3 className="text-2xl font-bold text-white">{currentUser.displayName || 'Student'}</h3>
+                  <p className="text-muted-foreground text-sm font-medium">{currentUser.email || currentUser.phoneNumber || 'Member'}</p>
+                </div>
               </div>
               
-              <div className="flex flex-col gap-4">
-                <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Verify and Continue'}
+              <div className="space-y-3 pt-4">
+                <Button 
+                  onClick={() => handleRedirect(currentUser)} 
+                  className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
+                >
+                  Continue to Dashboard <ChevronRight className="w-5 h-5" />
                 </Button>
                 <Button 
-                  type="button" 
+                  onClick={handleSwitchAccount}
                   variant="ghost" 
-                  className="w-full h-12 rounded-2xl text-muted-foreground hover:text-white hover:bg-white/5"
-                  onClick={() => setStep('phone')}
+                  className="w-full h-12 rounded-2xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all flex items-center justify-center gap-2"
+                  disabled={isLoading}
                 >
-                  Edit Details
+                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+                  Switch Account
                 </Button>
               </div>
-            </form>
-          )}
-        </div>
+            </Card>
+          </div>
+        ) : (
+          <>
+            <div className="space-y-3">
+              <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
+                {step === 'otp' ? 'Verify Identity' : 'Login or Signup'}
+              </h2>
+              <p className="text-muted-foreground text-lg">
+                {step === 'otp' 
+                  ? `Enter the 6-digit code we just sent you`
+                  : 'Join the Viswam Physics community'}
+              </p>
+            </div>
+
+            <div className="space-y-6">
+              <div ref={recaptchaContainerRef} className="hidden" />
+              
+              {step === 'phone' ? (
+                <Tabs defaultValue="phone" onValueChange={(v) => setMethod(v as 'phone' | 'email')} className="w-full">
+                  <TabsList className="grid grid-cols-2 bg-white/5 border border-white/10 rounded-2xl h-12 p-1 mb-8">
+                    <TabsTrigger value="phone" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Phone</TabsTrigger>
+                    <TabsTrigger value="email" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Email</TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="phone" className="space-y-6">
+                    <form onSubmit={handleSendOtp} className="space-y-6">
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
+                          <div className="relative group">
+                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                            <Input 
+                              id="name" 
+                              type="text" 
+                              placeholder="e.g. Rahul Sharma" 
+                              className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                              value={displayName}
+                              onChange={(e) => setDisplayName(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="phone" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Contact Number</Label>
+                          <div className="relative group">
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold group-focus-within:text-primary transition-colors">+91</span>
+                            <Input 
+                              id="phone" 
+                              type="tel" 
+                              placeholder="9876543210" 
+                              className="h-14 pl-14 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <Alert className="bg-primary/10 border-primary/20 rounded-2xl p-5 border-dashed">
+                        <div className="flex gap-4">
+                          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+                            <Info className="h-5 w-5 text-primary" />
+                          </div>
+                          <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
+                            Secure phone verification. We use standard carrier SMS for authentication.
+                          </AlertDescription>
+                        </div>
+                      </Alert>
+
+                      <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
+                        {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
+                      </Button>
+                    </form>
+                  </TabsContent>
+
+                  <TabsContent value="email" className="space-y-6">
+                    <form onSubmit={handleEmailAuth} className="space-y-6">
+                       <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="email-name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
+                          <div className="relative group">
+                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                            <Input 
+                              id="email-name" 
+                              type="text" 
+                              placeholder="Enter your name" 
+                              className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                              value={displayName}
+                              onChange={(e) => setDisplayName(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="email" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Email Address</Label>
+                          <div className="relative group">
+                            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                            <Input 
+                              id="email" 
+                              type="email" 
+                              placeholder="name@example.com" 
+                              className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="password" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Password</Label>
+                          <div className="relative group">
+                            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                            <Input 
+                              id="password" 
+                              type="password" 
+                              placeholder="••••••••" 
+                              className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <Alert className="bg-primary/10 border-primary/20 rounded-2xl p-5 border-dashed">
+                        <div className="flex gap-4">
+                          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+                            <Sparkles className="h-5 w-5 text-primary" />
+                          </div>
+                          <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
+                            Access all resources with a single account. Registered admins get supervisor access automatically.
+                          </AlertDescription>
+                        </div>
+                      </Alert>
+
+                      <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
+                        {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
+                      </Button>
+                    </form>
+                  </TabsContent>
+                </Tabs>
+              ) : (
+                <form onSubmit={handleVerifyOtp} className="space-y-8">
+                  <div className="space-y-4 text-center">
+                    <Label htmlFor="otp" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em]">Enter 6-Digit Code</Label>
+                    <Input 
+                      id="otp" 
+                      type="text" 
+                      placeholder="000000" 
+                      maxLength={6}
+                      className="h-20 bg-white/5 border-white/10 rounded-3xl text-center tracking-[0.5em] font-bold text-3xl focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value)}
+                      required
+                      autoFocus
+                    />
+                  </div>
+                  
+                  <div className="flex flex-col gap-4">
+                    <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
+                      {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Verify and Continue'}
+                    </Button>
+                    <Button 
+                      type="button" 
+                      variant="ghost" 
+                      className="w-full h-12 rounded-2xl text-muted-foreground hover:text-white hover:bg-white/5"
+                      onClick={() => setStep('phone')}
+                    >
+                      Edit Details
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
