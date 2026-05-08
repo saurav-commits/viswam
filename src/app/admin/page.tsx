@@ -40,7 +40,7 @@ import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy } f
 import { useToast } from '@/hooks/use-toast';
 
 const ADMIN_PHONE = "+918638366294";
-const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com"];
+const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();

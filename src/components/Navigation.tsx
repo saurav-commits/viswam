@@ -24,7 +24,7 @@ import { signOut } from 'firebase/auth';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 
 const ADMIN_PHONE = "+918638366294";
-const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com"];
+const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },

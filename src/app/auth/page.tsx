@@ -27,7 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from '@/lib/utils';
 
 const ADMIN_PHONE = "+918638366294";
-const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com"];
+const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
 export default function AuthPage() {
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
