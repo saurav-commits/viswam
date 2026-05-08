@@ -1,4 +1,3 @@
-
 import { TopNav } from '@/components/Navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,6 +6,7 @@ import { Video, Calendar, Sparkles, Trophy, ChevronRight, Play } from 'lucide-re
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
+import { cn } from '@/lib/utils';
 
 export default function StudentDashboard() {
   const sessions = [
