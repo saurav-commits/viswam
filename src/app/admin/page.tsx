@@ -20,7 +20,8 @@ import {
   Plus,
   Trash2,
   Youtube,
-  FileVideo
+  FileVideo,
+  Eye
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy } f
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import Link from 'next/link';
 
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
@@ -151,14 +153,22 @@ export default function SuperuserDashboard() {
     <div className="min-h-screen bg-[#0A0E17] text-white relative font-body">
       <div className="relative z-10 max-w-3xl mx-auto p-6 md:p-12 space-y-12 pb-24">
         {/* Header */}
-        <header className="flex items-start gap-4 mb-12">
-          <div className="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30">
-            <ShieldCheck className="w-7 h-7 text-cyan-400" />
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-12">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30">
+              <ShieldCheck className="w-7 h-7 text-cyan-400" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-headline font-bold tracking-tight">Supervisor Dashboard</h1>
+              <p className="text-cyan-400/60 text-sm font-medium">Administrative controls.</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-3xl font-headline font-bold tracking-tight">Supervisor Dashboard</h1>
-            <p className="text-cyan-400/60 text-sm font-medium">Administrative controls.</p>
-          </div>
+          <Button asChild variant="outline" className="rounded-xl border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/10 h-11 px-6 font-bold transition-all hover:scale-105 active:scale-95 shadow-lg shadow-cyan-500/5">
+            <Link href="/dashboard" className="flex items-center gap-2">
+              <Eye className="w-4 h-4" />
+              Preview Student View
+            </Link>
+          </Button>
         </header>
 
         {/* Web & App Statistics */}
