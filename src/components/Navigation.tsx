@@ -14,11 +14,15 @@ import {
   Bell,
   LogOut,
   User,
-  Heart
+  Heart,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useUser, useAuth } from '@/firebase';
+import { useUser, useAuth, useDoc, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
+
+const ADMIN_PHONE = "+918638366294";
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -42,7 +46,7 @@ export function SidebarNav() {
   return (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-64 p-4 shrink-0 hidden md:flex">
       <div className="mb-8 px-2 flex items-center gap-2">
-        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center font-headline font-bold text-lg">V</div>
+        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center font-headline font-bold text-lg text-white">V</div>
         <span className="font-headline font-bold text-xl tracking-tight">Viswam</span>
       </div>
 
@@ -54,7 +58,7 @@ export function SidebarNav() {
             className={cn(
               "flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors group",
               pathname === item.href 
-                ? "bg-primary text-primary-foreground" 
+                ? "bg-primary text-white" 
                 : "text-muted-foreground hover:text-white hover:bg-white/5"
             )}
           >
@@ -119,6 +123,13 @@ export function MobileNav() {
 }
 
 export function TopNav({ title }: { title: string }) {
+  const { user } = useUser();
+  const db = useFirestore();
+  const userProfileRef = user && db ? doc(db, 'users', user.uid) : null;
+  const { data: profile } = useDoc(userProfileRef);
+
+  const isAdmin = user?.phoneNumber === ADMIN_PHONE || (profile as any)?.role === 'superuser';
+
   return (
     <div className="h-16 flex items-center justify-between px-6 border-b border-border sticky top-0 bg-background/50 backdrop-blur-md z-40">
       <h2 className="text-xl font-headline font-bold">{title}</h2>
@@ -129,11 +140,14 @@ export function TopNav({ title }: { title: string }) {
         <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-white">
           <Settings className="w-5 h-5" />
         </Button>
-        <Link href="/admin" className="hidden sm:block">
-          <Button variant="outline" size="sm" className="rounded-full border-primary/20 text-primary hover:bg-primary/10">
-            Admin Portal
-          </Button>
-        </Link>
+        {isAdmin && (
+          <Link href="/admin" className="hidden sm:block">
+            <Button variant="outline" size="sm" className="rounded-full border-primary/20 text-primary hover:bg-primary/10 flex items-center gap-2 group">
+              <ShieldCheck className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
+              <span>Supervisor Portal</span>
+            </Button>
+          </Link>
+        )}
       </div>
     </div>
   );
