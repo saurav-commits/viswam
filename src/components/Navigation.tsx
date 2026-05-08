@@ -15,11 +15,13 @@ import {
   LogOut,
   User,
   Heart,
-  ShieldCheck
+  ShieldCheck,
+  Menu
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 const ADMIN_PHONE = "+918638366294";
 
@@ -123,28 +125,64 @@ export function MobileNav() {
 
 export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
+  const pathname = usePathname();
   
-  // Exclusively restrict to the specific admin phone number
   const isAdmin = user?.phoneNumber === ADMIN_PHONE;
 
   return (
-    <div className="h-16 flex items-center justify-between px-6 border-b border-border sticky top-0 bg-background/50 backdrop-blur-md z-40">
-      <h2 className="text-xl font-headline font-bold">{title}</h2>
+    <div className="h-16 flex items-center justify-between px-4 md:px-6 border-b border-border sticky top-0 bg-background/50 backdrop-blur-md z-40">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-white">
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="md:hidden rounded-full text-muted-foreground hover:text-white">
+              <Menu className="w-6 h-6" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-72 bg-sidebar border-r-sidebar-border p-0">
+            <div className="p-6">
+              <div className="mb-8 flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center font-headline font-bold text-lg text-white">V</div>
+                <span className="font-headline font-bold text-xl tracking-tight text-white">Viswam</span>
+              </div>
+              <nav className="space-y-2">
+                {navItems.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors",
+                      pathname === item.href 
+                        ? "bg-primary text-white" 
+                        : "text-muted-foreground hover:text-white hover:bg-white/5"
+                    )}
+                  >
+                    <item.icon className="w-5 h-5" />
+                    {item.name}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+          </SheetContent>
+        </Sheet>
+        <h2 className="text-xl font-headline font-bold hidden sm:block">{title}</h2>
+        <h2 className="text-lg font-headline font-bold sm:hidden truncate max-w-[150px]">{title}</h2>
+      </div>
+
+      <div className="flex items-center gap-2 sm:gap-3">
+        {isAdmin && (
+          <Link href="/admin">
+            <Button variant="outline" size="sm" className="rounded-full border-primary/20 text-primary hover:bg-primary/10 flex items-center gap-2 h-9 px-3 sm:px-4">
+              <ShieldCheck className="w-4 h-4" />
+              <span className="hidden xs:inline">Supervisor</span>
+            </Button>
+          </Link>
+        )}
+        <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-white hidden xs:flex">
           <Bell className="w-5 h-5" />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-white">
           <Settings className="w-5 h-5" />
         </Button>
-        {isAdmin && (
-          <Link href="/admin" className="hidden sm:block">
-            <Button variant="outline" size="sm" className="rounded-full border-primary/20 text-primary hover:bg-primary/10 flex items-center gap-2 group">
-              <ShieldCheck className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
-              <span>Supervisor Portal</span>
-            </Button>
-          </Link>
-        )}
       </div>
     </div>
   );

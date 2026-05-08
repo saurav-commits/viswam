@@ -4,7 +4,7 @@
 import { TopNav } from '@/components/Navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Video, FileText, Sparkles, ChevronRight, Play, BookOpen, Clock, Activity, MonitorPlay } from 'lucide-react';
+import { Video, FileText, Sparkles, ChevronRight, Play, BookOpen, Clock, Activity, MonitorPlay, Rocket } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
@@ -32,11 +32,20 @@ export default function StudentDashboard() {
       <div className="p-4 space-y-8 overflow-y-auto max-w-2xl mx-auto w-full pb-24 animate-in fade-in duration-700">
         
         {/* Welcome Section */}
-        <section className="space-y-2 pt-4">
-          <h1 className="text-3xl font-headline font-bold text-white tracking-tight">
-            Hello, {firstName}! 👋
-          </h1>
-          <p className="text-muted-foreground text-sm font-medium">You've completed 85% of this week's goals.</p>
+        <section className="space-y-6 pt-4">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-3xl font-headline font-bold text-white tracking-tight">
+              Hello, {firstName}! 👋
+            </h1>
+            <p className="text-muted-foreground text-sm font-medium">You've completed 85% of this week's goals.</p>
+          </div>
+          
+          <Button asChild size="lg" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all group">
+            <Link href="/dashboard/sessions">
+              <Rocket className="w-5 h-5 mr-2 group-hover:animate-bounce" />
+              Continue Learning
+            </Link>
+          </Button>
         </section>
 
         {/* AI Performance Card */}
