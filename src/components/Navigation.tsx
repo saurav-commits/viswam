@@ -1,0 +1,130 @@
+
+"use client";
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import { 
+  LayoutDashboard, 
+  Video, 
+  FileText, 
+  Sparkles, 
+  LifeBuoy, 
+  Settings, 
+  Bell,
+  LogOut,
+  User,
+  Heart
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+const navItems = [
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'Sessions', href: '/dashboard/sessions', icon: Video },
+  { name: 'Tests', href: '/dashboard/tests', icon: FileText },
+  { name: 'AI Report', href: '/dashboard/report', icon: Sparkles },
+  { name: 'Support', href: '/support', icon: LifeBuoy },
+];
+
+export function SidebarNav() {
+  const pathname = usePathname();
+
+  return (
+    <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-64 p-4 shrink-0 hidden md:flex">
+      <div className="mb-8 px-2 flex items-center gap-2">
+        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center font-headline font-bold text-lg">V</div>
+        <span className="font-headline font-bold text-xl tracking-tight">Viswam</span>
+      </div>
+
+      <nav className="flex-1 space-y-1">
+        {navItems.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={cn(
+              "flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors group",
+              pathname === item.href 
+                ? "bg-primary text-primary-foreground" 
+                : "text-muted-foreground hover:text-white hover:bg-white/5"
+            )}
+          >
+            <item.icon className={cn("w-5 h-5", pathname === item.href ? "" : "text-muted-foreground group-hover:text-primary")} />
+            {item.name}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="mt-auto space-y-4">
+        <div className="p-4 rounded-2xl bg-tertiary/10 border border-tertiary/20">
+          <div className="flex items-center gap-2 text-tertiary mb-2">
+            <Heart className="w-4 h-4 fill-tertiary" />
+            <span className="text-xs font-bold uppercase tracking-wider">Support Us</span>
+          </div>
+          <p className="text-xs text-muted-foreground mb-3">Make a difference in education.</p>
+          <Button variant="secondary" size="sm" className="w-full bg-tertiary text-white hover:bg-tertiary/90 h-8 rounded-lg text-xs font-bold">
+            Donate Now
+          </Button>
+        </div>
+
+        <div className="pt-4 border-t border-sidebar-border">
+          <div className="flex items-center gap-3 px-3 py-2">
+            <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+              <User className="w-4 h-4 text-muted-foreground" />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-medium truncate">Rahul Kumar</span>
+              <span className="text-xs text-muted-foreground truncate">Student</span>
+            </div>
+          </div>
+          <Link href="/auth" className="flex items-center gap-3 px-3 py-2 mt-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
+            <LogOut className="w-5 h-5" />
+            Sign Out
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function MobileNav() {
+  const pathname = usePathname();
+  
+  return (
+    <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-sidebar/80 backdrop-blur-xl border-t border-sidebar-border z-50 px-4 flex items-center justify-around">
+      {navItems.map((item) => (
+        <Link 
+          key={item.href} 
+          href={item.href} 
+          className={cn(
+            "flex flex-col items-center gap-1",
+            pathname === item.href ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          <item.icon className="w-6 h-6" />
+          <span className="text-[10px] font-medium">{item.name}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function TopNav({ title }: { title: string }) {
+  return (
+    <div className="h-16 flex items-center justify-between px-6 border-b border-border sticky top-0 bg-background/50 backdrop-blur-md z-40">
+      <h2 className="text-xl font-headline font-bold">{title}</h2>
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-white">
+          <Bell className="w-5 h-5" />
+        </Button>
+        <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-white">
+          <Settings className="w-5 h-5" />
+        </Button>
+        <Link href="/admin" className="hidden sm:block">
+          <Button variant="outline" size="sm" className="rounded-full border-primary/20 text-primary hover:bg-primary/10">
+            Admin Portal
+          </Button>
+        </Link>
+      </div>
+    </div>
+  );
+}

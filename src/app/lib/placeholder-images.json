@@ -1,0 +1,41 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-physics",
+      "description": "Abstract physics concepts",
+      "imageUrl": "https://picsum.photos/seed/physics1/1200/600",
+      "imageHint": "physics laboratory"
+    },
+    {
+      "id": "session-1",
+      "description": "Quantum Mechanics Session",
+      "imageUrl": "https://picsum.photos/seed/qm/400/250",
+      "imageHint": "quantum physics"
+    },
+    {
+      "id": "session-2",
+      "description": "Electromagnetism Session",
+      "imageUrl": "https://picsum.photos/seed/em/400/250",
+      "imageHint": "electricity magnetism"
+    },
+    {
+      "id": "session-3",
+      "description": "Thermodynamics Session",
+      "imageUrl": "https://picsum.photos/seed/td/400/250",
+      "imageHint": "heat energy"
+    },
+    {
+      "id": "course-neet",
+      "description": "NEET Physics Preparation",
+      "imageUrl": "https://picsum.photos/seed/neet/600/400",
+      "imageHint": "medical entrance"
+    },
+    {
+      "id": "course-jee",
+      "description": "JEE Advanced Physics",
+      "imageUrl": "https://picsum.photos/seed/jee/600/400",
+      "imageHint": "engineering entrance"
+    }
+  ]
+}
