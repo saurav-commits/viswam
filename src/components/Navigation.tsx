@@ -21,7 +21,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com"];
@@ -140,6 +140,8 @@ export function TopNav({ title }: { title: string }) {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-72 bg-sidebar border-r-sidebar-border p-0">
+            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+            <SheetDescription className="sr-only">Access all sections of Viswam Physics from this menu.</SheetDescription>
             <div className="p-6">
               <div className="mb-8 flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center font-headline font-bold text-lg text-white">V</div>
