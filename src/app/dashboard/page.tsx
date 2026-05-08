@@ -10,15 +10,15 @@ import Link from 'next/link';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, limit } from 'firebase/firestore';
+import { collection, query, limit, orderBy } from 'firebase/firestore';
 
 export default function StudentDashboard() {
   const { user } = useUser();
   const db = useFirestore();
   const firstName = user?.displayName?.split(' ')[0] || 'Student';
 
-  // Fetch real sessions from Firestore
-  const sessionsQuery = db ? query(collection(db, 'sessions'), limit(10)) : null;
+  // Fetch real sessions from Firestore database
+  const sessionsQuery = db ? query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(10)) : null;
   const { data: dbSessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
 
   const tests = [

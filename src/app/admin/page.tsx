@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -106,7 +107,7 @@ export default function SuperuserDashboard() {
         errorEmitter.emit('permission-error', permissionError);
       });
     
-    // UI updates immediately
+    // UI updates immediately for speed
     toast({ title: "Success", description: "Session added successfully." });
     setIsUploadOpen(false);
     setNewSession({ title: '', url: '', type: 'youtube' });
@@ -116,7 +117,7 @@ export default function SuperuserDashboard() {
   const handleDeleteSession = (sessionId: string) => {
     if (!db) return;
     
-    // Initiate delete without awaiting
+    // Initiate delete without awaiting for instant response
     const docRef = doc(db, 'sessions', sessionId);
     deleteDoc(docRef)
       .catch(async (err) => {
