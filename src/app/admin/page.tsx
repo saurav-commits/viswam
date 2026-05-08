@@ -43,6 +43,7 @@ export default function SuperuserDashboard() {
       setIsAuthorized(true);
     } else {
       setIsAuthorized(false);
+      router.replace('/dashboard');
     }
   }, [user, authLoading, router]);
 
@@ -55,18 +56,7 @@ export default function SuperuserDashboard() {
   }
 
   if (!isAuthorized) {
-    return (
-      <div className="min-h-screen bg-[#0A0E17] flex flex-col items-center justify-center p-6 text-center space-y-6">
-        <AlertCircle className="w-16 h-16 text-destructive" />
-        <h1 className="text-2xl font-bold text-white">Access Denied</h1>
-        <p className="text-muted-foreground max-w-md">
-          This area is reserved exclusively for the system administrator.
-        </p>
-        <Button onClick={() => router.replace('/dashboard')} variant="outline">
-          Return to Dashboard
-        </Button>
-      </div>
-    );
+    return null; // Redirect handled by useEffect
   }
 
   return (

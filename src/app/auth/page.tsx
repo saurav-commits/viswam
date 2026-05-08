@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ArrowLeft, Loader2, Info, User, Phone, Mail, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Loader2, Info, User, Phone, Mail, Lock, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/firebase';
 import { 
@@ -122,12 +122,10 @@ export default function AuthPage() {
 
     setIsLoading(true);
     try {
-      // Try signing in first
       try {
-        const result = await signInWithEmailAndPassword(auth, email, password);
+        await signInWithEmailAndPassword(auth, email, password);
         toast({ title: "Welcome back!", description: "Logged in successfully." });
       } catch (signInError: any) {
-        // If user doesn't exist, create a new one
         if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
           const result = await createUserWithEmailAndPassword(auth, email, password);
           if (result.user && displayName) {
@@ -167,7 +165,7 @@ export default function AuthPage() {
           <p className="text-muted-foreground text-lg">
             {step === 'otp' 
               ? `Enter the 6-digit code we just sent you`
-              : method === 'phone' ? 'Start your journey with Viswam Physics' : 'Admin & Staff Access Portal'}
+              : 'Join the Viswam Physics community'}
           </p>
         </div>
 
@@ -185,7 +183,7 @@ export default function AuthPage() {
                 <form onSubmit={handleSendOtp} className="space-y-6">
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Student Full Name</Label>
+                      <Label htmlFor="name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
                       <div className="relative group">
                         <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
                         <Input 
@@ -223,7 +221,7 @@ export default function AuthPage() {
                         <Info className="h-5 w-5 text-primary" />
                       </div>
                       <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
-                        Verify in seconds. We use standard carrier SMS for authentication.
+                        Secure phone verification. We use standard carrier SMS for authentication.
                       </AlertDescription>
                     </div>
                   </Alert>
@@ -244,7 +242,7 @@ export default function AuthPage() {
                         <Input 
                           id="email-name" 
                           type="text" 
-                          placeholder="Admin / Staff Name" 
+                          placeholder="Enter your name" 
                           className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
                           value={displayName}
                           onChange={(e) => setDisplayName(e.target.value)}
@@ -260,7 +258,7 @@ export default function AuthPage() {
                         <Input 
                           id="email" 
                           type="email" 
-                          placeholder="admin@viswamphysics.com" 
+                          placeholder="name@example.com" 
                           className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
@@ -286,19 +284,19 @@ export default function AuthPage() {
                     </div>
                   </div>
 
-                  <Alert className="bg-cyan-500/10 border-cyan-500/20 rounded-2xl p-5 border-dashed">
+                  <Alert className="bg-primary/10 border-primary/20 rounded-2xl p-5 border-dashed">
                     <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center shrink-0">
-                        <ShieldCheck className="h-5 w-5 text-cyan-400" />
+                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+                        <Sparkles className="h-5 w-5 text-primary" />
                       </div>
-                      <AlertDescription className="text-cyan-400 text-sm font-medium leading-relaxed">
-                        Restricted access. This method is intended for authorized administrative staff only.
+                      <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
+                        One account for all Viswam Physics resources. Login or create a new account.
                       </AlertDescription>
                     </div>
                   </Alert>
 
-                  <Button type="submit" className="w-full h-14 rounded-2xl bg-cyan-500 text-white font-bold text-lg shadow-xl shadow-cyan-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Access Supervisor Portal'}
+                  <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
                   </Button>
                 </form>
               </TabsContent>
