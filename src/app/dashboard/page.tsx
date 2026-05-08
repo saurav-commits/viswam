@@ -4,22 +4,22 @@
 import { TopNav } from '@/components/Navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Video, FileText, Sparkles, ChevronRight, Play, BookOpen, Clock, Activity, MonitorPlay, Rocket } from 'lucide-react';
+import { Video, FileText, Sparkles, ChevronRight, Play, BookOpen, Clock, Activity, MonitorPlay, Rocket, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { cn } from '@/lib/utils';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useCollection } from '@/firebase';
+import { collection, query, limit } from 'firebase/firestore';
 
 export default function StudentDashboard() {
   const { user } = useUser();
+  const db = useFirestore();
   const firstName = user?.displayName?.split(' ')[0] || 'Student';
 
-  const sessions = [
-    { id: 1, title: 'Optics Masterclass', desc: 'Lenses & Mirrors', status: 'Live now', color: 'bg-[#8AC7FF]', image: PlaceHolderImages.find(img => img.id === 'session-1')?.imageUrl },
-    { id: 2, title: 'Quantum Intro', desc: 'Photoelectric Effect', status: 'Upcoming', color: 'bg-[#EE8B60]', image: PlaceHolderImages.find(img => img.id === 'session-2')?.imageUrl },
-    { id: 3, title: 'Laws of Motion', desc: 'Advanced Mechanics', status: 'Recorded', color: 'bg-[#C7D2FE]', image: PlaceHolderImages.find(img => img.id === 'session-3')?.imageUrl },
-  ];
+  // Fetch real sessions from Firestore
+  const sessionsQuery = db ? query(collection(db, 'sessions'), limit(10)) : null;
+  const { data: dbSessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
 
   const tests = [
     { id: 1, name: 'Optics Practice', questions: 12, color: 'bg-[#8AC7FF]' },
@@ -104,54 +104,67 @@ export default function StudentDashboard() {
           </div>
           
           <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
-            {sessions.map((session) => (
-              <Card key={session.id} className={cn("min-w-[300px] border-none rounded-[2.5rem] overflow-hidden group transition-all duration-500", session.color)}>
-                <CardContent className="p-0">
-                  <div className="p-5 space-y-4">
-                    <div className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-2xl transition-all">
-                       {session.image ? (
-                         <Image 
-                          src={session.image} 
-                          alt={session.title} 
-                          fill 
-                          className="object-cover transition-transform duration-700 group-hover:scale-110"
-                          data-ai-hint="science lecture"
-                        />
-                       ) : (
-                         <Play className="w-12 h-12 text-slate-900 fill-slate-900" />
-                       )}
-                      
-                      <div className="absolute top-3 left-3 flex gap-2">
-                        {session.status === 'Live now' && (
-                          <div className="flex items-center gap-1.5 bg-destructive/10 backdrop-blur-md px-3 py-1 rounded-full border border-destructive/20">
-                            <div className="w-1.5 h-1.5 bg-destructive rounded-full animate-pulse" />
-                            <span className="text-[10px] font-black text-destructive uppercase tracking-tighter">Live now</span>
-                          </div>
+            {sessionsLoading ? (
+              <div className="flex items-center justify-center min-w-[300px] h-[250px] bg-white/5 rounded-[2.5rem]">
+                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              </div>
+            ) : (
+              dbSessions?.map((session: any, idx) => (
+                <Card key={session.id} className={cn("min-w-[300px] border-none rounded-[2.5rem] overflow-hidden group transition-all duration-500", idx % 3 === 0 ? "bg-[#8AC7FF]" : idx % 3 === 1 ? "bg-[#EE8B60]" : "bg-[#C7D2FE]")}>
+                  <CardContent className="p-0">
+                    <div className="p-5 space-y-4">
+                      <div className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-2xl transition-all">
+                        {session.thumbnailUrl ? (
+                           <Image 
+                            src={session.thumbnailUrl} 
+                            alt={session.title} 
+                            fill 
+                            className="object-cover transition-transform duration-700 group-hover:scale-110"
+                            unoptimized
+                          />
+                        ) : (
+                           <Play className="w-12 h-12 text-slate-900 fill-slate-900" />
                         )}
-                        <div className="bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-slate-900 shadow-sm">
-                          60 MIN
+                        
+                        <div className="absolute top-3 left-3 flex gap-2">
+                          {session.status === 'live' && (
+                            <div className="flex items-center gap-1.5 bg-destructive/10 backdrop-blur-md px-3 py-1 rounded-full border border-destructive/20">
+                              <div className="w-1.5 h-1.5 bg-destructive rounded-full animate-pulse" />
+                              <span className="text-[10px] font-black text-destructive uppercase tracking-tighter">Live now</span>
+                            </div>
+                          )}
+                          <div className="bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-slate-900 shadow-sm">
+                            {session.duration || '60'} MIN
+                          </div>
+                        </div>
+
+                        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <a href={session.videoUrl} target="_blank" rel="noopener noreferrer" className="w-14 h-14 rounded-full bg-white/95 flex items-center justify-center translate-y-4 group-hover:translate-y-0 transition-all duration-500">
+                            <Play className="w-6 h-6 text-slate-900 fill-slate-900 ml-1" />
+                          </a>
                         </div>
                       </div>
-
-                      <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <div className="w-14 h-14 rounded-full bg-white/95 flex items-center justify-center translate-y-4 group-hover:translate-y-0 transition-all duration-500">
-                          <Play className="w-6 h-6 text-slate-900 fill-slate-900 ml-1" />
-                        </div>
+                      
+                      <div className="space-y-1 px-2">
+                        <h4 className="font-bold text-slate-900 text-xl leading-tight truncate">{session.title}</h4>
+                        <p className="text-slate-800 text-xs font-semibold opacity-70">By {session.tutor}</p>
                       </div>
-                    </div>
-                    
-                    <div className="space-y-1 px-2">
-                      <h4 className="font-bold text-slate-900 text-xl leading-tight">{session.title}</h4>
-                      <p className="text-slate-800 text-xs font-semibold opacity-70">{session.desc}</p>
-                    </div>
 
-                    <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-2xl h-12 text-sm font-bold shadow-sm transition-all">
-                      {session.status === 'Live now' ? 'Join Now' : 'Start Watching'}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                      <Button asChild className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-2xl h-12 text-sm font-bold shadow-sm transition-all">
+                        <a href={session.videoUrl} target="_blank" rel="noopener noreferrer">
+                          {session.status === 'live' ? 'Join Now' : 'Start Watching'}
+                        </a>
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+            {!sessionsLoading && (!dbSessions || dbSessions.length === 0) && (
+               <div className="flex items-center justify-center min-w-[300px] h-[200px] bg-white/5 rounded-[2.5rem] text-muted-foreground text-xs italic">
+                 No sessions available yet.
+               </div>
+            )}
           </div>
         </section>
 

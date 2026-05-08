@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useCollection } from '@/firebase';
 import { 
   Users, 
   Activity, 
@@ -16,19 +16,46 @@ import {
   FileText,
   ChevronRight,
   ShieldCheck,
-  AlertCircle,
-  Loader2
+  Loader2,
+  Plus,
+  Trash2,
+  Youtube,
+  FileVideo,
+  X
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAIL = "admin@viswamphysics.com";
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
+  const db = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
+  
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [newSession, setNewSession] = useState({ title: '', url: '', type: 'youtube' });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Fetch sessions for management
+  const sessionsQuery = query(collection(db!, 'sessions'), orderBy('startTime', 'desc'));
+  const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -38,7 +65,6 @@ export default function SuperuserDashboard() {
       return;
     }
 
-    // Exclusively allow ONLY the specific admin number or specific admin email
     if (user.phoneNumber === ADMIN_PHONE || user.email === ADMIN_EMAIL) {
       setIsAuthorized(true);
     } else {
@@ -46,6 +72,52 @@ export default function SuperuserDashboard() {
       router.replace('/dashboard');
     }
   }, [user, authLoading, router]);
+
+  const handleAddSession = async () => {
+    if (!db || !newSession.title || !newSession.url) {
+      toast({ variant: "destructive", title: "Error", description: "Please fill in all fields." });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await addDoc(collection(db, 'sessions'), {
+        title: newSession.title,
+        videoUrl: newSession.url,
+        status: 'recorded',
+        tutor: user?.displayName || 'Admin',
+        startTime: serverTimestamp(),
+        duration: 0,
+        thumbnailUrl: newSession.type === 'youtube' 
+          ? `https://img.youtube.com/vi/${extractYoutubeId(newSession.url)}/0.jpg` 
+          : 'https://picsum.photos/seed/physics/400/250'
+      });
+      
+      toast({ title: "Success", description: "Session added successfully." });
+      setIsUploadOpen(false);
+      setNewSession({ title: '', url: '', type: 'youtube' });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Error", description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteSession = async (sessionId: string) => {
+    if (!db) return;
+    try {
+      await deleteDoc(doc(db, 'sessions', sessionId));
+      toast({ title: "Deleted", description: "Session removed successfully." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Error", description: error.message });
+    }
+  };
+
+  const extractYoutubeId = (url: string) => {
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const match = url.match(regExp);
+    return (match && match[2].length === 11) ? match[2] : null;
+  };
 
   if (authLoading || isAuthorized === null) {
     return (
@@ -55,9 +127,7 @@ export default function SuperuserDashboard() {
     );
   }
 
-  if (!isAuthorized) {
-    return null; // Redirect handled by useEffect
-  }
+  if (!isAuthorized) return null;
 
   return (
     <div className="min-h-screen bg-[#0A0E17] text-white relative font-body">
@@ -105,23 +175,130 @@ export default function SuperuserDashboard() {
           </div>
         </section>
 
-        {/* Sessions */}
+        {/* Sessions Actions */}
         <section className="space-y-4">
-          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Sessions</h2>
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Sessions Management</h2>
           <div className="space-y-2">
-            {[
-              { label: 'Schedule live sessions', icon: Video },
-              { label: 'Upload recorded sessions', icon: Upload },
-              { label: 'Manage all sessions', icon: Settings },
-            ].map((action, i) => (
-              <button key={i} className="w-full group flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left">
-                <div className="flex items-center gap-4">
-                  <action.icon className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
-                  <span className="font-semibold">{action.label}</span>
+            
+            <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
+              <DialogTrigger asChild>
+                <button className="w-full group flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left">
+                  <div className="flex items-center gap-4">
+                    <Upload className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
+                    <span className="font-semibold">Upload recorded sessions</span>
+                  </div>
+                  <Plus className="w-4 h-4 text-muted-foreground" />
+                </button>
+              </DialogTrigger>
+              <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-3xl">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl font-headline font-bold">Add New Session</DialogTitle>
+                </DialogHeader>
+                
+                <div className="space-y-6 py-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Session Title</Label>
+                    <Input 
+                      placeholder="e.g. Thermodynamics Masterclass" 
+                      className="bg-white/5 border-white/10 rounded-xl"
+                      value={newSession.title}
+                      onChange={(e) => setNewSession({...newSession, title: e.target.value})}
+                    />
+                  </div>
+
+                  <Tabs defaultValue="youtube" onValueChange={(v) => setNewSession({...newSession, type: v})}>
+                    <TabsList className="bg-white/5 border-white/10 w-full rounded-xl h-12">
+                      <TabsTrigger value="youtube" className="flex-1 gap-2 rounded-lg data-[state=active]:bg-primary">
+                        <Youtube className="w-4 h-4" /> YouTube
+                      </TabsTrigger>
+                      <TabsTrigger value="file" className="flex-1 gap-2 rounded-lg data-[state=active]:bg-primary">
+                        <FileVideo className="w-4 h-4" /> Local File
+                      </TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="youtube" className="space-y-4 pt-4">
+                      <div className="space-y-2">
+                        <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">YouTube Link</Label>
+                        <Input 
+                          placeholder="https://youtube.com/watch?v=..." 
+                          className="bg-white/5 border-white/10 rounded-xl"
+                          value={newSession.url}
+                          onChange={(e) => setNewSession({...newSession, url: e.target.value})}
+                        />
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="file" className="space-y-4 pt-4 text-center">
+                      <div className="border-2 border-dashed border-white/10 rounded-3xl p-8 space-y-4">
+                        <div className="w-12 h-12 bg-cyan-500/10 rounded-full flex items-center justify-center mx-auto">
+                          <Upload className="w-6 h-6 text-cyan-400" />
+                        </div>
+                        <p className="text-sm text-muted-foreground">Click to browse or drag and drop video files</p>
+                        <Input type="file" className="hidden" id="file-upload" accept="video/*" />
+                        <Button variant="outline" className="rounded-xl border-white/10" onClick={() => document.getElementById('file-upload')?.click()}>
+                          Choose File
+                        </Button>
+                      </div>
+                    </TabsContent>
+                  </Tabs>
                 </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-              </button>
-            ))}
+
+                <DialogFooter>
+                  <Button className="w-full bg-primary h-12 rounded-xl font-bold" onClick={handleAddSession} disabled={isSubmitting}>
+                    {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                    Save Session
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
+            {/* Existing Sessions List */}
+            <div className="pt-6 space-y-4">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Active Sessions ({sessions?.length || 0})</h3>
+              {sessionsLoading ? (
+                <div className="flex justify-center p-8"><Loader2 className="w-6 h-6 animate-spin text-cyan-400" /></div>
+              ) : (
+                <div className="space-y-2">
+                  {sessions?.map((session: any) => (
+                    <div key={session.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 group">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-lg bg-white/10 overflow-hidden shrink-0">
+                          {session.thumbnailUrl && <img src={session.thumbnailUrl} alt="" className="w-full h-full object-cover" />}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-sm truncate">{session.title}</h4>
+                          <p className="text-[10px] text-muted-foreground truncate">{session.videoUrl}</p>
+                        </div>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="text-muted-foreground hover:text-destructive transition-colors rounded-xl"
+                        onClick={() => handleDeleteSession(session.id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {sessions?.length === 0 && <p className="text-center text-xs text-muted-foreground py-8 italic">No sessions uploaded yet.</p>}
+                </div>
+              )}
+            </div>
+
+            <button className="w-full group flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left">
+              <div className="flex items-center gap-4">
+                <Video className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
+                <span className="font-semibold">Schedule live sessions</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </button>
+            <button className="w-full group flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left">
+              <div className="flex items-center gap-4">
+                <Settings className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
+                <span className="font-semibold">Manage all sessions</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </button>
           </div>
         </section>
 
