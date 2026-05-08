@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { TopNav } from '@/components/Navigation';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
@@ -12,23 +13,18 @@ import {
   Play, 
   Clock, 
   Video, 
-  MonitorPlay, 
   Search, 
-  Loader2, 
-  X,
   Radio
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
 export default function SessionsLibrary() {
   const db = useFirestore();
-  const [activeVideo, setActiveVideo] = useState<{url: string, title: string} | null>(null);
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Memoized query for instant data access
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(100));
@@ -48,8 +44,8 @@ export default function SessionsLibrary() {
   const recordedSessions = filteredSessions.filter(s => s.status === 'recorded');
   const upcomingSessions = filteredSessions.filter(s => s.status === 'upcoming');
 
-  const handleOpenVideo = (url: string, title: string) => {
-    setActiveVideo({ url, title });
+  const handleOpenVideo = (sessionId: string) => {
+    router.push(`/dashboard/sessions/${sessionId}`);
   };
 
   return (
@@ -106,47 +102,11 @@ export default function SessionsLibrary() {
           )}
         </Tabs>
       </div>
-
-      {/* Instant Video Player Modal */}
-      <Dialog open={!!activeVideo} onOpenChange={(open) => !open && setActiveVideo(null)}>
-        <DialogContent className="max-w-4xl bg-black border-none p-0 overflow-hidden rounded-[2.5rem] aspect-video">
-          <DialogHeader className="sr-only">
-            <DialogTitle>{activeVideo?.title}</DialogTitle>
-          </DialogHeader>
-          <div className="relative w-full h-full">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="absolute top-4 right-4 z-50 rounded-full bg-black/40 text-white hover:bg-black/60 transition-all"
-              onClick={() => setActiveVideo(null)}
-            >
-              <X className="w-6 h-6" />
-            </Button>
-            {activeVideo && (
-              activeVideo.url.includes('youtube.com') || activeVideo.url.includes('youtu.be') ? (
-                <iframe 
-                  className="w-full h-full"
-                  src={`https://www.youtube.com/embed/${activeVideo.url.split('v=')[1]?.split('&')[0] || activeVideo.url.split('/').pop()}?autoplay=1`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <video 
-                  className="w-full h-full" 
-                  controls 
-                  autoPlay 
-                  src={activeVideo.url} 
-                />
-              )
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
 
-function SessionGrid({ sessions, onPlay, emptyMessage = "No sessions found matching your search." }: { sessions: any[], onPlay: (url: string, title: string) => void, emptyMessage?: string }) {
+function SessionGrid({ sessions, onPlay, emptyMessage = "No sessions found matching your search." }: { sessions: any[], onPlay: (id: string) => void, emptyMessage?: string }) {
   if (sessions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center space-y-4">
@@ -172,7 +132,7 @@ function SessionGrid({ sessions, onPlay, emptyMessage = "No sessions found match
             <div className="p-5 space-y-4">
               <div 
                 className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-2xl transition-all cursor-pointer"
-                onClick={() => onPlay(session.videoUrl, session.title)}
+                onClick={() => onPlay(session.id)}
               >
                 {session.thumbnailUrl ? (
                    <Image 
@@ -193,11 +153,6 @@ function SessionGrid({ sessions, onPlay, emptyMessage = "No sessions found match
                       <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live now</span>
                     </div>
                   )}
-                  {session.status === 'recorded' && (
-                    <div className="bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-slate-900 shadow-sm">
-                      RECORDED
-                    </div>
-                  )}
                 </div>
 
                 <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -215,7 +170,7 @@ function SessionGrid({ sessions, onPlay, emptyMessage = "No sessions found match
               </div>
 
               <Button 
-                onClick={() => onPlay(session.videoUrl, session.title)}
+                onClick={() => onPlay(session.id)}
                 className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-2xl h-12 text-sm font-bold shadow-sm transition-all"
               >
                 {session.status === 'live' ? 'Join Now' : 'Watch Session'}

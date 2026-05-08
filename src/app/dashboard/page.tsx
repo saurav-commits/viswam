@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { TopNav } from '@/components/Navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,29 +11,23 @@ import {
   Sparkles, 
   ChevronRight, 
   Play, 
-  BookOpen, 
-  Clock, 
   Activity, 
   MonitorPlay, 
   Rocket, 
-  Loader2,
-  X,
   BookMarked
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { PlaceHolderImages } from '@/app/lib/placeholder-images';
+import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, limit, orderBy } from 'firebase/firestore';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export default function StudentDashboard() {
   const { user } = useUser();
   const db = useFirestore();
+  const router = useRouter();
   const firstName = user?.displayName?.split(' ')[0] || 'Student';
-  
-  const [activeVideo, setActiveVideo] = useState<{url: string, title: string} | null>(null);
 
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
@@ -52,8 +47,8 @@ export default function StudentDashboard() {
     { id: 2, name: 'Wave Theory', questions: 15, color: 'bg-[#EE8B60]' },
   ];
 
-  const handleOpenVideo = (url: string, title: string) => {
-    setActiveVideo({ url, title });
+  const handleOpenVideo = (sessionId: string) => {
+    router.push(`/dashboard/sessions/${sessionId}`);
   };
 
   return (
@@ -145,7 +140,7 @@ export default function StudentDashboard() {
                     <div className="p-5 space-y-4">
                       <div 
                         className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-2xl transition-all cursor-pointer"
-                        onClick={() => handleOpenVideo(session.videoUrl, session.title)}
+                        onClick={() => handleOpenVideo(session.id)}
                       >
                         {session.thumbnailUrl ? (
                            <Image 
@@ -184,7 +179,7 @@ export default function StudentDashboard() {
                       </div>
 
                       <Button 
-                        onClick={() => handleOpenVideo(session.videoUrl, session.title)}
+                        onClick={() => handleOpenVideo(session.id)}
                         className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-2xl h-12 text-sm font-bold shadow-sm transition-all"
                       >
                         {session.status === 'live' ? 'Join Now' : 'Start Watching'}
@@ -193,11 +188,6 @@ export default function StudentDashboard() {
                   </CardContent>
                 </Card>
               ))
-            )}
-            {!sessionsLoading && (!dbSessions || dbSessions.length === 0) && (
-               <div className="flex items-center justify-center min-w-[300px] h-[200px] bg-white/5 rounded-[2.5rem] text-muted-foreground text-xs italic">
-                 No sessions available yet.
-               </div>
             )}
           </div>
         </section>
@@ -232,9 +222,6 @@ export default function StudentDashboard() {
                 </Card>
               ))
             )}
-            {!coursesLoading && (!dbCourses || dbCourses.length === 0) && (
-              <p className="text-muted-foreground text-xs italic col-span-2 text-center py-4">No special courses currently available.</p>
-            )}
           </div>
         </section>
 
@@ -267,42 +254,6 @@ export default function StudentDashboard() {
           </div>
         </section>
       </div>
-
-      {/* Instant Video Player Modal */}
-      <Dialog open={!!activeVideo} onOpenChange={(open) => !open && setActiveVideo(null)}>
-        <DialogContent className="max-w-4xl bg-black border-none p-0 overflow-hidden rounded-3xl aspect-video">
-          <DialogHeader className="sr-only">
-            <DialogTitle>{activeVideo?.title}</DialogTitle>
-          </DialogHeader>
-          <div className="relative w-full h-full">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="absolute top-4 right-4 z-50 rounded-full bg-black/40 text-white hover:bg-black/60"
-              onClick={() => setActiveVideo(null)}
-            >
-              <X className="w-6 h-6" />
-            </Button>
-            {activeVideo && (
-              activeVideo.url.includes('youtube.com') || activeVideo.url.includes('youtu.be') ? (
-                <iframe 
-                  className="w-full h-full"
-                  src={`https://www.youtube.com/embed/${activeVideo.url.split('v=')[1]?.split('&')[0] || activeVideo.url.split('/').pop()}?autoplay=1`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <video 
-                  className="w-full h-full" 
-                  controls 
-                  autoPlay 
-                  src={activeVideo.url} 
-                />
-              )
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
