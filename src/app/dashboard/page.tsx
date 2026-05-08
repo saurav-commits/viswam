@@ -4,7 +4,7 @@
 import { TopNav } from '@/components/Navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Video, FileText, Sparkles, ChevronRight, Play, BookOpen, Clock, Activity } from 'lucide-react';
+import { Video, FileText, Sparkles, ChevronRight, Play, BookOpen, Clock, Activity, MonitorPlay } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
@@ -12,137 +12,132 @@ import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase';
 
 export default function StudentDashboard() {
-  const { user, loading } = useUser();
+  const { user } = useUser();
   const firstName = user?.displayName?.split(' ')[0] || 'Student';
 
   const sessions = [
-    { id: 1, title: 'Optics Masterclass', desc: 'Reflection & Refraction', status: 'Live now', color: 'bg-[#8AC7FF]', image: PlaceHolderImages.find(img => img.id === 'session-1')?.imageUrl },
-    { id: 2, title: 'Laws of Motion', desc: 'Problem Solving #4', status: 'Upcoming', color: 'bg-[#EE8B60]', image: PlaceHolderImages.find(img => img.id === 'session-2')?.imageUrl },
-    { id: 3, title: 'Thermodynamics', desc: 'Heat Transfer Basics', status: 'Recorded', color: 'bg-[#C7D2FE]', image: PlaceHolderImages.find(img => img.id === 'session-3')?.imageUrl },
+    { id: 1, title: 'Optics Masterclass', desc: 'Lenses & Mirrors', status: 'Live now', color: 'bg-[#8AC7FF]', image: PlaceHolderImages.find(img => img.id === 'session-1')?.imageUrl },
+    { id: 2, title: 'Quantum Intro', desc: 'Photoelectric Effect', status: 'Upcoming', color: 'bg-[#EE8B60]', image: PlaceHolderImages.find(img => img.id === 'session-2')?.imageUrl },
+    { id: 3, title: 'Laws of Motion', desc: 'Advanced Mechanics', status: 'Recorded', color: 'bg-[#C7D2FE]', image: PlaceHolderImages.find(img => img.id === 'session-3')?.imageUrl },
   ];
 
   const tests = [
-    { id: 1, name: 'Optics Quiz 1', questions: 10, color: 'bg-[#8AC7FF]' },
-    { id: 2, name: 'Kinematics', questions: 15, color: 'bg-[#EE8B60]' },
+    { id: 1, name: 'Optics Practice', questions: 12, color: 'bg-[#8AC7FF]' },
+    { id: 2, name: 'Wave Theory', questions: 15, color: 'bg-[#EE8B60]' },
   ];
 
   return (
     <>
-      <TopNav title="Viswam Physics" />
+      <TopNav title="Dashboard" />
       <div className="p-4 space-y-8 overflow-y-auto max-w-2xl mx-auto w-full pb-24 animate-in fade-in duration-700">
         
         {/* Welcome Section */}
         <section className="space-y-2 pt-4">
           <h1 className="text-3xl font-headline font-bold text-white tracking-tight">
-            Welcome, {firstName}!
+            Hello, {firstName}! 👋
           </h1>
-          <p className="text-muted-foreground text-sm font-medium">Ready for another session of Physics?</p>
+          <p className="text-muted-foreground text-sm font-medium">You've completed 85% of this week's goals.</p>
         </section>
 
-        {/* Performance Header */}
+        {/* AI Performance Card */}
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-primary" />
-            <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Performance Dashboard</h2>
+            <Sparkles className="w-4 h-4 text-primary" />
+            <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Personalized AI Insights</h2>
           </div>
           
-          <Card className="bg-[#1A1F2C] border-none rounded-[2rem] overflow-hidden shadow-2xl shadow-black/20">
-            <CardContent className="p-7 space-y-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                  AI Insights
-                </h3>
-                <Sparkles className="w-5 h-5 text-primary animate-pulse" />
-              </div>
-              <div className="bg-white/5 p-5 rounded-2xl border border-white/5">
-                <p className="text-sm text-muted-foreground leading-relaxed italic">
-                  "{firstName}, your focus on Electromagnetism is showing results! Keep practicing Wave Optics for the upcoming mock."
+          <Card className="bg-[#1A1F2C] border-none rounded-[2rem] overflow-hidden shadow-2xl shadow-black/30 relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-[50px] rounded-full -mr-16 -mt-16" />
+            <CardContent className="p-7 space-y-5 relative z-10">
+              <div className="bg-white/5 p-5 rounded-2xl border border-white/5 backdrop-blur-sm">
+                <p className="text-sm text-foreground/90 leading-relaxed font-medium">
+                  "Based on your recent tests, you're excelling in <span className="text-primary">Ray Optics</span>. We suggest focusing on <span className="text-accent">Fluids</span> for tomorrow's live session."
                 </p>
               </div>
-              <Button asChild variant="link" className="p-0 h-auto text-primary text-xs font-bold hover:no-underline hover:text-primary/80 transition-colors">
-                <Link href="/dashboard/report">View Detailed Performance Report <ChevronRight className="w-3 h-3 ml-1" /></Link>
+              <Button asChild variant="link" className="p-0 h-auto text-primary text-xs font-bold hover:no-underline group">
+                <Link href="/dashboard/report" className="flex items-center">
+                  Full Performance Breakdown <ChevronRight className="w-3 h-3 ml-1 group-hover:translate-x-1 transition-transform" />
+                </Link>
               </Button>
             </CardContent>
           </Card>
 
           <div className="grid grid-cols-2 gap-4">
-            <Card className="bg-[#1A1F2C] border-none rounded-3xl p-5 space-y-3">
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                 <Clock className="w-4 h-4 text-primary" />
-              </div>
-              <div>
-                <h4 className="text-white font-bold text-sm">Attendance</h4>
-                <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-2">92% Consistency</p>
-              </div>
-              <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-primary" style={{ width: '92%' }} />
-              </div>
+            <Card className="bg-[#1A1F2C] border-none rounded-3xl p-5 flex items-center gap-4">
+               <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+                 <MonitorPlay className="w-5 h-5 text-primary" />
+               </div>
+               <div>
+                 <p className="text-[10px] text-muted-foreground uppercase font-bold">Watch Time</p>
+                 <h4 className="text-white font-bold text-lg">12.4h</h4>
+               </div>
             </Card>
-            <Card className="bg-[#1A1F2C] border-none rounded-3xl p-5 space-y-3">
-              <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
-                 <FileText className="w-4 h-4 text-accent" />
-              </div>
-              <div>
-                <h4 className="text-white font-bold text-sm">Mock Tests</h4>
-                <p className="text-muted-foreground text-[10px] uppercase tracking-wider mb-2">14 / 18 Solved</p>
-              </div>
-              <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-accent" style={{ width: '77%' }} />
-              </div>
+            <Card className="bg-[#1A1F2C] border-none rounded-3xl p-5 flex items-center gap-4">
+               <div className="w-10 h-10 rounded-2xl bg-accent/10 flex items-center justify-center shrink-0">
+                 <Activity className="w-5 h-5 text-accent" />
+               </div>
+               <div>
+                 <p className="text-[10px] text-muted-foreground uppercase font-bold">Mock Rank</p>
+                 <h4 className="text-white font-bold text-lg">#42</h4>
+               </div>
             </Card>
           </div>
         </section>
 
-        {/* Video Sessions Section */}
+        {/* Video Content Section */}
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Video className="w-4 h-4 text-primary" />
-              <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Active Sessions</h2>
+              <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Video Sessions</h2>
             </div>
-            <Link href="/dashboard/sessions" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-white transition-colors">See All</Link>
+            <Link href="/dashboard/sessions" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-white transition-colors">Library</Link>
           </div>
           
           <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
             {sessions.map((session) => (
-              <Card key={session.id} className={cn("min-w-[280px] border-none rounded-[2.5rem] overflow-hidden group transition-all duration-500", session.color)}>
+              <Card key={session.id} className={cn("min-w-[300px] border-none rounded-[2.5rem] overflow-hidden group transition-all duration-500", session.color)}>
                 <CardContent className="p-0">
                   <div className="p-5 space-y-4">
-                    <div className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all">
+                    <div className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-2xl transition-all">
                        {session.image ? (
                          <Image 
                           src={session.image} 
                           alt={session.title} 
                           fill 
-                          className="object-cover opacity-90 group-hover:scale-110 transition-transform duration-700"
+                          className="object-cover transition-transform duration-700 group-hover:scale-110"
                           data-ai-hint="science lecture"
                         />
                        ) : (
                          <Play className="w-12 h-12 text-slate-900 fill-slate-900" />
                        )}
                       
-                      {session.status === 'Live now' && (
-                         <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-white/95 backdrop-blur px-3 py-1 rounded-full shadow-sm">
-                           <div className="w-1.5 h-1.5 bg-destructive rounded-full animate-pulse" />
-                           <span className="text-[10px] font-black text-destructive uppercase tracking-tighter">Live now</span>
-                         </div>
-                      )}
+                      <div className="absolute top-3 left-3 flex gap-2">
+                        {session.status === 'Live now' && (
+                          <div className="flex items-center gap-1.5 bg-destructive/10 backdrop-blur-md px-3 py-1 rounded-full border border-destructive/20">
+                            <div className="w-1.5 h-1.5 bg-destructive rounded-full animate-pulse" />
+                            <span className="text-[10px] font-black text-destructive uppercase tracking-tighter">Live now</span>
+                          </div>
+                        )}
+                        <div className="bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-slate-900 shadow-sm">
+                          60 MIN
+                        </div>
+                      </div>
 
-                      <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-                          <Play className="w-5 h-5 text-slate-900 fill-slate-900 ml-1" />
+                      <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <div className="w-14 h-14 rounded-full bg-white/95 flex items-center justify-center translate-y-4 group-hover:translate-y-0 transition-all duration-500">
+                          <Play className="w-6 h-6 text-slate-900 fill-slate-900 ml-1" />
                         </div>
                       </div>
                     </div>
                     
                     <div className="space-y-1 px-2">
-                      <h4 className="font-bold text-slate-900 text-lg leading-tight">{session.title}</h4>
-                      <p className="text-slate-700 text-xs font-medium">{session.desc}</p>
+                      <h4 className="font-bold text-slate-900 text-xl leading-tight">{session.title}</h4>
+                      <p className="text-slate-800 text-xs font-semibold opacity-70">{session.desc}</p>
                     </div>
 
-                    <Button className="w-full bg-white/40 hover:bg-white/60 text-slate-900 border-none rounded-2xl h-12 text-sm font-bold shadow-sm transition-all">
-                      {session.status === 'Live now' ? 'Join Classroom' : 'Watch Recording'}
-                      <ChevronRight className="w-4 h-4 ml-1" />
+                    <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-2xl h-12 text-sm font-bold shadow-sm transition-all">
+                      {session.status === 'Live now' ? 'Join Now' : 'Start Watching'}
                     </Button>
                   </div>
                 </CardContent>
@@ -155,22 +150,24 @@ export default function StudentDashboard() {
         <section className="space-y-4">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-primary" />
-            <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Upcoming Tests</h2>
+            <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Upcoming Assessments</h2>
           </div>
           <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
             {tests.map((test) => (
-              <Card key={test.id} className={cn("min-w-[220px] border-none rounded-[2rem] overflow-hidden transition-transform active:scale-95", test.color)}>
-                <CardContent className="p-6 space-y-5">
-                  <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center shadow-inner">
-                    <FileText className="text-slate-900 w-6 h-6" />
+              <Card key={test.id} className={cn("min-w-[240px] border-none rounded-[2.2rem] overflow-hidden transition-all hover:-translate-y-1", test.color)}>
+                <CardContent className="p-6 space-y-6">
+                  <div className="flex justify-between items-start">
+                    <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                      <FileText className="text-slate-900 w-6 h-6" />
+                    </div>
+                    <span className="bg-white/20 px-3 py-1 rounded-full text-[10px] font-black text-slate-900">MOCK</span>
                   </div>
                   <div>
                     <h4 className="font-bold text-slate-900 text-xl leading-tight">{test.name}</h4>
-                    <p className="text-slate-700 text-xs font-bold uppercase tracking-wider mt-1 opacity-70">{test.questions} MCQs</p>
+                    <p className="text-slate-800 text-xs font-bold uppercase tracking-wider mt-1 opacity-60">{test.questions} MCQs • 45m</p>
                   </div>
-                  <Button className="w-full bg-white/40 hover:bg-white/60 text-slate-900 border-none rounded-2xl h-12 text-xs font-bold">
-                    Start Test
-                    <ChevronRight className="w-4 h-4 ml-1" />
+                  <Button className="w-full bg-white/40 hover:bg-white/60 text-slate-900 border-none rounded-2xl h-12 text-xs font-black uppercase tracking-widest">
+                    Attempt
                   </Button>
                 </CardContent>
               </Card>
@@ -178,44 +175,26 @@ export default function StudentDashboard() {
           </div>
         </section>
 
-        {/* Course Upsell */}
+        {/* Enrollment Cards */}
         <section className="space-y-6 pb-12">
           <div className="space-y-1">
-            <h2 className="text-primary font-bold text-xl tracking-tight">Expand Your Knowledge</h2>
-            <p className="text-muted-foreground text-xs font-medium">Unlock full access to specialized preparation courses</p>
+            <h2 className="text-primary font-bold text-xl tracking-tight">Level Up Your Score</h2>
+            <p className="text-muted-foreground text-xs font-medium">Access premium mentorship for top ranks</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="bg-[#8AC7FF] border-none rounded-[2.5rem] p-7 space-y-6 relative overflow-hidden group">
-              <div className="w-10 h-10 bg-white/20 rounded-2xl flex items-center justify-center">
-                <BookOpen className="text-slate-900 w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="font-black text-slate-900 text-3xl tracking-tighter italic">NEET</h4>
-                <div className="flex flex-wrap gap-2 mt-3">
-                  <span className="bg-white/20 px-3 py-1 rounded-full text-[10px] font-bold text-slate-900">120+ TESTS</span>
-                  <span className="bg-white/20 px-3 py-1 rounded-full text-[10px] font-bold text-slate-900">DAILY LIVE</span>
-                </div>
-              </div>
-              <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-2xl h-14 text-sm font-bold shadow-lg shadow-blue-400/20">
-                Enroll Now
-                <ChevronRight className="w-4 h-4 ml-1" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Card className="bg-[#8AC7FF] border-none rounded-[2.5rem] p-8 space-y-8 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl -mr-16 -mt-16" />
+              <h4 className="font-black text-slate-900 text-4xl tracking-tighter italic">NEET</h4>
+              <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 text-sm font-bold shadow-lg shadow-blue-400/20">
+                Unlock Course
               </Button>
             </Card>
 
-            <Card className="bg-[#EE8B60] border-none rounded-[2.5rem] p-7 space-y-6 relative overflow-hidden group">
-              <div className="w-10 h-10 bg-white/20 rounded-2xl flex items-center justify-center">
-                <BookOpen className="text-slate-900 w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="font-black text-slate-900 text-3xl tracking-tighter italic">JEE/IIT</h4>
-                <div className="flex flex-wrap gap-2 mt-3">
-                  <span className="bg-white/20 px-3 py-1 rounded-full text-[10px] font-bold text-slate-900">150+ TESTS</span>
-                  <span className="bg-white/20 px-3 py-1 rounded-full text-[10px] font-bold text-slate-900">MOCK EXAMS</span>
-                </div>
-              </div>
-              <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-2xl h-14 text-sm font-bold shadow-lg shadow-coral-400/20">
-                Enroll Now
-                <ChevronRight className="w-4 h-4 ml-1" />
+            <Card className="bg-[#EE8B60] border-none rounded-[2.5rem] p-8 space-y-8 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl -mr-16 -mt-16" />
+              <h4 className="font-black text-slate-900 text-4xl tracking-tighter italic">IIT/JEE</h4>
+              <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 text-sm font-bold shadow-lg shadow-coral-400/20">
+                Unlock Course
               </Button>
             </Card>
           </div>

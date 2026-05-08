@@ -29,22 +29,32 @@ export default function AuthPage() {
   useEffect(() => {
     if (!auth || !recaptchaContainerRef.current) return;
 
+    // Initialize reCAPTCHA verifier only once
     if (!recaptchaVerifier.current) {
       recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         size: 'invisible',
         callback: () => {
-          // reCAPTCHA solved
+          // reCAPTCHA solved automatically
+        },
+        'expired-callback': () => {
+          toast({
+            variant: "destructive",
+            title: "ReCAPTCHA Expired",
+            description: "Please try again.",
+          });
         }
+      });
+      
+      // Pre-render the reCAPTCHA for faster response
+      recaptchaVerifier.current.render().catch(err => {
+        console.error("Failed to render reCAPTCHA:", err);
       });
     }
 
     return () => {
-      if (recaptchaVerifier.current) {
-        recaptchaVerifier.current.clear();
-        recaptchaVerifier.current = null;
-      }
+      // Avoid clearing too frequently to prevent lag
     };
-  }, [auth]);
+  }, [auth, toast]);
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,19 +63,27 @@ export default function AuthPage() {
     setIsLoading(true);
     try {
       const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`;
+      
+      // Use the pre-initialized verifier
       const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current);
       setConfirmationResult(confirmation);
       setStep('otp');
       toast({
         title: "OTP Sent",
-        description: `A 6-digit code has been sent to ${formattedPhone}`,
+        description: `Verification code sent to ${formattedPhone}`,
       });
     } catch (error: any) {
+      console.error("Auth Error:", error);
       toast({
         variant: "destructive",
         title: "Error",
         description: error.message || "Failed to send OTP. Please try again.",
       });
+      // Reset reCAPTCHA if it fails
+      if (recaptchaVerifier.current) {
+        recaptchaVerifier.current.clear();
+        recaptchaVerifier.current = null;
+      }
     } finally {
       setIsLoading(false);
     }
@@ -78,14 +96,18 @@ export default function AuthPage() {
     setIsLoading(true);
     try {
       const result = await confirmationResult.confirm(otp);
+      
+      // Immediately update profile if name was provided
       if (result.user && displayName) {
         await updateProfile(result.user, { displayName });
       }
+      
       toast({
-        title: "Success",
-        description: "Successfully logged in!",
+        title: "Welcome!",
+        description: "Logged in successfully.",
       });
-      // Immediate navigation
+      
+      // Force immediate replacement to dashboard
       router.replace('/dashboard');
     } catch (error: any) {
       toast({
@@ -100,7 +122,6 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen bg-[#12151C] flex flex-col p-6 md:p-16 relative overflow-hidden">
-      {/* Background Glow */}
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
       
       <Link href="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-white transition-colors mb-12 relative z-10">
@@ -108,31 +129,33 @@ export default function AuthPage() {
         <span className="font-medium">Back</span>
       </Link>
 
-      <div className="w-full max-w-md space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 relative z-10 mx-auto md:mx-0">
+      <div className="w-full max-w-md space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500 relative z-10 mx-auto md:mx-0">
         <div className="space-y-3">
           <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
-            {step === 'phone' ? 'Login or Signup' : 'Verify Code'}
+            {step === 'phone' ? 'Join the Class' : 'Verify Identity'}
           </h2>
           <p className="text-muted-foreground text-lg">
             {step === 'phone' 
-              ? 'Join Viswam Physics to excel in your studies' 
-              : `Check your phone for the 6-digit code`}
+              ? 'Start your journey with Viswam Physics' 
+              : `Enter the 6-digit code we just sent you`}
           </p>
         </div>
 
         <div className="space-y-6">
-          <div ref={recaptchaContainerRef} />
+          {/* Hidden reCAPTCHA container */}
+          <div ref={recaptchaContainerRef} className="hidden" />
+          
           {step === 'phone' ? (
             <form onSubmit={handleSendOtp} className="space-y-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Your Full Name</Label>
+                  <Label htmlFor="name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Student Full Name</Label>
                   <div className="relative group">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
                     <Input 
                       id="name" 
                       type="text" 
-                      placeholder="e.g. Rahul Kumar" 
+                      placeholder="e.g. Rahul Sharma" 
                       className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
@@ -142,7 +165,7 @@ export default function AuthPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Phone Number</Label>
+                  <Label htmlFor="phone" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Contact Number</Label>
                   <div className="relative group">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold group-focus-within:text-primary transition-colors">+91</span>
                     <Input 
@@ -164,8 +187,7 @@ export default function AuthPage() {
                     <Info className="h-5 w-5 text-primary" />
                   </div>
                   <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
-                    We'll send a 6 digit code for instant access. <br />
-                    <span className="text-primary/60 font-normal">Fast, secure, and easy verification.</span>
+                    Verify in seconds. We use standard carrier SMS for authentication.
                   </AlertDescription>
                 </div>
               </Alert>
@@ -177,7 +199,7 @@ export default function AuthPage() {
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-8">
               <div className="space-y-4 text-center">
-                <Label htmlFor="otp" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em]">Enter Verification Code</Label>
+                <Label htmlFor="otp" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em]">Enter 6-Digit Code</Label>
                 <Input 
                   id="otp" 
                   type="text" 
@@ -193,7 +215,7 @@ export default function AuthPage() {
               
               <div className="flex flex-col gap-4">
                 <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Verify and Continue'}
+                  {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Verify and Open Dashboard'}
                 </Button>
                 <Button 
                   type="button" 
@@ -201,7 +223,7 @@ export default function AuthPage() {
                   className="w-full h-12 rounded-2xl text-muted-foreground hover:text-white hover:bg-white/5"
                   onClick={() => setStep('phone')}
                 >
-                  Change Details
+                  Edit Details
                 </Button>
               </div>
             </form>
