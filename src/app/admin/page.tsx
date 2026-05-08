@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { 
@@ -36,7 +36,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -56,8 +56,12 @@ export default function SuperuserDashboard() {
   const [newSession, setNewSession] = useState({ title: '', url: '', type: 'youtube' });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Fetch sessions for management
-  const sessionsQuery = db ? query(collection(db, 'sessions'), orderBy('startTime', 'desc')) : null;
+  // Memoize query to prevent re-subscriptions and ensure "instant" data availability
+  const sessionsQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(50));
+  }, [db]);
+
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
 
   useEffect(() => {
@@ -86,19 +90,20 @@ export default function SuperuserDashboard() {
 
     setIsSubmitting(true);
     
+    // Using ISO string for startTime ensures perfect client-side ordering in the optimistic cache update
     const sessionData = {
       title: newSession.title,
       videoUrl: newSession.url,
       status: 'recorded',
       tutor: user?.displayName || 'Admin',
-      startTime: serverTimestamp(),
-      duration: 0,
+      startTime: new Date().toISOString(), 
+      duration: 60,
       thumbnailUrl: newSession.type === 'youtube' 
         ? `https://img.youtube.com/vi/${extractYoutubeId(newSession.url)}/0.jpg` 
         : 'https://picsum.photos/seed/physics/400/250'
     };
 
-    // Initiate write without awaiting to update local cache instantly
+    // Non-blocking write for instant UI feedback
     addDoc(collection(db, 'sessions'), sessionData)
       .catch(async (err) => {
         const permissionError = new FirestorePermissionError({
@@ -109,7 +114,6 @@ export default function SuperuserDashboard() {
         errorEmitter.emit('permission-error', permissionError);
       });
     
-    // UI updates immediately for speed
     toast({ title: "Success", description: "Session added successfully." });
     setIsUploadOpen(false);
     setNewSession({ title: '', url: '', type: 'youtube' });
@@ -119,7 +123,6 @@ export default function SuperuserDashboard() {
   const handleDeleteSession = (sessionId: string) => {
     if (!db) return;
     
-    // Initiate delete without awaiting for instant response
     const docRef = doc(db, 'sessions', sessionId);
     deleteDoc(docRef)
       .catch(async (err) => {
