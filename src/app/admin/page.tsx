@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -20,8 +19,7 @@ import {
   Plus,
   Trash2,
   Youtube,
-  FileVideo,
-  X
+  FileVideo
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -38,6 +36,8 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
@@ -75,44 +75,59 @@ export default function SuperuserDashboard() {
     }
   }, [user, authLoading, router]);
 
-  const handleAddSession = async () => {
+  const handleAddSession = () => {
     if (!db || !newSession.title || !newSession.url) {
       toast({ variant: "destructive", title: "Error", description: "Please fill in all fields." });
       return;
     }
 
     setIsSubmitting(true);
-    try {
-      await addDoc(collection(db, 'sessions'), {
-        title: newSession.title,
-        videoUrl: newSession.url,
-        status: 'recorded',
-        tutor: user?.displayName || 'Admin',
-        startTime: serverTimestamp(),
-        duration: 0,
-        thumbnailUrl: newSession.type === 'youtube' 
-          ? `https://img.youtube.com/vi/${extractYoutubeId(newSession.url)}/0.jpg` 
-          : 'https://picsum.photos/seed/physics/400/250'
+    
+    const sessionData = {
+      title: newSession.title,
+      videoUrl: newSession.url,
+      status: 'recorded',
+      tutor: user?.displayName || 'Admin',
+      startTime: serverTimestamp(),
+      duration: 0,
+      thumbnailUrl: newSession.type === 'youtube' 
+        ? `https://img.youtube.com/vi/${extractYoutubeId(newSession.url)}/0.jpg` 
+        : 'https://picsum.photos/seed/physics/400/250'
+    };
+
+    // Initiate write without awaiting to update local cache instantly
+    addDoc(collection(db, 'sessions'), sessionData)
+      .catch(async (err) => {
+        const permissionError = new FirestorePermissionError({
+          path: 'sessions',
+          operation: 'create',
+          requestResourceData: sessionData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
       });
-      
-      toast({ title: "Success", description: "Session added successfully." });
-      setIsUploadOpen(false);
-      setNewSession({ title: '', url: '', type: 'youtube' });
-    } catch (error: any) {
-      toast({ variant: "destructive", title: "Error", description: error.message });
-    } finally {
-      setIsSubmitting(false);
-    }
+    
+    // UI updates immediately
+    toast({ title: "Success", description: "Session added successfully." });
+    setIsUploadOpen(false);
+    setNewSession({ title: '', url: '', type: 'youtube' });
+    setIsSubmitting(false);
   };
 
-  const handleDeleteSession = async (sessionId: string) => {
+  const handleDeleteSession = (sessionId: string) => {
     if (!db) return;
-    try {
-      await deleteDoc(doc(db, 'sessions', sessionId));
-      toast({ title: "Deleted", description: "Session removed successfully." });
-    } catch (error: any) {
-      toast({ variant: "destructive", title: "Error", description: error.message });
-    }
+    
+    // Initiate delete without awaiting
+    const docRef = doc(db, 'sessions', sessionId);
+    deleteDoc(docRef)
+      .catch(async (err) => {
+        const permissionError = new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+    
+    toast({ title: "Deleted", description: "Session removed successfully." });
   };
 
   const extractYoutubeId = (url: string) => {
