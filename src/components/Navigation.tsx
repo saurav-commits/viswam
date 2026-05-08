@@ -83,15 +83,20 @@ export function SidebarNav() {
         </div>
 
         <div className="pt-4 border-t border-sidebar-border">
-          <div className="flex items-center gap-3 px-3 py-2">
-            <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
-              <User className="w-4 h-4 text-muted-foreground" />
+          <Link href="/dashboard/profile" className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 transition-colors group">
+            <div className={cn(
+              "w-8 h-8 rounded-full flex items-center justify-center transition-colors",
+              pathname === '/dashboard/profile' ? "bg-primary text-white" : "bg-white/10 text-muted-foreground group-hover:text-primary"
+            )}>
+              <User className="w-4 h-4" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-sm font-medium truncate">{user?.displayName || 'Student'}</span>
+              <span className={cn("text-sm font-medium truncate", pathname === '/dashboard/profile' && "text-primary")}>
+                {user?.displayName || 'Student'}
+              </span>
               <span className="text-xs text-muted-foreground truncate">{user?.phoneNumber || user?.email || 'Member'}</span>
             </div>
-          </div>
+          </Link>
           <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-3 py-2 mt-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
             <LogOut className="w-5 h-5" />
             Sign Out
@@ -104,10 +109,12 @@ export function SidebarNav() {
 
 export function MobileNav() {
   const pathname = usePathname();
+  const { user } = useUser();
+  const firstName = user?.displayName?.split(' ')[0] || 'Profile';
   
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-sidebar/80 backdrop-blur-xl border-t border-sidebar-border z-50 px-4 flex items-center justify-around">
-      {navItems.map((item) => (
+      {navItems.slice(0, 4).map((item) => (
         <Link 
           key={item.href} 
           href={item.href} 
@@ -120,6 +127,16 @@ export function MobileNav() {
           <span className="text-[10px] font-medium">{item.name}</span>
         </Link>
       ))}
+      <Link 
+        href="/dashboard/profile" 
+        className={cn(
+          "flex flex-col items-center gap-1",
+          pathname === '/dashboard/profile' ? "text-primary" : "text-muted-foreground"
+        )}
+      >
+        <User className="w-6 h-6" />
+        <span className="text-[10px] font-medium">{firstName}</span>
+      </Link>
     </div>
   );
 }
@@ -163,6 +180,18 @@ export function TopNav({ title }: { title: string }) {
                     {item.name}
                   </Link>
                 ))}
+                <Link
+                  href="/dashboard/profile"
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors",
+                    pathname === '/dashboard/profile'
+                      ? "bg-primary text-white"
+                      : "text-muted-foreground hover:text-white hover:bg-white/5"
+                  )}
+                >
+                  <User className="w-5 h-5" />
+                  Profile
+                </Link>
               </nav>
             </div>
           </SheetContent>
