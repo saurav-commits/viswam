@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -12,13 +13,12 @@ import {
   Trash2,
   Eye,
   BookMarked,
-  Image as ImageIcon,
-  X,
   LayoutGrid,
   ShieldCheck,
   Loader2,
   FileText,
-  Plus
+  Plus,
+  ArrowLeft
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,6 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogTrigger,
   DialogFooter
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -57,7 +56,6 @@ export default function SuperuserDashboard() {
   const [newTest, setNewTest] = useState({ title: '', topics: '', totalScore: 100 });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
@@ -103,9 +101,7 @@ export default function SuperuserDashboard() {
       tutor: user?.displayName || 'Admin',
       startTime: new Date().toISOString(), 
       duration: 60,
-      thumbnailUrl: newSession.type === 'youtube' 
-        ? `https://img.youtube.com/vi/${extractYoutubeId(newSession.url)}/0.jpg` 
-        : 'https://picsum.photos/seed/physics/400/250'
+      thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`
     };
     addDoc(collection(db, 'sessions'), sessionData).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'sessions', operation: 'create', requestResourceData: sessionData }));
@@ -156,12 +152,6 @@ export default function SuperuserDashboard() {
     toast({ title: "Deleted", description: "Item removed." });
   };
 
-  const extractYoutubeId = (url: string) => {
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-    const match = url.match(regExp);
-    return (match && match[2].length === 11) ? match[2] : null;
-  };
-
   if (authLoading || isAuthorized === null) {
     return (
       <div className="min-h-screen bg-[#0A0E17] flex items-center justify-center">
@@ -173,20 +163,20 @@ export default function SuperuserDashboard() {
   if (!isAuthorized) return null;
 
   return (
-    <div className="min-h-screen bg-[#0A0E17] text-white relative font-body overflow-x-hidden">
-      <div className="relative z-10 max-w-7xl mx-auto p-6 md:p-12 space-y-12 pb-24">
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-12 border-b border-white/5 pb-12">
+    <div className="min-h-screen bg-[#0A0E17] text-white font-body pb-24">
+      <div className="max-w-7xl mx-auto p-4 md:p-8 lg:p-12 space-y-12">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-white/5 pb-12">
           <div className="flex items-start gap-6">
-            <div className="w-16 h-16 rounded-2xl bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30 shrink-0">
-              <ShieldCheck className="w-9 h-9 text-cyan-400" />
+            <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30 shrink-0">
+              <ShieldCheck className="w-8 h-8 md:w-9 md:h-9 text-cyan-400" />
             </div>
             <div>
-              <h1 className="text-4xl md:text-5xl font-headline font-bold tracking-tight">Supervisor Dashboard</h1>
-              <p className="text-cyan-400/60 text-lg font-medium mt-1">Platform control & resource management.</p>
+              <h1 className="text-3xl md:text-5xl font-headline font-bold tracking-tight">Supervisor</h1>
+              <p className="text-cyan-400/60 text-base md:text-lg font-medium mt-1">Platform control panel.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-4">
-            <Button asChild variant="outline" className="rounded-2xl border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/10 h-14 px-8 font-bold transition-all shadow-lg shadow-cyan-500/5">
+            <Button asChild variant="outline" className="rounded-2xl border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/10 h-14 px-6 md:px-8 font-bold transition-all">
               <Link href="/dashboard" className="flex items-center gap-3"><Eye className="w-5 h-5" />Student View</Link>
             </Button>
           </div>
@@ -195,7 +185,7 @@ export default function SuperuserDashboard() {
         <section className="space-y-6">
           <div className="flex items-center gap-3">
             <Activity className="w-5 h-5 text-cyan-400" />
-            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-cyan-400/80">Platform Stats</h2>
+            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-cyan-400/80">Statistics</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <AnalyticsCard icon={<Users className="w-6 h-6 text-cyan-400" />} label="Students" value="1,248" />
@@ -207,7 +197,7 @@ export default function SuperuserDashboard() {
 
         <section className="space-y-6">
           <h2 className="text-xs font-black uppercase tracking-[0.3em] text-cyan-400/80">Quick Actions</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <ActionTrigger icon={<Upload />} title="Upload Session" desc="Add new lectures" onClick={() => setIsUploadOpen(true)} />
             <ActionTrigger icon={<BookMarked />} title="Create Course" desc="Design new tracks" onClick={() => setIsCourseOpen(true)} />
             <ActionTrigger icon={<FileText />} title="Upload Test" desc="Add mock exams" onClick={() => setIsTestOpen(true)} />
@@ -224,40 +214,40 @@ export default function SuperuserDashboard() {
       </div>
 
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2.5rem] max-w-lg p-8">
+        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2rem] max-w-lg p-6 md:p-8">
           <DialogHeader><DialogTitle className="text-2xl font-bold">Add Session</DialogTitle></DialogHeader>
           <div className="space-y-6 py-6">
             <div className="space-y-2">
               <Label>Title</Label>
-              <Input placeholder="Quantum Mechanics..." className="h-14" value={newSession.title} onChange={(e) => setNewSession({...newSession, title: e.target.value})} />
+              <Input placeholder="Quantum Mechanics..." className="h-14 bg-white/5" value={newSession.title} onChange={(e) => setNewSession({...newSession, title: e.target.value})} />
             </div>
             <div className="space-y-2">
               <Label>YouTube URL</Label>
-              <Input placeholder="https://..." className="h-14" value={newSession.url} onChange={(e) => setNewSession({...newSession, url: e.target.value})} />
+              <Input placeholder="https://..." className="h-14 bg-white/5" value={newSession.url} onChange={(e) => setNewSession({...newSession, url: e.target.value})} />
             </div>
           </div>
-          <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddSession} disabled={isSubmitting}>Save</Button></DialogFooter>
+          <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddSession} disabled={isSubmitting}>Save Session</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isCourseOpen} onOpenChange={setIsCourseOpen}>
-        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2.5rem] max-w-lg p-8">
+        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2rem] max-w-lg p-6 md:p-8">
           <DialogHeader><DialogTitle className="text-2xl font-bold">New Course</DialogTitle></DialogHeader>
           <div className="space-y-6 py-6">
-            <div className="space-y-2"><Label>Target Exam</Label><Input placeholder="NEET" className="h-14" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Title</Label><Input placeholder="Physics Pro" className="h-14" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} /></div>
+            <div className="space-y-2"><Label>Target Exam</Label><Input placeholder="NEET" className="h-14 bg-white/5" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} /></div>
+            <div className="space-y-2"><Label>Title</Label><Input placeholder="Physics Pro" className="h-14 bg-white/5" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} /></div>
           </div>
-          <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddCourse} disabled={isSubmitting}>Create</Button></DialogFooter>
+          <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddCourse} disabled={isSubmitting}>Create Course</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isTestOpen} onOpenChange={setIsTestOpen}>
-        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2.5rem] max-w-lg p-8">
+        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2rem] max-w-lg p-6 md:p-8">
           <DialogHeader><DialogTitle className="text-2xl font-bold">Upload New Test</DialogTitle></DialogHeader>
           <div className="space-y-6 py-6">
-            <div className="space-y-2"><Label>Test Title</Label><Input placeholder="Optics Weekly Test" className="h-14" value={newTest.title} onChange={(e) => setNewTest({...newTest, title: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Topics (comma separated)</Label><Input placeholder="Reflection, Lenses, Prisms" className="h-14" value={newTest.topics} onChange={(e) => setNewTest({...newTest, topics: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Total Score</Label><Input type="number" className="h-14" value={newTest.totalScore} onChange={(e) => setNewTest({...newTest, totalScore: Number(e.target.value)})} /></div>
+            <div className="space-y-2"><Label>Test Title</Label><Input placeholder="Optics Weekly Test" className="h-14 bg-white/5" value={newTest.title} onChange={(e) => setNewTest({...newTest, title: e.target.value})} /></div>
+            <div className="space-y-2"><Label>Topics (comma separated)</Label><Input placeholder="Reflection, Lenses, Prisms" className="h-14 bg-white/5" value={newTest.topics} onChange={(e) => setNewTest({...newTest, topics: e.target.value})} /></div>
+            <div className="space-y-2"><Label>Total Score</Label><Input type="number" className="h-14 bg-white/5" value={newTest.totalScore} onChange={(e) => setNewTest({...newTest, totalScore: Number(e.target.value)})} /></div>
           </div>
           <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddTest} disabled={isSubmitting}>Upload Test</Button></DialogFooter>
         </DialogContent>
@@ -268,11 +258,11 @@ export default function SuperuserDashboard() {
 
 function AnalyticsCard({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) {
   return (
-    <Card className="bg-white/5 border-none rounded-[2rem] p-8 space-y-4 hover:bg-white/[0.07] transition-all">
+    <Card className="bg-white/5 border-none rounded-[2rem] p-6 md:p-8 space-y-4 hover:bg-white/[0.07] transition-all">
       <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">{icon}</div>
       <div className="space-y-1">
         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
-        <h3 className="text-3xl font-bold text-white">{value}</h3>
+        <h3 className="text-2xl md:text-3xl font-bold text-white">{value}</h3>
       </div>
     </Card>
   );
@@ -280,10 +270,10 @@ function AnalyticsCard({ icon, label, value }: { icon: React.ReactNode, label: s
 
 function ActionTrigger({ icon, title, desc, onClick }: { icon: React.ReactNode, title: string, desc: string, onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex flex-col items-start p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left h-full">
+    <button onClick={onClick} className="flex flex-col items-start p-6 md:p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left h-full">
       <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 flex items-center justify-center mb-6 text-cyan-400">{icon}</div>
       <div className="space-y-1">
-        <span className="font-bold text-xl block">{title}</span>
+        <span className="font-bold text-lg md:text-xl block">{title}</span>
         <span className="text-sm text-muted-foreground">{desc}</span>
       </div>
     </button>
@@ -297,14 +287,17 @@ function ManagementList({ title, items, loading, onDelete }: { title: string, it
       {loading ? <div className="p-8 flex justify-center"><Loader2 className="animate-spin" /></div> : (
         <div className="space-y-4">
           {items?.map((item: any) => (
-            <div key={item.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10">
-              <div className="min-w-0">
-                <h4 className="font-bold truncate">{item.title}</h4>
+            <div key={item.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 group">
+              <div className="min-w-0 pr-4">
+                <h4 className="font-bold truncate text-sm md:text-base">{item.title}</h4>
                 <p className="text-[10px] text-muted-foreground uppercase">{item.targetExam || item.tutor || 'Test'}</p>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => onDelete(item.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></Button>
+              <Button variant="ghost" size="icon" onClick={() => onDelete(item.id)} className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-4 h-4" /></Button>
             </div>
           ))}
+          {(!items || items.length === 0) && (
+            <p className="text-center py-8 text-muted-foreground text-sm border border-dashed border-white/10 rounded-2xl">No items found.</p>
+          )}
         </div>
       )}
     </section>

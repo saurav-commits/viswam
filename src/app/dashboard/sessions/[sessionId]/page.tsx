@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, use } from 'react';
@@ -19,9 +20,16 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export default function VideoWatchPage({ params }: { params: Promise<{ sessionId: string }> }) {
+export default function VideoWatchPage({ 
+  params, 
+  searchParams 
+}: { 
+  params: Promise<{ sessionId: string }>,
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
   const router = useRouter();
   const { sessionId } = use(params);
+  const resolvedSearchParams = use(searchParams);
   const db = useFirestore();
 
   const sessionRef = useMemo(() => {
@@ -55,7 +63,6 @@ export default function VideoWatchPage({ params }: { params: Promise<{ sessionId
 
   return (
     <div className="min-h-screen bg-[#F0F2F5] text-slate-900 font-body pb-12">
-      {/* Top Header */}
       <div className="flex items-center justify-between p-4 md:p-6 lg:px-12 sticky top-0 bg-[#F0F2F5]/80 backdrop-blur-md z-50 max-w-7xl mx-auto w-full">
         <Button 
           variant="ghost" 
@@ -76,7 +83,6 @@ export default function VideoWatchPage({ params }: { params: Promise<{ sessionId
       </div>
 
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:items-start">
-        {/* Main Video Section */}
         <div className="lg:col-span-8 space-y-6">
           <div className="rounded-[2rem] overflow-hidden border-4 border-[#5E5ED3] aspect-video bg-black shadow-2xl relative group ring-8 ring-white/50">
             {isYoutube ? (
@@ -126,9 +132,7 @@ export default function VideoWatchPage({ params }: { params: Promise<{ sessionId
           </Card>
         </div>
 
-        {/* Sidebar/Details Section */}
         <div className="lg:col-span-4 space-y-8">
-          {/* Interaction Bar */}
           <div className="grid grid-cols-4 gap-4 px-2">
             <InteractionButton icon={<ThumbsUp className="w-6 h-6" />} label="Like" />
             <InteractionButton icon={<ThumbsDown className="w-6 h-6" />} label="Dislike" />
@@ -139,7 +143,7 @@ export default function VideoWatchPage({ params }: { params: Promise<{ sessionId
           <Card className="rounded-[2.5rem] bg-[#E8EDF7] border-none p-8 space-y-6">
             <h3 className="font-bold text-slate-900 uppercase tracking-widest text-xs">About this Session</h3>
             <p className="text-slate-600 text-base leading-relaxed font-medium">
-              {session.description || `${session.title} is a specialized study track designed to bridge the gap between theoretical understanding and practical application in physics. In this session, we deep-dive into core principles and solve complex numerical problems.`}
+              {session.description || `${session.title} is a specialized study track designed to bridge the gap between theoretical understanding and practical application in physics.`}
             </p>
             <div className="space-y-3 pt-4">
               <div className="flex items-center gap-3 text-sm font-bold text-slate-700">
