@@ -24,7 +24,7 @@ import { signOut } from 'firebase/auth';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 const ADMIN_PHONE = "+918638366294";
-const ADMIN_EMAIL = "admin@viswamphysics.com";
+const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com"];
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -128,7 +128,7 @@ export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
   const pathname = usePathname();
   
-  const isAdmin = user?.phoneNumber === ADMIN_PHONE || user?.email === ADMIN_EMAIL;
+  const isAdmin = user?.phoneNumber === ADMIN_PHONE || (user?.email && ADMIN_EMAILS.includes(user.email));
 
   return (
     <div className="h-16 flex items-center justify-between px-4 md:px-6 border-b border-border sticky top-0 bg-background/50 backdrop-blur-md z-40">

@@ -40,7 +40,7 @@ import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy } f
 import { useToast } from '@/hooks/use-toast';
 
 const ADMIN_PHONE = "+918638366294";
-const ADMIN_EMAIL = "admin@viswamphysics.com";
+const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com"];
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
@@ -54,7 +54,7 @@ export default function SuperuserDashboard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Fetch sessions for management
-  const sessionsQuery = query(collection(db!, 'sessions'), orderBy('startTime', 'desc'));
+  const sessionsQuery = db ? query(collection(db, 'sessions'), orderBy('startTime', 'desc')) : null;
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
 
   useEffect(() => {
@@ -65,7 +65,9 @@ export default function SuperuserDashboard() {
       return;
     }
 
-    if (user.phoneNumber === ADMIN_PHONE || user.email === ADMIN_EMAIL) {
+    const hasAccess = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
+
+    if (hasAccess) {
       setIsAuthorized(true);
     } else {
       setIsAuthorized(false);
