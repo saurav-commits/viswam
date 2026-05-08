@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ArrowLeft, Loader2, Info, User, Phone, Mail, Lock, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import { 
   RecaptchaVerifier, 
   signInWithPhoneNumber, 
@@ -19,6 +19,7 @@ import {
   createUserWithEmailAndPassword,
   User as FirebaseUser
 } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -37,10 +38,19 @@ export default function AuthPage() {
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   
   const auth = useAuth();
+  const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { user: currentUser, loading: userLoading } = useUser();
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
+
+  // Auto-redirect if already logged in
+  useEffect(() => {
+    if (!userLoading && currentUser) {
+      handleRedirect(currentUser);
+    }
+  }, [currentUser, userLoading]);
 
   useEffect(() => {
     if (!auth || !recaptchaContainerRef.current) return;
@@ -71,6 +81,19 @@ export default function AuthPage() {
     } else {
       router.replace('/dashboard');
     }
+  };
+
+  const syncUserProfile = async (user: FirebaseUser, name?: string) => {
+    if (!db) return;
+    const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
+    await setDoc(doc(db, 'users', user.uid), {
+      uid: user.uid,
+      email: user.email || '',
+      displayName: user.displayName || name || 'Student',
+      phoneNumber: user.phoneNumber || '',
+      role: isAdmin ? 'superuser' : 'student',
+      createdAt: serverTimestamp()
+    }, { merge: true });
   };
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -113,6 +136,7 @@ export default function AuthPage() {
       if (result.user && displayName) {
         await updateProfile(result.user, { displayName });
       }
+      await syncUserProfile(result.user, displayName);
       toast({
         title: "Welcome!",
         description: "Logged in successfully.",
@@ -142,17 +166,27 @@ export default function AuthPage() {
         toast({ title: "Welcome back!", description: "Logged in successfully." });
       } catch (signInError: any) {
         if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
-          const result = await createUserWithEmailAndPassword(auth, email, password);
-          user = result.user;
-          if (user && displayName) {
-            await updateProfile(user, { displayName });
+          try {
+            const result = await createUserWithEmailAndPassword(auth, email, password);
+            user = result.user;
+            if (user && displayName) {
+              await updateProfile(user, { displayName });
+            }
+            toast({ title: "Account Created", description: "Welcome to Viswam Physics!" });
+          } catch (signUpError: any) {
+            if (signUpError.code === 'auth/email-already-in-use') {
+              throw new Error("Incorrect password for this existing account.");
+            }
+            throw signUpError;
           }
-          toast({ title: "Account Created", description: "Welcome to Viswam Physics!" });
         } else {
           throw signInError;
         }
       }
-      if (user) handleRedirect(user);
+      if (user) {
+        await syncUserProfile(user, displayName);
+        handleRedirect(user);
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -163,6 +197,14 @@ export default function AuthPage() {
       setIsLoading(false);
     }
   };
+
+  if (userLoading) {
+    return (
+      <div className="min-h-screen bg-[#12151C] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#12151C] flex flex-col p-6 md:p-16 relative overflow-hidden">
