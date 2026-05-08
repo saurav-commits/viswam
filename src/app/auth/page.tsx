@@ -5,9 +5,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Phone, ShieldCheck, Loader2 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ArrowLeft, Loader2, Info } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AuthPage() {
@@ -36,73 +36,79 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6 relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary/5 via-background to-background pointer-events-none" />
-      
-      <Link href="/" className="absolute top-8 left-8 text-muted-foreground hover:text-white flex items-center gap-2 transition-colors">
-        <ArrowLeft className="w-4 h-4" />
-        Back to Home
+    <div className="min-h-screen bg-[#12151C] flex flex-col p-8 md:p-16 relative">
+      <Link href="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-white transition-colors mb-12">
+        <ArrowLeft className="w-5 h-5" />
+        <span>Back</span>
       </Link>
 
-      <Card className="w-full max-w-md frosted-glass rounded-3xl border-white/10 shadow-2xl relative z-10">
-        <CardHeader className="space-y-1 text-center">
-          <div className="mx-auto w-12 h-12 bg-primary/20 rounded-2xl flex items-center justify-center mb-4">
-            {step === 'phone' ? <Phone className="w-6 h-6 text-primary" /> : <ShieldCheck className="w-6 h-6 text-primary" />}
-          </div>
-          <CardTitle className="text-3xl font-headline font-bold">
-            {step === 'phone' ? 'Welcome Back' : 'Verify OTP'}
-          </CardTitle>
-          <CardDescription className="text-muted-foreground">
+      <div className="w-full max-w-md space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="space-y-2">
+          <h2 className="text-4xl font-headline font-bold text-white tracking-tight">
+            {step === 'phone' ? 'Login or Signup' : 'Verify Code'}
+          </h2>
+          <p className="text-muted-foreground">
             {step === 'phone' 
-              ? 'Enter your phone number to login or create an account.' 
+              ? 'Enter your phone number in order to get started' 
               : `Enter the 6-digit code sent to ${phone}`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </p>
+        </div>
+
+        <div className="space-y-6">
           {step === 'phone' ? (
             <form onSubmit={handleSendOtp} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="phone">Mobile Number</Label>
+              <div className="space-y-3">
+                <Label htmlFor="phone" className="text-muted-foreground font-medium uppercase text-xs tracking-wider">Phone Number</Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">+91</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-semibold">+91</span>
                   <Input 
                     id="phone" 
                     type="tel" 
                     placeholder="9876543210" 
-                    className="pl-12 h-12 bg-white/5 border-white/10 rounded-xl"
+                    className="pl-14 h-14 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     required
                   />
                 </div>
               </div>
-              <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-semibold" disabled={isLoading}>
-                {isLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Send Verification Code'}
+
+              <Alert className="bg-primary/10 border-primary/20 rounded-2xl p-4">
+                <Info className="h-5 w-5 text-primary" />
+                <AlertDescription className="text-primary text-sm font-medium">
+                  We'll send a 6 digit code to you! <br />
+                  <span className="text-primary/70 font-normal">You will be done in no time, keep up the great work!</span>
+                </AlertDescription>
+              </Alert>
+
+              <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-lg shadow-primary/20 transition-all" disabled={isLoading}>
+                {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
               </Button>
             </form>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="otp">Verification Code</Label>
+              <div className="space-y-3">
+                <Label htmlFor="otp" className="text-muted-foreground font-medium uppercase text-xs tracking-wider">Verification Code</Label>
                 <Input 
                   id="otp" 
                   type="text" 
                   placeholder="000000" 
                   maxLength={6}
-                  className="h-12 bg-white/5 border-white/10 rounded-xl text-center tracking-[1em] font-bold text-xl"
+                  className="h-16 bg-white/5 border-white/10 rounded-2xl text-center tracking-[0.5em] font-bold text-2xl focus:border-primary/50 transition-all"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
                   required
                 />
               </div>
+              
               <div className="flex flex-col gap-4">
-                <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-semibold" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Verify and Login'}
+                <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-lg shadow-primary/20 transition-all" disabled={isLoading}>
+                  {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Verify and Login'}
                 </Button>
                 <Button 
                   type="button" 
                   variant="ghost" 
-                  className="w-full h-12 rounded-xl text-muted-foreground hover:text-white"
+                  className="w-full h-12 rounded-2xl text-muted-foreground hover:text-white"
                   onClick={() => setStep('phone')}
                 >
                   Change Phone Number
@@ -110,8 +116,8 @@ export default function AuthPage() {
               </div>
             </form>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,46 +1,44 @@
-
 import Link from 'next/link';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { ChevronRight, Zap } from 'lucide-react';
+import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 
 export default function GreetPage() {
+  const landingGraphic = PlaceHolderImages.find(img => img.id === 'landing-graphic') || PlaceHolderImages[0];
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-background overflow-hidden relative">
+    <div className="min-h-screen bg-[#12151C] flex flex-col items-center justify-between p-8 md:p-12 relative overflow-hidden">
       {/* Background decoration */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_20%_20%,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent pointer-events-none" />
 
-      <div className="z-10 text-center max-w-2xl">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-          <Zap className="w-4 h-4 text-accent fill-accent" />
-          <span className="text-sm font-medium text-accent">Physics Mastery Platform</span>
-        </div>
-        
-        <h1 className="text-6xl md:text-8xl font-headline font-bold mb-6 tracking-tight text-white animate-in fade-in slide-in-from-bottom-8 duration-1000">
-          Viswam <span className="text-primary">Physics</span>
+      <div className="w-full max-w-2xl mt-20 space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-1000">
+        <h1 className="text-4xl md:text-5xl font-headline font-bold text-white leading-tight">
+          Welcome,<br />
+          let's get you started!
         </h1>
-        
-        <p className="text-xl text-muted-foreground mb-12 max-w-lg mx-auto animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-200">
-          Unlock your potential with elite physics training, live sessions, and AI-powered performance insights.
+        <p className="text-muted-foreground text-lg">
+          Login or Signup to start using the app
         </p>
-
-        <div className="flex flex-col sm:flex-row gap-4 justify-center animate-in fade-in slide-in-from-bottom-16 duration-1000 delay-300">
-          <Button asChild size="lg" className="h-14 px-8 text-lg font-semibold rounded-2xl bg-primary hover:bg-primary/90">
-            <Link href="/auth">
-              Get Started <ChevronRight className="ml-2 w-5 h-5" />
-            </Link>
-          </Button>
-          <Button variant="outline" size="lg" className="h-14 px-8 text-lg font-semibold rounded-2xl border-white/10 hover:bg-white/5">
-            Explore Courses
-          </Button>
-        </div>
       </div>
 
-      <div className="mt-24 grid grid-cols-2 md:grid-cols-4 gap-8 opacity-40 grayscale animate-in fade-in duration-1000 delay-500">
-        <div className="font-headline font-bold text-2xl">NEET</div>
-        <div className="font-headline font-bold text-2xl">JEE/IIT</div>
-        <div className="font-headline font-bold text-2xl">OLYMPIAD</div>
-        <div className="font-headline font-bold text-2xl">BOARDS</div>
+      <div className="relative w-full max-w-lg aspect-square mb-[-10%] md:mb-[-5%] animate-in zoom-in-95 duration-1000 delay-300">
+        <div className="absolute inset-0 bg-primary/20 rounded-full blur-[100px] -z-10" />
+        <Image 
+          src={landingGraphic.imageUrl} 
+          alt="Physics Graphic" 
+          fill 
+          className="object-contain" 
+          data-ai-hint={landingGraphic.imageHint}
+        />
+      </div>
+
+      <div className="w-full max-w-2xl pb-12 flex flex-col gap-4 items-center">
+        <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Use the methods below to login</p>
+        <Button asChild size="lg" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20">
+          <Link href="/auth">
+            Get Started
+          </Link>
+        </Button>
       </div>
     </div>
   );

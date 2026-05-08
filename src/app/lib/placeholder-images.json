@@ -8,6 +8,12 @@
       "imageHint": "physics laboratory"
     },
     {
+      "id": "landing-graphic",
+      "description": "Physics mandala gear graphic",
+      "imageUrl": "https://picsum.photos/seed/sciencegear/800/800",
+      "imageHint": "quantum atom"
+    },
+    {
       "id": "session-1",
       "description": "Quantum Mechanics Session",
       "imageUrl": "https://picsum.photos/seed/qm/400/250",

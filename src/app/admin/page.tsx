@@ -1,8 +1,8 @@
-
 import { TopNav } from '@/components/Navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Users, Video, FileText, Bell, TrendingUp, MoreVertical, Plus } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { 
   BarChart, 
   Bar, 
