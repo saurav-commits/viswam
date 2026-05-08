@@ -3,8 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useDoc, useFirestore } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useUser } from '@/firebase';
 import { 
   Users, 
   Activity, 
@@ -20,42 +19,33 @@ import {
   AlertCircle,
   Loader2
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 
 const ADMIN_PHONE = "+918638366294";
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
-  const db = useFirestore();
   const router = useRouter();
-  
-  // Fetch user profile to check role
-  const userProfileRef = user && db ? doc(db, 'users', user.uid) : null;
-  const { data: profile, loading: profileLoading } = useDoc(userProfileRef);
-
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (authLoading || profileLoading) return;
+    if (authLoading) return;
 
     if (!user) {
       router.replace('/auth');
       return;
     }
 
-    const hasAdminPhone = user.phoneNumber === ADMIN_PHONE;
-    const hasAdminRole = (profile as any)?.role === 'superuser';
-
-    if (hasAdminPhone || hasAdminRole) {
+    // Exclusively allow ONLY the specific admin number
+    if (user.phoneNumber === ADMIN_PHONE) {
       setIsAuthorized(true);
     } else {
       setIsAuthorized(false);
     }
-  }, [user, authLoading, profile, profileLoading, router]);
+  }, [user, authLoading, router]);
 
-  if (authLoading || profileLoading || isAuthorized === null) {
+  if (authLoading || isAuthorized === null) {
     return (
       <div className="min-h-screen bg-[#0A0E17] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
@@ -69,7 +59,7 @@ export default function SuperuserDashboard() {
         <AlertCircle className="w-16 h-16 text-destructive" />
         <h1 className="text-2xl font-bold text-white">Access Denied</h1>
         <p className="text-muted-foreground max-w-md">
-          This area is reserved for system administrators. Your account does not have the required permissions.
+          This area is reserved exclusively for the system administrator.
         </p>
         <Button onClick={() => router.replace('/dashboard')} variant="outline">
           Return to Dashboard
@@ -87,7 +77,7 @@ export default function SuperuserDashboard() {
             <ShieldCheck className="w-7 h-7 text-cyan-400" />
           </div>
           <div>
-            <h1 className="text-3xl font-headline font-bold tracking-tight">Superuser Dashboard</h1>
+            <h1 className="text-3xl font-headline font-bold tracking-tight">Supervisor Dashboard</h1>
             <p className="text-cyan-400/60 text-sm font-medium">Administrative controls.</p>
           </div>
         </header>
@@ -96,7 +86,7 @@ export default function SuperuserDashboard() {
         <section className="space-y-6">
           <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Web & App Statistics</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="bg-white/5 border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-colors cursor-default">
+            <Card className="bg-white/5 border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-colors cursor-default border-none">
               <div className="flex items-center gap-3 mb-2">
                 <Users className="w-4 h-4 text-cyan-400" />
                 <span className="font-bold text-sm">Userbase</span>
@@ -105,7 +95,7 @@ export default function SuperuserDashboard() {
             </Card>
             
             <div className="space-y-4">
-              <Card className="bg-white/5 border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-colors">
+              <Card className="bg-white/5 border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-colors border-none">
                 <div className="flex items-center gap-3 mb-2">
                   <Activity className="w-4 h-4 text-cyan-400" />
                   <span className="font-bold text-sm">Activity Status</span>
@@ -113,7 +103,7 @@ export default function SuperuserDashboard() {
                 <p className="text-xs text-muted-foreground font-mono">All systems operational</p>
               </Card>
 
-              <Card className="bg-white/5 border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-colors">
+              <Card className="bg-white/5 border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-colors border-none">
                 <div className="flex items-center gap-3 mb-2">
                   <Globe className="w-4 h-4 text-cyan-400" />
                   <span className="font-bold text-sm">Domain Status</span>

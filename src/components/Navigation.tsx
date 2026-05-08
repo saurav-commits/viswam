@@ -18,9 +18,8 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useUser, useAuth, useDoc, useFirestore } from '@/firebase';
+import { useUser, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
 
 const ADMIN_PHONE = "+918638366294";
 
@@ -124,11 +123,9 @@ export function MobileNav() {
 
 export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
-  const db = useFirestore();
-  const userProfileRef = user && db ? doc(db, 'users', user.uid) : null;
-  const { data: profile } = useDoc(userProfileRef);
-
-  const isAdmin = user?.phoneNumber === ADMIN_PHONE || (profile as any)?.role === 'superuser';
+  
+  // Exclusively restrict to the specific admin phone number
+  const isAdmin = user?.phoneNumber === ADMIN_PHONE;
 
   return (
     <div className="h-16 flex items-center justify-between px-6 border-b border-border sticky top-0 bg-background/50 backdrop-blur-md z-40">
