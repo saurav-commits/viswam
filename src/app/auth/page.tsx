@@ -7,15 +7,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ArrowLeft, Loader2, Info } from 'lucide-react';
+import { ArrowLeft, Loader2, Info, User } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, updateProfile } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AuthPage() {
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
@@ -60,7 +61,6 @@ export default function AuthPage() {
         description: `A 6-digit code has been sent to ${formattedPhone}`,
       });
     } catch (error: any) {
-      console.error(error);
       toast({
         variant: "destructive",
         title: "Error",
@@ -73,18 +73,20 @@ export default function AuthPage() {
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirmationResult) return;
+    if (!confirmationResult || !auth) return;
 
     setIsLoading(true);
     try {
-      await confirmationResult.confirm(otp);
+      const result = await confirmationResult.confirm(otp);
+      if (result.user && displayName) {
+        await updateProfile(result.user, { displayName });
+      }
       toast({
         title: "Success",
         description: "Successfully logged in!",
       });
       router.push('/dashboard');
     } catch (error: any) {
-      console.error(error);
       toast({
         variant: "destructive",
         title: "Verification Failed",
@@ -109,7 +111,7 @@ export default function AuthPage() {
           </h2>
           <p className="text-muted-foreground">
             {step === 'phone' 
-              ? 'Enter your phone number in order to get started' 
+              ? 'Enter your details to get started' 
               : `Enter the 6-digit code sent to ${phone}`}
           </p>
         </div>
@@ -118,6 +120,22 @@ export default function AuthPage() {
           <div ref={recaptchaContainerRef} />
           {step === 'phone' ? (
             <form onSubmit={handleSendOtp} className="space-y-6">
+              <div className="space-y-3">
+                <Label htmlFor="name" className="text-muted-foreground font-medium uppercase text-xs tracking-wider">Full Name</Label>
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
+                  <Input 
+                    id="name" 
+                    type="text" 
+                    placeholder="John Doe" 
+                    className="pl-12 h-14 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
               <div className="space-y-3">
                 <Label htmlFor="phone" className="text-muted-foreground font-medium uppercase text-xs tracking-wider">Phone Number</Label>
                 <div className="relative">
@@ -172,7 +190,7 @@ export default function AuthPage() {
                   className="w-full h-12 rounded-2xl text-muted-foreground hover:text-white"
                   onClick={() => setStep('phone')}
                 >
-                  Change Phone Number
+                  Change Details
                 </Button>
               </div>
             </form>

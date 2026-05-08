@@ -17,6 +17,8 @@ import {
   Heart
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useUser, useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -28,6 +30,14 @@ const navItems = [
 
 export function SidebarNav() {
   const pathname = usePathname();
+  const { user } = useUser();
+  const auth = useAuth();
+
+  const handleSignOut = async () => {
+    if (auth) {
+      await signOut(auth);
+    }
+  };
 
   return (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-64 p-4 shrink-0 hidden md:flex">
@@ -72,14 +82,14 @@ export function SidebarNav() {
               <User className="w-4 h-4 text-muted-foreground" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-sm font-medium truncate">Rahul Kumar</span>
-              <span className="text-xs text-muted-foreground truncate">Student</span>
+              <span className="text-sm font-medium truncate">{user?.displayName || 'Student'}</span>
+              <span className="text-xs text-muted-foreground truncate">{user?.phoneNumber || 'Member'}</span>
             </div>
           </div>
-          <Link href="/auth" className="flex items-center gap-3 px-3 py-2 mt-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
+          <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-3 py-2 mt-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
             <LogOut className="w-5 h-5" />
             Sign Out
-          </Link>
+          </button>
         </div>
       </div>
     </div>

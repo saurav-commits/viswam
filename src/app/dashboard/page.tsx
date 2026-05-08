@@ -1,3 +1,6 @@
+
+"use client";
+
 import { TopNav } from '@/components/Navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,17 +10,22 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { cn } from '@/lib/utils';
+import { useUser } from '@/firebase';
 
 export default function StudentDashboard() {
+  const { user } = useUser();
+  
   const sessions = [
     { id: 1, title: 'Optics: Reflection & Refraction', tutor: 'Dr. Viswanathan', time: '10:30 AM', status: 'Live', image: PlaceHolderImages[1].imageUrl },
     { id: 2, title: 'Laws of Motion - Problem Solving', tutor: 'Prof. Sharma', time: '02:00 PM', status: 'Upcoming', image: PlaceHolderImages[2].imageUrl },
     { id: 3, title: 'Nuclear Physics Introduction', tutor: 'Dr. Viswanathan', time: '04:30 PM', status: 'Upcoming', image: PlaceHolderImages[3].imageUrl },
   ];
 
+  const firstName = user?.displayName?.split(' ')[0] || 'Student';
+
   return (
     <>
-      <TopNav title="Welcome, Rahul" />
+      <TopNav title={`Welcome, ${firstName}`} />
       <div className="p-6 space-y-8 overflow-y-auto max-w-7xl mx-auto w-full">
         {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
