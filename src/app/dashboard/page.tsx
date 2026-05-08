@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -17,7 +16,8 @@ import {
   MonitorPlay, 
   Rocket, 
   Loader2,
-  X
+  X,
+  BookMarked
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -34,13 +34,18 @@ export default function StudentDashboard() {
   
   const [activeVideo, setActiveVideo] = useState<{url: string, title: string} | null>(null);
 
-  // Memoize query to prevent re-subscriptions and ensure "instant" data availability on re-renders
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(10));
   }, [db]);
 
+  const coursesQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'));
+  }, [db]);
+
   const { data: dbSessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
+  const { data: dbCourses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
 
   const tests = [
     { id: 1, name: 'Optics Practice', questions: 12, color: 'bg-[#8AC7FF]' },
@@ -130,7 +135,6 @@ export default function StudentDashboard() {
           
           <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
             {sessionsLoading ? (
-              // Enhanced Skeleton Sates for "Instant" feel
               [1, 2, 3].map((i) => (
                 <div key={i} className="min-w-[300px] h-[340px] bg-white/5 rounded-[2.5rem] animate-pulse" />
               ))
@@ -198,6 +202,37 @@ export default function StudentDashboard() {
           </div>
         </section>
 
+        {/* Dynamic Courses Section */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <BookMarked className="w-4 h-4 text-primary" />
+              <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Available Courses</h2>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {coursesLoading ? (
+              [1, 2].map(i => <div key={i} className="h-48 bg-white/5 rounded-[2.5rem] animate-pulse" />)
+            ) : (
+              dbCourses?.map((course: any) => (
+                <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-8 relative overflow-hidden group" style={{ backgroundColor: course.color || '#8AC7FF' }}>
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl -mr-16 -mt-16" />
+                  <div className="relative z-10">
+                    <h4 className="font-black text-slate-900 text-4xl tracking-tighter italic uppercase">{course.targetExam}</h4>
+                    <p className="text-slate-800 text-sm font-bold mt-2 truncate">{course.title}</p>
+                  </div>
+                  <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 text-sm font-bold shadow-lg shadow-black/20">
+                    Unlock Course
+                  </Button>
+                </Card>
+              ))
+            )}
+            {!coursesLoading && (!dbCourses || dbCourses.length === 0) && (
+              <p className="text-muted-foreground text-xs italic col-span-2 text-center py-4">No special courses currently available.</p>
+            )}
+          </div>
+        </section>
+
         {/* Tests Section */}
         <section className="space-y-4">
           <div className="flex items-center gap-2">
@@ -226,31 +261,6 @@ export default function StudentDashboard() {
             ))}
           </div>
         </section>
-
-        {/* Enrollment Cards */}
-        <section className="space-y-6 pb-12">
-          <div className="space-y-1">
-            <h2 className="text-primary font-bold text-xl tracking-tight">Level Up Your Score</h2>
-            <p className="text-muted-foreground text-xs font-medium">Access premium mentorship for top ranks</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Card className="bg-[#8AC7FF] border-none rounded-[2.5rem] p-8 space-y-8 relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl -mr-16 -mt-16" />
-              <h4 className="font-black text-slate-900 text-4xl tracking-tighter italic">NEET</h4>
-              <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 text-sm font-bold shadow-lg shadow-blue-400/20">
-                Unlock Course
-              </Button>
-            </Card>
-
-            <Card className="bg-[#EE8B60] border-none rounded-[2.5rem] p-8 space-y-8 relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl -mr-16 -mt-16" />
-              <h4 className="font-black text-slate-900 text-4xl tracking-tighter italic">IIT/JEE</h4>
-              <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 text-sm font-bold shadow-lg shadow-coral-400/20">
-                Unlock Course
-              </Button>
-            </Card>
-          </div>
-        </section>
       </div>
 
       {/* Instant Video Player Modal */}
@@ -268,20 +278,22 @@ export default function StudentDashboard() {
             >
               <X className="w-6 h-6" />
             </Button>
-            {activeVideo?.url.includes('youtube.com') || activeVideo?.url.includes('youtu.be') ? (
-              <iframe 
-                className="w-full h-full"
-                src={`https://www.youtube.com/embed/${activeVideo.url.split('v=')[1]?.split('&')[0] || activeVideo.url.split('/').pop()}?autoplay=1`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <video 
-                className="w-full h-full" 
-                controls 
-                autoPlay 
-                src={activeVideo?.url} 
-              />
+            {activeVideo && (
+              activeVideo.url.includes('youtube.com') || activeVideo.url.includes('youtu.be') ? (
+                <iframe 
+                  className="w-full h-full"
+                  src={`https://www.youtube.com/embed/${activeVideo.url.split('v=')[1]?.split('&')[0] || activeVideo.url.split('/').pop()}?autoplay=1`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <video 
+                  className="w-full h-full" 
+                  controls 
+                  autoPlay 
+                  src={activeVideo.url} 
+                />
+              )
             )}
           </div>
         </DialogContent>

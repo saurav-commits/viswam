@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "UserProfile": {
@@ -41,6 +40,20 @@
         "date": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "totalScore"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Educational courses available for enrollment.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "targetExam": { "type": "string" },
+        "price": { "type": "string" },
+        "color": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "targetExam"]
     }
   },
   "auth": {
@@ -58,6 +71,10 @@
     "/tests/{testId}": {
       "schema": "Test",
       "description": "Available tests and mock exams."
+    },
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "List of enrollment courses."
     }
   }
 }

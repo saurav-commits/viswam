@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -21,7 +20,8 @@ import {
   Trash2,
   Youtube,
   FileVideo,
-  Eye
+  Eye,
+  BookMarked
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,7 +36,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, query, orderBy, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -53,16 +53,25 @@ export default function SuperuserDashboard() {
   
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [isCourseOpen, setIsCourseOpen] = useState(false);
+  
   const [newSession, setNewSession] = useState({ title: '', url: '', type: 'youtube' });
+  const [newCourse, setNewCourse] = useState({ title: '', targetExam: 'NEET', description: '', color: '#8AC7FF' });
+  
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Memoize query to prevent re-subscriptions and ensure "instant" data availability
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(50));
   }, [db]);
 
+  const coursesQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'));
+  }, [db]);
+
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
+  const { data: courses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -89,8 +98,6 @@ export default function SuperuserDashboard() {
     }
 
     setIsSubmitting(true);
-    
-    // Using ISO string for startTime ensures perfect client-side ordering in the optimistic cache update
     const sessionData = {
       title: newSession.title,
       videoUrl: newSession.url,
@@ -103,9 +110,8 @@ export default function SuperuserDashboard() {
         : 'https://picsum.photos/seed/physics/400/250'
     };
 
-    // Non-blocking write for instant UI feedback
     addDoc(collection(db, 'sessions'), sessionData)
-      .catch(async (err) => {
+      .catch(async () => {
         const permissionError = new FirestorePermissionError({
           path: 'sessions',
           operation: 'create',
@@ -120,20 +126,50 @@ export default function SuperuserDashboard() {
     setIsSubmitting(false);
   };
 
-  const handleDeleteSession = (sessionId: string) => {
-    if (!db) return;
-    
-    const docRef = doc(db, 'sessions', sessionId);
-    deleteDoc(docRef)
-      .catch(async (err) => {
+  const handleAddCourse = () => {
+    if (!db || !newCourse.title || !newCourse.targetExam) {
+      toast({ variant: "destructive", title: "Error", description: "Please fill in title and exam." });
+      return;
+    }
+
+    setIsSubmitting(true);
+    const courseData = {
+      ...newCourse,
+      createdAt: new Date().toISOString()
+    };
+
+    addDoc(collection(db, 'courses'), courseData)
+      .catch(async () => {
         const permissionError = new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'delete',
+          path: 'courses',
+          operation: 'create',
+          requestResourceData: courseData,
         });
         errorEmitter.emit('permission-error', permissionError);
       });
-    
+
+    toast({ title: "Success", description: "Course added successfully." });
+    setIsCourseOpen(false);
+    setNewCourse({ title: '', targetExam: 'NEET', description: '', color: '#8AC7FF' });
+    setIsSubmitting(false);
+  };
+
+  const handleDeleteSession = (sessionId: string) => {
+    if (!db) return;
+    const docRef = doc(db, 'sessions', sessionId);
+    deleteDoc(docRef).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: docRef.path, operation: 'delete' }));
+    });
     toast({ title: "Deleted", description: "Session removed successfully." });
+  };
+
+  const handleDeleteCourse = (courseId: string) => {
+    if (!db) return;
+    const docRef = doc(db, 'courses', courseId);
+    deleteDoc(docRef).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: docRef.path, operation: 'delete' }));
+    });
+    toast({ title: "Deleted", description: "Course removed successfully." });
   };
 
   const extractYoutubeId = (url: string) => {
@@ -155,7 +191,6 @@ export default function SuperuserDashboard() {
   return (
     <div className="min-h-screen bg-[#0A0E17] text-white relative font-body">
       <div className="relative z-10 max-w-3xl mx-auto p-6 md:p-12 space-y-12 pb-24">
-        {/* Header */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-12">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30">
@@ -174,205 +209,149 @@ export default function SuperuserDashboard() {
           </Button>
         </header>
 
-        {/* Web & App Statistics */}
         <section className="space-y-6">
-          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Web & App Statistics</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="bg-white/5 border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-colors cursor-default border-none">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Statistics</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card className="bg-white/5 border-none rounded-2xl p-5">
               <div className="flex items-center gap-3 mb-2">
                 <Users className="w-4 h-4 text-cyan-400" />
-                <span className="font-bold text-sm">Userbase</span>
+                <span className="font-bold text-xs uppercase">Users</span>
               </div>
-              <p className="text-xs text-muted-foreground font-mono">1,248 active students</p>
+              <p className="text-xl font-bold font-mono">1,248</p>
             </Card>
-            
-            <div className="space-y-4">
-              <Card className="bg-white/5 border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-colors border-none">
-                <div className="flex items-center gap-3 mb-2">
-                  <Activity className="w-4 h-4 text-cyan-400" />
-                  <span className="font-bold text-sm">Activity Status</span>
-                </div>
-                <p className="text-xs text-muted-foreground font-mono">All systems operational</p>
-              </Card>
-
-              <Card className="bg-white/5 border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-colors border-none">
-                <div className="flex items-center gap-3 mb-2">
-                  <Globe className="w-4 h-4 text-cyan-400" />
-                  <span className="font-bold text-sm">Domain Status</span>
-                </div>
-                <p className="text-xs text-muted-foreground font-mono">SSL Certificates Valid</p>
-              </Card>
-            </div>
+            <Card className="bg-white/5 border-none rounded-2xl p-5">
+              <div className="flex items-center gap-3 mb-2">
+                <Video className="w-4 h-4 text-cyan-400" />
+                <span className="font-bold text-xs uppercase">Sessions</span>
+              </div>
+              <p className="text-xl font-bold font-mono">{sessions?.length || 0}</p>
+            </Card>
+            <Card className="bg-white/5 border-none rounded-2xl p-5">
+              <div className="flex items-center gap-3 mb-2">
+                <BookMarked className="w-4 h-4 text-cyan-400" />
+                <span className="font-bold text-xs uppercase">Courses</span>
+              </div>
+              <p className="text-xl font-bold font-mono">{courses?.length || 0}</p>
+            </Card>
           </div>
         </section>
 
-        {/* Sessions Actions */}
         <section className="space-y-4">
-          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Sessions Management</h2>
-          <div className="space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Management Actions</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             
             <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
               <DialogTrigger asChild>
-                <button className="w-full group flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left">
+                <button className="flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all">
                   <div className="flex items-center gap-4">
-                    <Upload className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
-                    <span className="font-semibold">Upload recorded sessions</span>
+                    <Upload className="w-5 h-5 text-cyan-400" />
+                    <span className="font-semibold text-sm">Upload Session</span>
                   </div>
                   <Plus className="w-4 h-4 text-muted-foreground" />
                 </button>
               </DialogTrigger>
               <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-3xl">
-                <DialogHeader>
-                  <DialogTitle className="text-2xl font-headline font-bold">Add New Session</DialogTitle>
-                </DialogHeader>
-                
-                <div className="space-y-6 py-4">
+                <DialogHeader><DialogTitle>Add New Session</DialogTitle></DialogHeader>
+                <div className="space-y-4 py-4">
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Session Title</Label>
-                    <Input 
-                      placeholder="e.g. Thermodynamics Masterclass" 
-                      className="bg-white/5 border-white/10 rounded-xl"
-                      value={newSession.title}
-                      onChange={(e) => setNewSession({...newSession, title: e.target.value})}
-                    />
+                    <Label className="text-xs text-muted-foreground uppercase">Title</Label>
+                    <Input placeholder="Session Name" className="bg-white/5" value={newSession.title} onChange={(e) => setNewSession({...newSession, title: e.target.value})} />
                   </div>
-
-                  <Tabs defaultValue="youtube" onValueChange={(v) => setNewSession({...newSession, type: v})}>
-                    <TabsList className="bg-white/5 border-white/10 w-full rounded-xl h-12">
-                      <TabsTrigger value="youtube" className="flex-1 gap-2 rounded-lg data-[state=active]:bg-primary">
-                        <Youtube className="w-4 h-4" /> YouTube
-                      </TabsTrigger>
-                      <TabsTrigger value="file" className="flex-1 gap-2 rounded-lg data-[state=active]:bg-primary">
-                        <FileVideo className="w-4 h-4" /> Local File
-                      </TabsTrigger>
-                    </TabsList>
-                    
-                    <TabsContent value="youtube" className="space-y-4 pt-4">
-                      <div className="space-y-2">
-                        <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">YouTube Link</Label>
-                        <Input 
-                          placeholder="https://youtube.com/watch?v=..." 
-                          className="bg-white/5 border-white/10 rounded-xl"
-                          value={newSession.url}
-                          onChange={(e) => setNewSession({...newSession, url: e.target.value})}
-                        />
-                      </div>
-                    </TabsContent>
-
-                    <TabsContent value="file" className="space-y-4 pt-4 text-center">
-                      <div className="border-2 border-dashed border-white/10 rounded-3xl p-8 space-y-4">
-                        <div className="w-12 h-12 bg-cyan-500/10 rounded-full flex items-center justify-center mx-auto">
-                          <Upload className="w-6 h-6 text-cyan-400" />
-                        </div>
-                        <p className="text-sm text-muted-foreground">Click to browse or drag and drop video files</p>
-                        <Input type="file" className="hidden" id="file-upload" accept="video/*" />
-                        <Button variant="outline" className="rounded-xl border-white/10" onClick={() => document.getElementById('file-upload')?.click()}>
-                          Choose File
-                        </Button>
-                      </div>
-                    </TabsContent>
-                  </Tabs>
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground uppercase">YouTube Link</Label>
+                    <Input placeholder="URL" className="bg-white/5" value={newSession.url} onChange={(e) => setNewSession({...newSession, url: e.target.value})} />
+                  </div>
                 </div>
-
                 <DialogFooter>
-                  <Button className="w-full bg-primary h-12 rounded-xl font-bold" onClick={handleAddSession} disabled={isSubmitting}>
-                    {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
-                    Save Session
-                  </Button>
+                  <Button className="w-full bg-primary" onClick={handleAddSession} disabled={isSubmitting}>Save Session</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
 
-            {/* Existing Sessions List */}
-            <div className="pt-6 space-y-4">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Active Sessions ({sessions?.length || 0})</h3>
-              {sessionsLoading ? (
-                <div className="flex justify-center p-8"><Loader2 className="w-6 h-6 animate-spin text-cyan-400" /></div>
-              ) : (
-                <div className="space-y-2">
-                  {sessions?.map((session: any) => (
-                    <div key={session.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 group">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-white/10 overflow-hidden shrink-0">
-                          {session.thumbnailUrl && <img src={session.thumbnailUrl} alt="" className="w-full h-full object-cover" />}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="font-bold text-sm truncate">{session.title}</h4>
-                          <p className="text-[10px] text-muted-foreground truncate">{session.videoUrl}</p>
-                        </div>
-                      </div>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="text-muted-foreground hover:text-destructive transition-colors rounded-xl"
-                        onClick={() => handleDeleteSession(session.id)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  ))}
-                  {sessions?.length === 0 && <p className="text-center text-xs text-muted-foreground py-8 italic">No sessions uploaded yet.</p>}
+            <Dialog open={isCourseOpen} onOpenChange={setIsCourseOpen}>
+              <DialogTrigger asChild>
+                <button className="flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all">
+                  <div className="flex items-center gap-4">
+                    <BookMarked className="w-5 h-5 text-cyan-400" />
+                    <span className="font-semibold text-sm">Add New Course</span>
+                  </div>
+                  <Plus className="w-4 h-4 text-muted-foreground" />
+                </button>
+              </DialogTrigger>
+              <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-3xl">
+                <DialogHeader><DialogTitle>Add New Course</DialogTitle></DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground uppercase">Target Exam (e.g., NEET, JEE)</Label>
+                    <Input placeholder="Exam Name" className="bg-white/5" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground uppercase">Course Title</Label>
+                    <Input placeholder="Course Name" className="bg-white/5" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground uppercase">Background Color (Hex)</Label>
+                    <Input placeholder="#8AC7FF" className="bg-white/5" value={newCourse.color} onChange={(e) => setNewCourse({...newCourse, color: e.target.value})} />
+                  </div>
                 </div>
-              )}
-            </div>
-
-            <button className="w-full group flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left">
-              <div className="flex items-center gap-4">
-                <Video className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
-                <span className="font-semibold">Schedule live sessions</span>
-              </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
-            </button>
-            <button className="w-full group flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left">
-              <div className="flex items-center gap-4">
-                <Settings className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
-                <span className="font-semibold">Manage all sessions</span>
-              </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
-            </button>
+                <DialogFooter>
+                  <Button className="w-full bg-primary" onClick={handleAddCourse} disabled={isSubmitting}>Create Course</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         </section>
 
-        {/* Other Actions */}
         <section className="space-y-4">
-          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Other Actions</h2>
-          <div className="space-y-2">
-            {[
-              { label: 'Custom notifications', icon: Bell },
-              { label: 'Manage files', icon: FileBox },
-              { label: 'Manage tests', icon: FileText },
-            ].map((action, i) => (
-              <button key={i} className="w-full group flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left">
-                <div className="flex items-center gap-4">
-                  <action.icon className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
-                  <span className="font-semibold">{action.label}</span>
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Active Courses ({courses?.length || 0})</h2>
+          {coursesLoading ? (
+            <div className="flex justify-center p-4"><Loader2 className="animate-spin" /></div>
+          ) : (
+            <div className="space-y-2">
+              {courses?.map((course: any) => (
+                <div key={course.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-lg flex items-center justify-center font-black text-[10px]" style={{ backgroundColor: course.color, color: '#0A0E17' }}>
+                      {course.targetExam}
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-sm">{course.title}</h4>
+                      <p className="text-[10px] text-muted-foreground">{course.targetExam} Preparation</p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => handleDeleteCourse(course.id)} className="text-muted-foreground hover:text-destructive">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
                 </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-              </button>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
-        {/* Notifications Section */}
-        <section className="space-y-6 pt-12 border-t border-white/10 relative">
-          <div className="absolute -top-3 left-0 flex items-center gap-2 bg-[#0A0E17] pr-4">
-             <h2 className="text-xl font-headline font-bold">Recent Alerts</h2>
-             <div className="bg-cyan-400 px-1.5 py-0.5 rounded text-[8px] font-black text-[#0A0E17] uppercase">System</div>
-          </div>
-          
-          <div className="space-y-8 mt-8">
-            {[
-              { title: 'Server Load', body: 'Traffic spike detected in Mumbai region.', time: '2 hours ago' },
-              { title: 'New Registration', body: 'New student enrolled from Delhi branch.', time: '5 hours ago' },
-              { title: 'Maintenance', body: 'Database backup completed successfully.', time: '12 hours ago' },
-            ].map((notif, idx) => (
-              <div key={idx} className="space-y-2 group">
-                <h4 className="text-cyan-400 font-bold text-sm tracking-tight">{notif.title}</h4>
-                <p className="text-muted-foreground text-sm">{notif.body}</p>
-                <p className="text-[10px] text-muted-foreground pt-1">{notif.time}</p>
-              </div>
-            ))}
-          </div>
+        <section className="space-y-4">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/80">Active Sessions ({sessions?.length || 0})</h2>
+          {sessionsLoading ? (
+            <div className="flex justify-center p-4"><Loader2 className="animate-spin" /></div>
+          ) : (
+            <div className="space-y-2">
+              {sessions?.map((session: any) => (
+                <div key={session.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10">
+                  <div className="flex items-center gap-4 overflow-hidden">
+                    <div className="w-10 h-10 rounded-lg bg-white/10 shrink-0 overflow-hidden">
+                      {session.thumbnailUrl && <img src={session.thumbnailUrl} alt="" className="w-full h-full object-cover" />}
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-sm truncate">{session.title}</h4>
+                      <p className="text-[10px] text-muted-foreground truncate">{session.tutor}</p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => handleDeleteSession(session.id)} className="text-muted-foreground hover:text-destructive">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>
