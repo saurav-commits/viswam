@@ -16,10 +16,14 @@ import {
   ConfirmationResult, 
   updateProfile,
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword
+  createUserWithEmailAndPassword,
+  User as FirebaseUser
 } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+const ADMIN_PHONE = "+918638366294";
+const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com"];
 
 export default function AuthPage() {
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
@@ -59,6 +63,15 @@ export default function AuthPage() {
       });
     }
   }, [auth, toast, method]);
+
+  const handleRedirect = (user: FirebaseUser) => {
+    const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
+    if (isAdmin) {
+      router.replace('/admin');
+    } else {
+      router.replace('/dashboard');
+    }
+  };
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,7 +117,7 @@ export default function AuthPage() {
         title: "Welcome!",
         description: "Logged in successfully.",
       });
-      router.replace('/dashboard');
+      handleRedirect(result.user);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -122,21 +135,24 @@ export default function AuthPage() {
 
     setIsLoading(true);
     try {
+      let user;
       try {
-        await signInWithEmailAndPassword(auth, email, password);
+        const result = await signInWithEmailAndPassword(auth, email, password);
+        user = result.user;
         toast({ title: "Welcome back!", description: "Logged in successfully." });
       } catch (signInError: any) {
         if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
           const result = await createUserWithEmailAndPassword(auth, email, password);
-          if (result.user && displayName) {
-            await updateProfile(result.user, { displayName });
+          user = result.user;
+          if (user && displayName) {
+            await updateProfile(user, { displayName });
           }
           toast({ title: "Account Created", description: "Welcome to Viswam Physics!" });
         } else {
           throw signInError;
         }
       }
-      router.replace('/dashboard');
+      if (user) handleRedirect(user);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -320,7 +336,7 @@ export default function AuthPage() {
               
               <div className="flex flex-col gap-4">
                 <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Verify and Open Dashboard'}
+                  {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Verify and Continue'}
                 </Button>
                 <Button 
                   type="button" 
