@@ -1,7 +1,9 @@
 
 "use client";
 
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useDoc } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useMemo, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { 
   ArrowLeft, 
@@ -19,26 +21,36 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
 
 export default function ProfilePage() {
-  const { user, loading } = useUser();
+  const { user, loading: authLoading } = useUser();
+  const db = useFirestore();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+
+  // Fetch profile from Firestore as the primary source for the name
+  const profileRef = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user?.uid]);
+
+  const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
   // Avoid hydration mismatch
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  if (loading || !mounted) {
+  if (authLoading || !mounted) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
+
+  const displayName = (profile as any)?.displayName || user?.displayName || 'Student';
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-12">
@@ -55,10 +67,12 @@ export default function ProfilePage() {
       <main className="px-6 space-y-8 max-w-md mx-auto">
         {/* Profile Info */}
         <div className="space-y-4">
-          <div className="w-28 h-28 rounded-full bg-primary/10 border border-primary/20" />
+          <div className="w-28 h-28 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center">
+            <UserCircle className="w-16 h-16 text-primary/40" />
+          </div>
           <div className="space-y-1">
             <h1 className="text-4xl font-bold tracking-tight">
-              {user?.displayName || 'Student'}
+              {displayName}
             </h1>
             <p className="text-muted-foreground text-sm font-medium">
               {user?.uid ? `ID: ${user.uid.slice(0, 8).toUpperCase()}` : 'Member'}

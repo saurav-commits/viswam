@@ -2,9 +2,9 @@
 "use client";
 
 import { useState, useEffect, use } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useUser, useFirestore } from '@/firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
+import { useUser, useFirestore, useDoc } from '@/firebase';
+import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/select";
 import { Loader2, ArrowRight, User, Globe } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { updateProfile } from 'firebase/auth';
+import { useMemo } from 'react';
 
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
@@ -27,18 +29,37 @@ export default function ProfileSetupPage({ searchParams }: { searchParams: Promi
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  const resolvedSearchParams = use(searchParams);
   
   const [step, setStep] = useState<'name' | 'nationality'>('name');
   const [displayName, setDisplayName] = useState('');
   const [nationality, setNationality] = useState('Indian');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkingProfile, setCheckingProfile] = useState(true);
 
+  // Check for existing profile to skip setup
   useEffect(() => {
-    if (user?.displayName) {
-      setDisplayName(user.displayName);
+    async function checkExisting() {
+      if (!user || !db) return;
+      
+      const docRef = doc(db, 'users', user.uid);
+      const docSnap = await getDoc(docRef);
+      const data = docSnap.data();
+      
+      if (data?.displayName && data?.nationality) {
+        const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
+        router.replace(isAdmin ? '/admin' : '/dashboard');
+      } else {
+        setCheckingProfile(false);
+        if (data?.displayName) setDisplayName(data.displayName);
+        else if (user.displayName) setDisplayName(user.displayName);
+      }
     }
-  }, [user]);
+    
+    if (!userLoading) {
+      if (!user) router.replace('/auth');
+      else checkExisting();
+    }
+  }, [user, userLoading, db, router]);
 
   const handleCompleteSetup = async () => {
     if (!user || !db || !displayName) return;
@@ -47,6 +68,7 @@ export default function ProfileSetupPage({ searchParams }: { searchParams: Promi
     try {
       const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
       
+      // Update Firestore
       await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         email: user.email || '',
@@ -56,6 +78,9 @@ export default function ProfileSetupPage({ searchParams }: { searchParams: Promi
         role: isAdmin ? 'superuser' : 'student',
         updatedAt: serverTimestamp()
       }, { merge: true });
+
+      // Update Auth
+      await updateProfile(user, { displayName });
 
       toast({
         title: "Profile Ready",
@@ -74,7 +99,7 @@ export default function ProfileSetupPage({ searchParams }: { searchParams: Promi
     }
   };
 
-  if (userLoading) {
+  if (userLoading || checkingProfile) {
     return (
       <div className="min-h-screen bg-[#0A0E17] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />

@@ -21,7 +21,7 @@ import {
   User as FirebaseUser,
   signOut
 } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from '@/lib/utils';
@@ -77,25 +77,38 @@ export default function AuthPage() {
     }
   }, [auth, toast, method, step]);
 
-  const handleRedirect = (user: FirebaseUser) => {
+  const handleRedirect = async (user: FirebaseUser) => {
+    if (!db) return;
     const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
+    
+    // Check if user profile exists to decide where to send them
+    const userDoc = await getDoc(doc(db, 'users', user.uid));
+    const userData = userDoc.data();
+    
     if (isAdmin) {
       router.replace('/admin');
-    } else {
+    } else if (userData?.displayName && userData?.nationality) {
       router.replace('/dashboard');
+    } else {
+      router.replace('/auth/setup');
     }
   };
 
   const syncUserProfile = async (user: FirebaseUser, name?: string) => {
     if (!db) return;
     const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
-    await setDoc(doc(db, 'users', user.uid), {
+    
+    const userRef = doc(db, 'users', user.uid);
+    const userSnap = await getDoc(userRef);
+    const existingData = userSnap.data();
+
+    await setDoc(userRef, {
       uid: user.uid,
       email: user.email || '',
-      displayName: user.displayName || name || 'Student',
+      displayName: name || existingData?.displayName || user.displayName || 'Student',
       phoneNumber: user.phoneNumber || '',
       role: isAdmin ? 'superuser' : 'student',
-      createdAt: serverTimestamp()
+      createdAt: existingData?.createdAt || serverTimestamp()
     }, { merge: true });
   };
 
@@ -207,6 +220,8 @@ export default function AuthPage() {
     try {
       await signOut(auth);
       setStep('phone');
+      setDisplayName('');
+      setPhone('');
     } finally {
       setIsLoading(false);
     }
@@ -314,11 +329,11 @@ export default function AuthPage() {
                         <div className="space-y-2">
                           <Label htmlFor="phone" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Contact Number</Label>
                           <div className="relative group">
-                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold group-focus-within:text-primary transition-colors">+91</span>
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold group-focus-within:text-primary transition-colors pointer-events-none">+91</span>
                             <Input 
                               id="phone" 
                               type="tel" 
-                              placeholder="9876543210" 
+                              placeholder="81234 56789" 
                               className="h-14 pl-14 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}

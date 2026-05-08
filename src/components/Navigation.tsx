@@ -19,9 +19,11 @@ import {
   Menu
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useUser, useAuth } from '@/firebase';
+import { useUser, useAuth, useFirestore, useDoc } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { useMemo } from 'react';
+import { doc } from 'firebase/firestore';
 
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
@@ -37,13 +39,23 @@ const navItems = [
 export function SidebarNav() {
   const pathname = usePathname();
   const { user } = useUser();
+  const db = useFirestore();
   const auth = useAuth();
+
+  const profileRef = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user?.uid]);
+
+  const { data: profile } = useDoc(profileRef);
 
   const handleSignOut = async () => {
     if (auth) {
       await signOut(auth);
     }
   };
+
+  const displayName = (profile as any)?.displayName || user?.displayName || 'Student';
 
   return (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-64 p-4 shrink-0 hidden md:flex">
@@ -92,7 +104,7 @@ export function SidebarNav() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className={cn("text-sm font-medium truncate", pathname === '/dashboard/profile' && "text-primary")}>
-                {user?.displayName || 'Student'}
+                {displayName}
               </span>
               <span className="text-xs text-muted-foreground truncate">{user?.phoneNumber || user?.email || 'Member'}</span>
             </div>
@@ -110,7 +122,16 @@ export function SidebarNav() {
 export function MobileNav() {
   const pathname = usePathname();
   const { user } = useUser();
-  const firstName = user?.displayName?.split(' ')[0] || 'Profile';
+  const db = useFirestore();
+
+  const profileRef = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user?.uid]);
+
+  const { data: profile } = useDoc(profileRef);
+
+  const firstName = (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Profile';
   
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-sidebar/80 backdrop-blur-xl border-t border-sidebar-border z-50 px-4 flex items-center justify-around">
