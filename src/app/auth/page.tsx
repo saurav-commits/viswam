@@ -7,19 +7,31 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ArrowLeft, Loader2, Info, User, Phone } from 'lucide-react';
+import { ArrowLeft, Loader2, Info, User, Phone, Mail, Lock, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, updateProfile } from 'firebase/auth';
+import { 
+  RecaptchaVerifier, 
+  signInWithPhoneNumber, 
+  ConfirmationResult, 
+  updateProfile,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword
+} from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AuthPage() {
+  const [method, setMethod] = useState<'phone' | 'email'>('phone');
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  
   const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -29,7 +41,7 @@ export default function AuthPage() {
   useEffect(() => {
     if (!auth || !recaptchaContainerRef.current) return;
 
-    if (!recaptchaVerifier.current) {
+    if (!recaptchaVerifier.current && method === 'phone') {
       recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         size: 'invisible',
         callback: () => {},
@@ -46,7 +58,7 @@ export default function AuthPage() {
         console.error("Failed to render reCAPTCHA:", err);
       });
     }
-  }, [auth, toast]);
+  }, [auth, toast, method]);
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,6 +116,40 @@ export default function AuthPage() {
     }
   };
 
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!auth) return;
+
+    setIsLoading(true);
+    try {
+      // Try signing in first
+      try {
+        const result = await signInWithEmailAndPassword(auth, email, password);
+        toast({ title: "Welcome back!", description: "Logged in successfully." });
+      } catch (signInError: any) {
+        // If user doesn't exist, create a new one
+        if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
+          const result = await createUserWithEmailAndPassword(auth, email, password);
+          if (result.user && displayName) {
+            await updateProfile(result.user, { displayName });
+          }
+          toast({ title: "Account Created", description: "Welcome to Viswam Physics!" });
+        } else {
+          throw signInError;
+        }
+      }
+      router.replace('/dashboard');
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: error.message || "Failed to sign in. Please check your credentials.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#12151C] flex flex-col p-6 md:p-16 relative overflow-hidden">
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
@@ -116,12 +162,12 @@ export default function AuthPage() {
       <div className="w-full max-w-md space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500 relative z-10 mx-auto md:mx-0">
         <div className="space-y-3">
           <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
-            {step === 'phone' ? 'Login or Signup' : 'Verify Identity'}
+            {step === 'otp' ? 'Verify Identity' : 'Login or Signup'}
           </h2>
           <p className="text-muted-foreground text-lg">
-            {step === 'phone' 
-              ? 'Start your journey with Viswam Physics' 
-              : `Enter the 6-digit code we just sent you`}
+            {step === 'otp' 
+              ? `Enter the 6-digit code we just sent you`
+              : method === 'phone' ? 'Start your journey with Viswam Physics' : 'Admin & Staff Access Portal'}
           </p>
         </div>
 
@@ -129,56 +175,134 @@ export default function AuthPage() {
           <div ref={recaptchaContainerRef} className="hidden" />
           
           {step === 'phone' ? (
-            <form onSubmit={handleSendOtp} className="space-y-6">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Student Full Name</Label>
-                  <div className="relative group">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
-                    <Input 
-                      id="name" 
-                      type="text" 
-                      placeholder="e.g. Rahul Sharma" 
-                      className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
+            <Tabs defaultValue="phone" onValueChange={(v) => setMethod(v as 'phone' | 'email')} className="w-full">
+              <TabsList className="grid grid-cols-2 bg-white/5 border border-white/10 rounded-2xl h-12 p-1 mb-8">
+                <TabsTrigger value="phone" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white">Phone</TabsTrigger>
+                <TabsTrigger value="email" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white">Email</TabsTrigger>
+              </TabsList>
 
-                <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Contact Number</Label>
-                  <div className="relative group">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold group-focus-within:text-primary transition-colors">+91</span>
-                    <Input 
-                      id="phone" 
-                      type="tel" 
-                      placeholder="9876543210" 
-                      className="h-14 pl-14 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
+              <TabsContent value="phone" className="space-y-6">
+                <form onSubmit={handleSendOtp} className="space-y-6">
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Student Full Name</Label>
+                      <div className="relative group">
+                        <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                        <Input 
+                          id="name" 
+                          type="text" 
+                          placeholder="e.g. Rahul Sharma" 
+                          className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
 
-              <Alert className="bg-primary/10 border-primary/20 rounded-2xl p-5 border-dashed">
-                <div className="flex gap-4">
-                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
-                    <Info className="h-5 w-5 text-primary" />
+                    <div className="space-y-2">
+                      <Label htmlFor="phone" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Contact Number</Label>
+                      <div className="relative group">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold group-focus-within:text-primary transition-colors">+91</span>
+                        <Input 
+                          id="phone" 
+                          type="tel" 
+                          placeholder="9876543210" 
+                          className="h-14 pl-14 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
-                    Verify in seconds. We use standard carrier SMS for authentication.
-                  </AlertDescription>
-                </div>
-              </Alert>
 
-              <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
-                {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
-              </Button>
-            </form>
+                  <Alert className="bg-primary/10 border-primary/20 rounded-2xl p-5 border-dashed">
+                    <div className="flex gap-4">
+                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+                        <Info className="h-5 w-5 text-primary" />
+                      </div>
+                      <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
+                        Verify in seconds. We use standard carrier SMS for authentication.
+                      </AlertDescription>
+                    </div>
+                  </Alert>
+
+                  <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
+                  </Button>
+                </form>
+              </TabsContent>
+
+              <TabsContent value="email" className="space-y-6">
+                <form onSubmit={handleEmailAuth} className="space-y-6">
+                   <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="email-name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
+                      <div className="relative group">
+                        <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                        <Input 
+                          id="email-name" 
+                          type="text" 
+                          placeholder="Admin / Staff Name" 
+                          className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="email" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Email Address</Label>
+                      <div className="relative group">
+                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                        <Input 
+                          id="email" 
+                          type="email" 
+                          placeholder="admin@viswamphysics.com" 
+                          className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="password" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Password</Label>
+                      <div className="relative group">
+                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                        <Input 
+                          id="password" 
+                          type="password" 
+                          placeholder="••••••••" 
+                          className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <Alert className="bg-cyan-500/10 border-cyan-500/20 rounded-2xl p-5 border-dashed">
+                    <div className="flex gap-4">
+                      <div className="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center shrink-0">
+                        <ShieldCheck className="h-5 w-5 text-cyan-400" />
+                      </div>
+                      <AlertDescription className="text-cyan-400 text-sm font-medium leading-relaxed">
+                        Restricted access. This method is intended for authorized administrative staff only.
+                      </AlertDescription>
+                    </div>
+                  </Alert>
+
+                  <Button type="submit" className="w-full h-14 rounded-2xl bg-cyan-500 text-white font-bold text-lg shadow-xl shadow-cyan-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Access Supervisor Portal'}
+                  </Button>
+                </form>
+              </TabsContent>
+            </Tabs>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-8">
               <div className="space-y-4 text-center">

@@ -23,6 +23,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 const ADMIN_PHONE = "+918638366294";
+const ADMIN_EMAIL = "admin@viswamphysics.com";
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
@@ -37,8 +38,8 @@ export default function SuperuserDashboard() {
       return;
     }
 
-    // Exclusively allow ONLY the specific admin number
-    if (user.phoneNumber === ADMIN_PHONE) {
+    // Exclusively allow ONLY the specific admin number or specific admin email
+    if (user.phoneNumber === ADMIN_PHONE || user.email === ADMIN_EMAIL) {
       setIsAuthorized(true);
     } else {
       setIsAuthorized(false);

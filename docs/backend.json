@@ -8,11 +8,12 @@
       "properties": {
         "uid": { "type": "string" },
         "phoneNumber": { "type": "string" },
+        "email": { "type": "string" },
         "displayName": { "type": "string" },
         "role": { "type": "string", "enum": ["student", "superuser"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["uid", "phoneNumber", "role"]
+      "required": ["uid", "role"]
     },
     "Session": {
       "title": "Session",
@@ -43,7 +44,7 @@
     }
   },
   "auth": {
-    "providers": ["phone"]
+    "providers": ["phone", "password"]
   },
   "firestore": {
     "/users/{userId}": {

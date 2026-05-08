@@ -24,6 +24,7 @@ import { signOut } from 'firebase/auth';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 const ADMIN_PHONE = "+918638366294";
+const ADMIN_EMAIL = "admin@viswamphysics.com";
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -88,7 +89,7 @@ export function SidebarNav() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-sm font-medium truncate">{user?.displayName || 'Student'}</span>
-              <span className="text-xs text-muted-foreground truncate">{user?.phoneNumber || 'Member'}</span>
+              <span className="text-xs text-muted-foreground truncate">{user?.phoneNumber || user?.email || 'Member'}</span>
             </div>
           </div>
           <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-3 py-2 mt-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
@@ -127,7 +128,7 @@ export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
   const pathname = usePathname();
   
-  const isAdmin = user?.phoneNumber === ADMIN_PHONE;
+  const isAdmin = user?.phoneNumber === ADMIN_PHONE || user?.email === ADMIN_EMAIL;
 
   return (
     <div className="h-16 flex items-center justify-between px-4 md:px-6 border-b border-border sticky top-0 bg-background/50 backdrop-blur-md z-40">
@@ -171,7 +172,7 @@ export function TopNav({ title }: { title: string }) {
       <div className="flex items-center gap-2 sm:gap-3">
         {isAdmin && (
           <Link href="/admin">
-            <Button variant="outline" size="sm" className="rounded-full border-primary/20 text-primary hover:bg-primary/10 flex items-center gap-2 h-9 px-3 sm:px-4">
+            <Button variant="outline" size="sm" className="rounded-full border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/10 flex items-center gap-2 h-9 px-3 sm:px-4">
               <ShieldCheck className="w-4 h-4" />
               <span className="hidden xs:inline">Supervisor</span>
             </Button>
