@@ -5,9 +5,10 @@ import { TopNav } from '@/components/Navigation';
 import { useUser, useAuth } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { User, Phone, Mail, LogOut, ShieldCheck, ChevronRight } from 'lucide-react';
+import { User, Phone, Mail, LogOut, ShieldCheck, ChevronRight, Edit3 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com"];
@@ -41,6 +42,12 @@ export default function ProfilePage() {
             <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center border-4 border-primary/20 relative overflow-hidden">
               <User className="w-12 h-12 text-primary" />
             </div>
+            <Link 
+              href="/dashboard/profile/edit" 
+              className="absolute bottom-0 right-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center text-white border-2 border-background shadow-lg hover:scale-110 transition-transform"
+            >
+              <Edit3 className="w-4 h-4" />
+            </Link>
           </div>
           <div>
             <h1 className="text-3xl font-headline font-bold tracking-tight">{user?.displayName || 'Student'}</h1>
@@ -59,8 +66,9 @@ export default function ProfilePage() {
         {/* Info Cards */}
         <div className="grid grid-cols-1 gap-4">
           <Card className="frosted-glass border-white/5 rounded-3xl overflow-hidden shadow-xl shadow-black/20">
-            <CardHeader className="pb-4">
+            <CardHeader className="pb-4 flex flex-row items-center justify-between">
               <CardTitle className="text-xs font-bold uppercase tracking-widest text-primary">Account Details</CardTitle>
+              <Link href="/dashboard/profile/edit" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-primary transition-colors">Edit</Link>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center gap-4 group">
@@ -99,12 +107,12 @@ export default function ProfilePage() {
           <section className="space-y-3">
             <h2 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-2">Quick Actions</h2>
             <div className="space-y-2">
+              <Link href="/dashboard/profile/edit" className="w-full flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all text-left group">
+                 <span className="font-semibold text-sm">Update Information</span>
+                 <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+              </Link>
               <button className="w-full flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all text-left group">
                  <span className="font-semibold text-sm">Security & Privacy</span>
-                 <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-              </button>
-              <button className="w-full flex items-center justify-between p-5 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all text-left group">
-                 <span className="font-semibold text-sm">Notification Preferences</span>
                  <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
               </button>
             </div>
