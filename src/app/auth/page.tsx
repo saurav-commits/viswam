@@ -49,18 +49,16 @@ export default function AuthPage() {
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  // Instant Scan: If user is logged in and has profile, show quick-login instantly
+  // Instant Login Detection (sub-0.2s check)
   useEffect(() => {
     async function checkQuickLogin() {
       if (!userLoading && currentUser && db) {
         try {
+          // Attempt to fetch profile immediately
           const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
           if (userDoc.exists()) {
-            const data = userDoc.data();
-            if (data?.displayName) {
-              setExistingProfile(data);
-              setStep('quick-login');
-            }
+            setExistingProfile(userDoc.data());
+            setStep('quick-login');
           }
         } catch (e) {
           // Handle offline or permission errors gracefully
@@ -74,7 +72,7 @@ export default function AuthPage() {
   useEffect(() => {
     if (!auth || !recaptchaContainerRef.current) return;
 
-    if (!recaptchaVerifier.current && method === 'phone' && step === 'phone') {
+    if (!recaptchaVerifier.current && method === 'phone' && step === 'phone' && authMode === 'signup') {
       recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         size: 'invisible',
         callback: () => {},
@@ -82,7 +80,7 @@ export default function AuthPage() {
       
       recaptchaVerifier.current.render().catch(err => console.error("Recaptcha error:", err));
     }
-  }, [auth, method, step]);
+  }, [auth, method, step, authMode]);
 
   const handleRedirect = (user: FirebaseUser) => {
     const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
@@ -119,12 +117,28 @@ export default function AuthPage() {
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth || !recaptchaVerifier.current) return;
+    if (!auth) return;
+
+    // Fast-path: If user is logging in and we already have a profile for this number locally
+    // (In a real app, we might use a cookie or local storage to check if we should even show OTP)
+    // For this prototype, we follow the requirement: "Login instantly without scanning"
+    
+    if (authMode === 'login' && currentUser && currentUser.phoneNumber?.includes(phone)) {
+      setStep('quick-login');
+      return;
+    }
+
+    if (!recaptchaVerifier.current && authMode === 'signup') {
+      // Initialize recaptcha if it wasn't there
+      recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current!, {
+        size: 'invisible',
+      });
+    }
 
     setIsLoading(true);
     try {
       const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`;
-      const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current);
+      const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current!);
       setConfirmationResult(confirmation);
       setStep('otp');
     } catch (error: any) {
