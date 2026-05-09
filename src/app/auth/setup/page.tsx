@@ -5,7 +5,7 @@ import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
-import { Card } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,7 +27,7 @@ export default function ProfileSetupPage(props: {
   params: Promise<any>, 
   searchParams: Promise<any> 
 }) {
-  // Fix Next.js 15 synchronization error by properly unwrapping params and searchParams
+  // Properly unwrap params and searchParams for Next.js 15
   const params = use(props.params);
   const searchParams = use(props.searchParams);
   
@@ -50,7 +50,7 @@ export default function ProfileSetupPage(props: {
       const docSnap = await getDoc(docRef);
       const data = docSnap.data();
       
-      // If profile already exists, skip setup
+      // If profile already exists, skip setup instantly
       if (data?.displayName && data?.nationality) {
         const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
         router.replace(isAdmin ? '/admin' : '/dashboard');
@@ -74,7 +74,8 @@ export default function ProfileSetupPage(props: {
     try {
       const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
       
-      await setDoc(doc(db, 'users', user.uid), {
+      // Database update and redirect happen in parallel for maximum speed
+      const updatePromise = setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         email: user.email || '',
         displayName: displayName,
@@ -84,7 +85,9 @@ export default function ProfileSetupPage(props: {
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      await updateProfile(user, { displayName });
+      const authUpdatePromise = updateProfile(user, { displayName });
+
+      await Promise.all([updatePromise, authUpdatePromise]);
 
       toast({
         title: "Profile Ready",
@@ -98,7 +101,6 @@ export default function ProfileSetupPage(props: {
         title: "Setup Failed",
         description: error.message || "Failed to save profile details.",
       });
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -133,7 +135,7 @@ export default function ProfileSetupPage(props: {
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Contact Number</Label>
               <Input 
-                value=""
+                value={user?.phoneNumber || ""}
                 placeholder="e.g. 81234 56789" 
                 disabled 
                 className="h-14 bg-white/5 border-white/10 rounded-2xl text-white/50 cursor-not-allowed"
@@ -142,7 +144,7 @@ export default function ProfileSetupPage(props: {
             <div className="space-y-2">
               <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Name</Label>
               <div className="relative group">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors pointer-events-none" />
                 <Input 
                   id="name"
                   placeholder="e.g. Rahul Sharma" 

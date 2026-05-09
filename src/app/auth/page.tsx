@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, Loader2, Info, User, Phone, Mail, Lock, Sparkles, LogOut, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Loader2, User, Phone, Mail, Lock, Sparkles, LogOut, ChevronRight, UserPlus, LogIn } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useFirestore, useUser } from '@/firebase';
 import { 
@@ -30,6 +30,7 @@ const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
 export default function AuthPage() {
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
   const [step, setStep] = useState<'phone' | 'otp' | 'quick-login'>('phone');
   const [phone, setPhone] = useState('');
@@ -49,14 +50,14 @@ export default function AuthPage() {
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  // Persistence check: If user is logged in and has profile, show quick-login
+  // Persistence check: If user is logged in and has profile, show quick-login instantly
   useEffect(() => {
     async function checkQuickLogin() {
       if (!userLoading && currentUser && db) {
         const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
         if (userDoc.exists()) {
           const data = userDoc.data();
-          if (data?.displayName && data?.nationality) {
+          if (data?.displayName) {
             setExistingProfile(data);
             setStep('quick-login');
           }
@@ -113,10 +114,15 @@ export default function AuthPage() {
     setIsLoading(true);
     try {
       const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`;
+      
+      // Instant check: if logging in, see if user exists for faster UX
+      if (authMode === 'login' && db) {
+        // We can't query by phone easily without auth, but we can attempt to show welcome back after auth
+      }
+
       const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current);
       setConfirmationResult(confirmation);
       setStep('otp');
-      toast({ title: "OTP Sent", description: `Verification code sent to ${formattedPhone}` });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error", description: error.message });
       if (recaptchaVerifier.current) {
@@ -136,13 +142,11 @@ export default function AuthPage() {
     try {
       const result = await confirmationResult.confirm(otp);
       if (result.user) {
-        if (displayName) await updateProfile(result.user, { displayName });
+        if (displayName && authMode === 'signup') await updateProfile(result.user, { displayName });
         const profileData = await syncUserProfile(result.user, displayName);
         
-        // If profile exists and is complete, show welcome card or redirect
         if (profileData?.displayName && profileData?.nationality) {
-          setExistingProfile(profileData);
-          setStep('quick-login');
+          handleRedirect(result.user);
         } else {
           router.replace('/auth/setup');
         }
@@ -161,23 +165,19 @@ export default function AuthPage() {
     setIsLoading(true);
     try {
       let user;
-      try {
+      if (authMode === 'login') {
         const result = await signInWithEmailAndPassword(auth, email, password);
         user = result.user;
-      } catch (signInError: any) {
-        if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
-          const result = await createUserWithEmailAndPassword(auth, email, password);
-          user = result.user;
-          if (user && displayName) await updateProfile(user, { displayName });
-        } else {
-          throw signInError;
-        }
+      } else {
+        const result = await createUserWithEmailAndPassword(auth, email, password);
+        user = result.user;
+        if (user && displayName) await updateProfile(user, { displayName });
       }
+
       if (user) {
         const profileData = await syncUserProfile(user, displayName);
         if (profileData?.displayName && profileData?.nationality) {
-          setExistingProfile(profileData);
-          setStep('quick-login');
+          handleRedirect(user);
         } else {
           router.replace('/auth/setup');
         }
@@ -223,7 +223,7 @@ export default function AuthPage() {
       <div className="w-full max-w-md mx-auto space-y-10 relative z-10">
         
         {step === 'quick-login' && (existingProfile || currentUser) ? (
-          <div className="space-y-8 animate-in zoom-in-95 duration-500">
+          <div className="space-y-8 animate-in zoom-in-95 duration-300">
             <div className="space-y-2 text-center md:text-left">
               <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">Welcome Back</h2>
               <p className="text-muted-foreground text-lg">You are already signed in as</p>
@@ -260,13 +260,36 @@ export default function AuthPage() {
           </div>
         ) : (
           <>
-            <div className="space-y-3 text-center md:text-left">
-              <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
-                {step === 'otp' ? 'Verify Code' : 'Join Viswam'}
-              </h2>
-              <p className="text-muted-foreground text-lg">
-                {step === 'otp' ? 'Enter the code sent to your device' : 'Unlock your potential in physics'}
-              </p>
+            <div className="space-y-6">
+              <div className="flex bg-white/5 p-1 rounded-2xl border border-white/10">
+                <button 
+                  onClick={() => { setAuthMode('login'); setStep('phone'); }}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl transition-all font-bold text-sm",
+                    authMode === 'login' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-white"
+                  )}
+                >
+                  <LogIn className="w-4 h-4" /> Login
+                </button>
+                <button 
+                  onClick={() => { setAuthMode('signup'); setStep('phone'); }}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl transition-all font-bold text-sm",
+                    authMode === 'signup' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-white"
+                  )}
+                >
+                  <UserPlus className="w-4 h-4" /> Sign Up
+                </button>
+              </div>
+
+              <div className="space-y-2 text-center md:text-left">
+                <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
+                  {step === 'otp' ? 'Verify' : authMode === 'login' ? 'Welcome Back' : 'Create Account'}
+                </h2>
+                <p className="text-muted-foreground text-lg">
+                  {step === 'otp' ? 'Enter the code sent to your device' : authMode === 'login' ? 'Login instantly to your portal' : 'Start your learning journey today'}
+                </p>
+              </div>
             </div>
 
             <div className="space-y-6">
@@ -282,19 +305,21 @@ export default function AuthPage() {
                   <TabsContent value="phone" className="space-y-6">
                     <form onSubmit={handleSendOtp} className="space-y-6">
                       <div className="space-y-4">
-                        <div className="space-y-2">
-                          <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
-                          <div className="relative">
-                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
-                            <Input 
-                              placeholder="e.g. Rahul Sharma" 
-                              className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
-                              value={displayName}
-                              onChange={(e) => setDisplayName(e.target.value)}
-                              required
-                            />
+                        {authMode === 'signup' && (
+                          <div className="space-y-2">
+                            <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
+                            <div className="relative">
+                              <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
+                              <Input 
+                                placeholder="e.g. Rahul Sharma" 
+                                className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
+                                value={displayName}
+                                onChange={(e) => setDisplayName(e.target.value)}
+                                required={authMode === 'signup'}
+                              />
+                            </div>
                           </div>
-                        </div>
+                        )}
 
                         <div className="space-y-2">
                           <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Contact Number</Label>
@@ -312,12 +337,6 @@ export default function AuthPage() {
                         </div>
                       </div>
 
-                      <Alert className="bg-primary/10 border-primary/20 rounded-2xl p-5 border-dashed">
-                        <AlertDescription className="text-primary text-sm font-medium">
-                          We will send a verification code to secure your session and link your learning progress.
-                        </AlertDescription>
-                      </Alert>
-
                       <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
                         {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
                       </Button>
@@ -327,16 +346,18 @@ export default function AuthPage() {
                   <TabsContent value="email" className="space-y-6">
                     <form onSubmit={handleEmailAuth} className="space-y-6">
                        <div className="space-y-4">
-                        <div className="space-y-2">
-                          <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
-                          <Input 
-                            placeholder="Enter your name" 
-                            className="h-14 bg-white/5 border-white/10 rounded-2xl text-lg"
-                            value={displayName}
-                            onChange={(e) => setDisplayName(e.target.value)}
-                            required
-                          />
-                        </div>
+                        {authMode === 'signup' && (
+                          <div className="space-y-2">
+                            <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
+                            <Input 
+                              placeholder="Enter your name" 
+                              className="h-14 bg-white/5 border-white/10 rounded-2xl text-lg"
+                              value={displayName}
+                              onChange={(e) => setDisplayName(e.target.value)}
+                              required={authMode === 'signup'}
+                            />
+                          </div>
+                        )}
 
                         <div className="space-y-2">
                           <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Email Address</Label>
