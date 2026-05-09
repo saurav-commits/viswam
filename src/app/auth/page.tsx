@@ -49,17 +49,22 @@ export default function AuthPage() {
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  // Persistence check: If user is logged in and has profile, show quick-login instantly
+  // Instant Scan: If user is logged in and has profile, show quick-login instantly
   useEffect(() => {
     async function checkQuickLogin() {
       if (!userLoading && currentUser && db) {
-        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-        if (userDoc.exists()) {
-          const data = userDoc.data();
-          if (data?.displayName) {
-            setExistingProfile(data);
-            setStep('quick-login');
+        try {
+          const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+          if (userDoc.exists()) {
+            const data = userDoc.data();
+            if (data?.displayName) {
+              setExistingProfile(data);
+              setStep('quick-login');
+            }
           }
+        } catch (e) {
+          // Handle offline or permission errors gracefully
+          console.warn("Silent profile check failed:", e);
         }
       }
     }
@@ -88,8 +93,14 @@ export default function AuthPage() {
     if (!db) return;
     const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
     const userRef = doc(db, 'users', user.uid);
-    const userSnap = await getDoc(userRef);
-    const existingData = userSnap.data();
+    let existingData = null;
+    
+    try {
+      const userSnap = await getDoc(userRef);
+      existingData = userSnap.data();
+    } catch (e) {
+      console.warn("Could not fetch existing profile data during sync.");
+    }
 
     const finalName = name || existingData?.displayName || user.displayName || 'Student';
 
@@ -138,7 +149,6 @@ export default function AuthPage() {
         if (displayName && authMode === 'signup') await updateProfile(result.user, { displayName });
         const profileData = await syncUserProfile(result.user, displayName);
         
-        // Instant redirect if profile exists
         if (profileData?.displayName && profileData?.nationality) {
           handleRedirect(result.user);
         } else {
@@ -220,7 +230,7 @@ export default function AuthPage() {
           <div className="space-y-8 animate-in zoom-in-95 duration-300">
             <div className="space-y-2 text-center md:text-left">
               <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">Welcome Back</h2>
-              <p className="text-muted-foreground text-lg">You are already signed in as</p>
+              <p className="text-muted-foreground text-lg">Instant Login Active</p>
             </div>
 
             <Card className="bg-white/5 border-white/10 rounded-[2.5rem] p-8 space-y-6 relative overflow-hidden group hover:border-primary/50 transition-all">
@@ -278,7 +288,7 @@ export default function AuthPage() {
 
               <div className="space-y-2 text-center md:text-left">
                 <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
-                  {step === 'otp' ? 'Verify' : authMode === 'login' ? 'Welcome Back' : 'Create Account'}
+                  {step === 'otp' ? 'Verify' : authMode === 'login' ? 'Instant Access' : 'Create Account'}
                 </h2>
                 <p className="text-muted-foreground text-lg">
                   {step === 'otp' ? 'Enter the code sent to your device' : authMode === 'login' ? 'Login instantly to your portal' : 'Start your learning journey today'}

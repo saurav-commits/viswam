@@ -46,18 +46,23 @@ export default function ProfileSetupPage(props: {
     async function checkExisting() {
       if (!user || !db) return;
       
-      const docRef = doc(db, 'users', user.uid);
-      const docSnap = await getDoc(docRef);
-      const data = docSnap.data();
-      
-      // If profile already exists, skip setup instantly
-      if (data?.displayName && data?.nationality) {
-        const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
-        router.replace(isAdmin ? '/admin' : '/dashboard');
-      } else {
+      try {
+        const docRef = doc(db, 'users', user.uid);
+        const docSnap = await getDoc(docRef);
+        const data = docSnap.data();
+        
+        // If profile already exists, skip setup instantly
+        if (data?.displayName && data?.nationality) {
+          const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
+          router.replace(isAdmin ? '/admin' : '/dashboard');
+        } else {
+          setCheckingProfile(false);
+          if (data?.displayName) setDisplayName(data.displayName);
+          else if (user.displayName) setDisplayName(user.displayName);
+        }
+      } catch (e) {
         setCheckingProfile(false);
-        if (data?.displayName) setDisplayName(data.displayName);
-        else if (user.displayName) setDisplayName(user.displayName);
+        if (user.displayName) setDisplayName(user.displayName);
       }
     }
     
