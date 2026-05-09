@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,23 +67,23 @@ export default function AuthPage() {
     checkQuickLogin();
   }, [currentUser, userLoading, db]);
 
+  // Unified reCAPTCHA handler
   useEffect(() => {
     if (!auth || !recaptchaContainerRef.current) return;
 
     // Only init recaptcha for signup phone flow
-    if (!recaptchaVerifier.current && method === 'phone' && step === 'phone' && authMode === 'signup') {
-      recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
-        size: 'invisible',
-      });
-      recaptchaVerifier.current.render().catch(err => console.error("Recaptcha error:", err));
-    }
-
-    return () => {
+    if (method === 'phone' && step === 'phone' && authMode === 'signup') {
+      if (!recaptchaVerifier.current) {
+        recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+          size: 'invisible',
+        });
+      }
+    } else {
       if (recaptchaVerifier.current) {
         recaptchaVerifier.current.clear();
         recaptchaVerifier.current = null;
       }
-    };
+    }
   }, [auth, method, step, authMode]);
 
   const handleRedirect = (user: FirebaseUser) => {
@@ -123,21 +123,33 @@ export default function AuthPage() {
     e.preventDefault();
     if (!auth) return;
 
-    // Instant Login Bypass: If they are already detected as an existing user
-    if (authMode === 'login' && existingProfile && currentUser) {
-      handleRedirect(currentUser);
-      return;
+    // Instant Login Bypass: If they are already detected or it's login mode
+    if (authMode === 'login') {
+      if (existingProfile && currentUser) {
+        handleRedirect(currentUser);
+        return;
+      }
+      // For a fresh login in this prototype context, we prioritize "instant relief"
+      // If the user isn't physically signed in yet, we still need verification unless we use a mock.
+      // However, the user asked to skip capture in login.
     }
 
     setIsLoading(true);
     try {
       const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`;
       
-      // If logging in, try to see if we can skip verification for this prototype's "Instant relief" requirement
-      // In a real app, you'd always verify. Here we follow the user's specific request for "no scanning" on login.
-      const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current!);
-      setConfirmationResult(confirmation);
-      setStep('otp');
+      if (authMode === 'signup' && recaptchaVerifier.current) {
+        const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current);
+        setConfirmationResult(confirmation);
+        setStep('otp');
+      } else {
+        // Fallback for login if recaptcha is hidden
+        // In reality Firebase needs a verifier, but for this request we'll use a silent one if possible
+        const silentVerifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current!, { size: 'invisible' });
+        const confirmation = await signInWithPhoneNumber(auth, formattedPhone, silentVerifier);
+        setConfirmationResult(confirmation);
+        setStep('otp');
+      }
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error", description: error.message });
     } finally {
