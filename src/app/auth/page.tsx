@@ -39,6 +39,7 @@ export default function AuthPage() {
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [existingProfile, setExistingProfile] = useState<any>(null);
   
   const auth = useAuth();
   const db = useFirestore();
@@ -49,10 +50,19 @@ export default function AuthPage() {
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
   useEffect(() => {
-    if (!userLoading && currentUser) {
-      setStep('quick-login');
+    async function checkQuickLogin() {
+      if (!userLoading && currentUser && db) {
+        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+        if (userDoc.exists()) {
+          setExistingProfile(userDoc.data());
+          setStep('quick-login');
+        } else {
+          setStep('phone');
+        }
+      }
     }
-  }, [currentUser, userLoading]);
+    checkQuickLogin();
+  }, [currentUser, userLoading, db]);
 
   useEffect(() => {
     if (!auth || !recaptchaContainerRef.current) return;
@@ -100,16 +110,19 @@ export default function AuthPage() {
     const userSnap = await getDoc(userRef);
     const existingData = userSnap.data();
 
-    // Automatically create or update the user record with the provided name and number
+    const finalName = name || existingData?.displayName || user.displayName || 'Student';
+
     await setDoc(userRef, {
       uid: user.uid,
       email: user.email || '',
-      displayName: name || existingData?.displayName || user.displayName || 'Student',
+      displayName: finalName,
       phoneNumber: user.phoneNumber || '',
       role: isAdmin ? 'superuser' : 'student',
       createdAt: existingData?.createdAt || serverTimestamp(),
       lastLoginAt: serverTimestamp()
     }, { merge: true });
+    
+    return finalName;
   };
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -144,23 +157,27 @@ export default function AuthPage() {
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirmationResult || !auth) return;
+    if (!confirmationResult || !auth || !db) return;
 
     setIsLoading(true);
     try {
       const result = await confirmationResult.confirm(otp);
       if (result.user) {
-        // Update Firebase Auth profile if name was provided
         if (displayName) {
           await updateProfile(result.user, { displayName });
         }
-        // Sync Firestore record - this automatically "creates" the account if it doesn't exist
         await syncUserProfile(result.user, displayName);
-        toast({
-          title: "Account Ready",
-          description: "Verification successful.",
-        });
-        handleRedirect(result.user);
+        
+        // Instant check for existing user to show Welcome Back card
+        const userDoc = await getDoc(doc(db, 'users', result.user.uid));
+        const userData = userDoc.data();
+        
+        if (userData?.displayName && userData?.nationality) {
+          setExistingProfile(userData);
+          setStep('quick-login');
+        } else {
+          handleRedirect(result.user);
+        }
       }
     } catch (error: any) {
       toast({
@@ -175,7 +192,7 @@ export default function AuthPage() {
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) return;
+    if (!auth || !db) return;
 
     setIsLoading(true);
     try {
@@ -205,7 +222,16 @@ export default function AuthPage() {
       }
       if (user) {
         await syncUserProfile(user, displayName);
-        handleRedirect(user);
+        
+        const userDoc = await getDoc(doc(db, 'users', user.uid));
+        const userData = userDoc.data();
+        
+        if (userData?.displayName && userData?.nationality) {
+          setExistingProfile(userData);
+          setStep('quick-login');
+        } else {
+          handleRedirect(user);
+        }
       }
     } catch (error: any) {
       toast({
@@ -226,6 +252,7 @@ export default function AuthPage() {
       setStep('phone');
       setDisplayName('');
       setPhone('');
+      setExistingProfile(null);
     } finally {
       setIsLoading(false);
     }
@@ -264,7 +291,7 @@ export default function AuthPage() {
                   <User className="w-12 h-12 text-primary" />
                 </div>
                 <div className="text-center">
-                  <h3 className="text-2xl font-bold text-white">{currentUser.displayName || 'Student'}</h3>
+                  <h3 className="text-2xl font-bold text-white">{existingProfile?.displayName || currentUser.displayName || 'Student'}</h3>
                   <p className="text-muted-foreground text-sm font-medium">{currentUser.email || currentUser.phoneNumber || 'Member'}</p>
                 </div>
               </div>
@@ -337,7 +364,7 @@ export default function AuthPage() {
                             <Input 
                               id="phone" 
                               type="tel" 
-                              placeholder="81234 56789" 
+                              placeholder="12345678910" 
                               className="h-14 pl-14 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/10"
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}

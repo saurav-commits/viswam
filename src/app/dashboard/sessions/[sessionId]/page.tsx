@@ -28,8 +28,10 @@ export default function VideoWatchPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const router = useRouter();
+  // Fix Next.js 15 synchronization error by unwrapping params and searchParams
   const { sessionId } = use(params);
   const resolvedSearchParams = use(searchParams);
+  
   const db = useFirestore();
 
   const sessionRef = useMemo(() => {
