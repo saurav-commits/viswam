@@ -23,9 +23,13 @@ import { updateProfile } from 'firebase/auth';
 const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
-export default function ProfileSetupPage({ searchParams }: { searchParams: Promise<any> }) {
-  // Fix Next.js 15 synchronization error by unwrapping searchParams
-  const resolvedSearchParams = use(searchParams);
+export default function ProfileSetupPage(props: { 
+  params: Promise<any>, 
+  searchParams: Promise<any> 
+}) {
+  // Fix Next.js 15 synchronization error by properly unwrapping params and searchParams
+  const params = use(props.params);
+  const searchParams = use(props.searchParams);
   
   const { user, loading: userLoading } = useUser();
   const db = useFirestore();
@@ -46,6 +50,7 @@ export default function ProfileSetupPage({ searchParams }: { searchParams: Promi
       const docSnap = await getDoc(docRef);
       const data = docSnap.data();
       
+      // If profile already exists, skip setup
       if (data?.displayName && data?.nationality) {
         const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
         router.replace(isAdmin ? '/admin' : '/dashboard');
@@ -126,10 +131,10 @@ export default function ProfileSetupPage({ searchParams }: { searchParams: Promi
         {step === 'name' ? (
           <div className="space-y-6">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Verified Number</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Contact Number</Label>
               <Input 
                 value=""
-                placeholder="12345678910" 
+                placeholder="e.g. 81234 56789" 
                 disabled 
                 className="h-14 bg-white/5 border-white/10 rounded-2xl text-white/50 cursor-not-allowed"
               />

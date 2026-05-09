@@ -20,17 +20,15 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export default function VideoWatchPage({ 
-  params, 
-  searchParams 
-}: { 
+export default function VideoWatchPage(props: { 
   params: Promise<{ sessionId: string }>,
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const router = useRouter();
-  // Fix Next.js 15 synchronization error by unwrapping params and searchParams
-  const { sessionId } = use(params);
-  const resolvedSearchParams = use(searchParams);
+  // Properly unwrap params and searchParams for Next.js 15
+  const params = use(props.params);
+  const searchParams = use(props.searchParams);
+  const sessionId = params.sessionId;
   
   const db = useFirestore();
 
