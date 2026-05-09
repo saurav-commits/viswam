@@ -48,7 +48,6 @@ export default function AuthPage() {
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  // Check if user is already logged in to show quick login card
   useEffect(() => {
     if (!userLoading && currentUser) {
       setStep('quick-login');
@@ -81,7 +80,6 @@ export default function AuthPage() {
     if (!db) return;
     const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
     
-    // Check if user profile exists to decide where to send them
     const userDoc = await getDoc(doc(db, 'users', user.uid));
     const userData = userDoc.data();
     
@@ -102,13 +100,15 @@ export default function AuthPage() {
     const userSnap = await getDoc(userRef);
     const existingData = userSnap.data();
 
+    // Automatically create or update the user record with the provided name and number
     await setDoc(userRef, {
       uid: user.uid,
       email: user.email || '',
       displayName: name || existingData?.displayName || user.displayName || 'Student',
       phoneNumber: user.phoneNumber || '',
       role: isAdmin ? 'superuser' : 'student',
-      createdAt: existingData?.createdAt || serverTimestamp()
+      createdAt: existingData?.createdAt || serverTimestamp(),
+      lastLoginAt: serverTimestamp()
     }, { merge: true });
   };
 
@@ -149,15 +149,19 @@ export default function AuthPage() {
     setIsLoading(true);
     try {
       const result = await confirmationResult.confirm(otp);
-      if (result.user && displayName) {
-        await updateProfile(result.user, { displayName });
+      if (result.user) {
+        // Update Firebase Auth profile if name was provided
+        if (displayName) {
+          await updateProfile(result.user, { displayName });
+        }
+        // Sync Firestore record - this automatically "creates" the account if it doesn't exist
+        await syncUserProfile(result.user, displayName);
+        toast({
+          title: "Account Ready",
+          description: "Verification successful.",
+        });
+        handleRedirect(result.user);
       }
-      await syncUserProfile(result.user, displayName);
-      toast({
-        title: "Welcome!",
-        description: "Logged in successfully.",
-      });
-      handleRedirect(result.user);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -248,7 +252,7 @@ export default function AuthPage() {
         
         {step === 'quick-login' && currentUser ? (
           <div className="space-y-8 animate-in zoom-in-95 duration-500">
-            <div className="space-y-2">
+            <div className="space-y-2 text-center md:text-left">
               <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">Welcome Back</h2>
               <p className="text-muted-foreground text-lg">Confirm your profile to continue</p>
             </div>
@@ -286,7 +290,7 @@ export default function AuthPage() {
           </div>
         ) : (
           <>
-            <div className="space-y-3">
+            <div className="space-y-3 text-center md:text-left">
               <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
                 {step === 'otp' ? 'Verify Identity' : 'Login or Signup'}
               </h2>
@@ -313,7 +317,7 @@ export default function AuthPage() {
                         <div className="space-y-2">
                           <Label htmlFor="name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
                           <div className="relative group">
-                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors z-10 pointer-events-none" />
                             <Input 
                               id="name" 
                               type="text" 
@@ -329,7 +333,7 @@ export default function AuthPage() {
                         <div className="space-y-2">
                           <Label htmlFor="phone" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Contact Number</Label>
                           <div className="relative group">
-                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold group-focus-within:text-primary transition-colors pointer-events-none">+91</span>
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold group-focus-within:text-primary transition-colors pointer-events-none z-10">+91</span>
                             <Input 
                               id="phone" 
                               type="tel" 
@@ -349,7 +353,7 @@ export default function AuthPage() {
                             <Info className="h-5 w-5 text-primary" />
                           </div>
                           <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
-                            Secure phone verification. We use standard carrier SMS for authentication.
+                            Verification required. We'll send an OTP to confirm your identity and secure your account.
                           </AlertDescription>
                         </div>
                       </Alert>
@@ -366,7 +370,7 @@ export default function AuthPage() {
                         <div className="space-y-2">
                           <Label htmlFor="email-name" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
                           <div className="relative group">
-                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors z-10 pointer-events-none" />
                             <Input 
                               id="email-name" 
                               type="text" 
@@ -382,7 +386,7 @@ export default function AuthPage() {
                         <div className="space-y-2">
                           <Label htmlFor="email" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Email Address</Label>
                           <div className="relative group">
-                            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors z-10 pointer-events-none" />
                             <Input 
                               id="email" 
                               type="email" 
@@ -398,7 +402,7 @@ export default function AuthPage() {
                         <div className="space-y-2">
                           <Label htmlFor="password" className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Password</Label>
                           <div className="relative group">
-                            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors" />
+                            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors z-10 pointer-events-none" />
                             <Input 
                               id="password" 
                               type="password" 
@@ -418,7 +422,7 @@ export default function AuthPage() {
                             <Sparkles className="h-5 w-5 text-primary" />
                           </div>
                           <AlertDescription className="text-primary text-sm font-medium leading-relaxed">
-                            Access all resources with a single account. Registered admins get supervisor access automatically.
+                            New accounts are created automatically upon your first successful login.
                           </AlertDescription>
                         </div>
                       </Alert>
