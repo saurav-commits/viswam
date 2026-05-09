@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { ArrowLeft, Loader2, User, Phone, Mail, Lock, Sparkles, LogOut, ChevronRight, UserPlus, LogIn } from 'lucide-react';
 import Link from 'next/link';
@@ -114,12 +113,6 @@ export default function AuthPage() {
     setIsLoading(true);
     try {
       const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`;
-      
-      // Instant check: if logging in, see if user exists for faster UX
-      if (authMode === 'login' && db) {
-        // We can't query by phone easily without auth, but we can attempt to show welcome back after auth
-      }
-
       const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current);
       setConfirmationResult(confirmation);
       setStep('otp');
@@ -145,6 +138,7 @@ export default function AuthPage() {
         if (displayName && authMode === 'signup') await updateProfile(result.user, { displayName });
         const profileData = await syncUserProfile(result.user, displayName);
         
+        // Instant redirect if profile exists
         if (profileData?.displayName && profileData?.nationality) {
           handleRedirect(result.user);
         } else {
