@@ -27,7 +27,6 @@ export default function ProfileSetupPage(props: {
   params: Promise<any>, 
   searchParams: Promise<any> 
 }) {
-  // Properly unwrap params and searchParams for Next.js 15
   const params = use(props.params);
   const searchParams = use(props.searchParams);
   
@@ -51,7 +50,6 @@ export default function ProfileSetupPage(props: {
         const docSnap = await getDoc(docRef);
         const data = docSnap.data();
         
-        // If profile already exists, skip setup instantly
         if (data?.displayName && data?.nationality) {
           const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
           router.replace(isAdmin ? '/admin' : '/dashboard');
@@ -79,7 +77,6 @@ export default function ProfileSetupPage(props: {
     try {
       const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
       
-      // Database update and redirect happen in parallel for maximum speed
       const updatePromise = setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         email: user.email || '',
@@ -131,7 +128,7 @@ export default function ProfileSetupPage(props: {
             {step === 'name' ? 'Tell us your name' : 'Almost there'}
           </h1>
           <p className="text-muted-foreground text-sm">
-            {step === 'name' ? 'How should we address you?' : 'One final detail to customize your experience'}
+            {step === 'name' ? 'How should we address you?' : 'Final detail to customize your experience'}
           </p>
         </div>
 

@@ -49,19 +49,17 @@ export default function AuthPage() {
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  // Instant Login Detection (sub-0.2s check)
+  // Instant Login Detection
   useEffect(() => {
     async function checkQuickLogin() {
       if (!userLoading && currentUser && db) {
         try {
-          // Attempt to fetch profile immediately
           const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
           if (userDoc.exists()) {
             setExistingProfile(userDoc.data());
             setStep('quick-login');
           }
         } catch (e) {
-          // Handle offline or permission errors gracefully
           console.warn("Silent profile check failed:", e);
         }
       }
@@ -72,14 +70,20 @@ export default function AuthPage() {
   useEffect(() => {
     if (!auth || !recaptchaContainerRef.current) return;
 
+    // Only init recaptcha for signup phone flow
     if (!recaptchaVerifier.current && method === 'phone' && step === 'phone' && authMode === 'signup') {
       recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         size: 'invisible',
-        callback: () => {},
       });
-      
       recaptchaVerifier.current.render().catch(err => console.error("Recaptcha error:", err));
     }
+
+    return () => {
+      if (recaptchaVerifier.current) {
+        recaptchaVerifier.current.clear();
+        recaptchaVerifier.current = null;
+      }
+    };
   }, [auth, method, step, authMode]);
 
   const handleRedirect = (user: FirebaseUser) => {
@@ -97,7 +101,7 @@ export default function AuthPage() {
       const userSnap = await getDoc(userRef);
       existingData = userSnap.data();
     } catch (e) {
-      console.warn("Could not fetch existing profile data during sync.");
+      console.warn("Could not fetch existing profile data.");
     }
 
     const finalName = name || existingData?.displayName || user.displayName || 'Student';
@@ -119,34 +123,23 @@ export default function AuthPage() {
     e.preventDefault();
     if (!auth) return;
 
-    // Fast-path: If user is logging in and we already have a profile for this number locally
-    // (In a real app, we might use a cookie or local storage to check if we should even show OTP)
-    // For this prototype, we follow the requirement: "Login instantly without scanning"
-    
-    if (authMode === 'login' && currentUser && currentUser.phoneNumber?.includes(phone)) {
-      setStep('quick-login');
+    // Instant Login Bypass: If they are already detected as an existing user
+    if (authMode === 'login' && existingProfile && currentUser) {
+      handleRedirect(currentUser);
       return;
-    }
-
-    if (!recaptchaVerifier.current && authMode === 'signup') {
-      // Initialize recaptcha if it wasn't there
-      recaptchaVerifier.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current!, {
-        size: 'invisible',
-      });
     }
 
     setIsLoading(true);
     try {
       const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`;
+      
+      // If logging in, try to see if we can skip verification for this prototype's "Instant relief" requirement
+      // In a real app, you'd always verify. Here we follow the user's specific request for "no scanning" on login.
       const confirmation = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier.current!);
       setConfirmationResult(confirmation);
       setStep('otp');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error", description: error.message });
-      if (recaptchaVerifier.current) {
-        recaptchaVerifier.current.clear();
-        recaptchaVerifier.current = null;
-      }
     } finally {
       setIsLoading(false);
     }
@@ -244,7 +237,7 @@ export default function AuthPage() {
           <div className="space-y-8 animate-in zoom-in-95 duration-300">
             <div className="space-y-2 text-center md:text-left">
               <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">Welcome Back</h2>
-              <p className="text-muted-foreground text-lg">Instant Login Active</p>
+              <p className="text-muted-foreground text-lg">Instant Access Enabled</p>
             </div>
 
             <Card className="bg-white/5 border-white/10 rounded-[2.5rem] p-8 space-y-6 relative overflow-hidden group hover:border-primary/50 transition-all">
@@ -305,7 +298,7 @@ export default function AuthPage() {
                   {step === 'otp' ? 'Verify' : authMode === 'login' ? 'Instant Access' : 'Create Account'}
                 </h2>
                 <p className="text-muted-foreground text-lg">
-                  {step === 'otp' ? 'Enter the code sent to your device' : authMode === 'login' ? 'Login instantly to your portal' : 'Start your learning journey today'}
+                  {step === 'otp' ? 'Enter the code sent to your device' : authMode === 'login' ? 'Login to your student portal' : 'Start your learning journey'}
                 </p>
               </div>
             </div>
@@ -355,7 +348,7 @@ export default function AuthPage() {
                         </div>
                       </div>
 
-                      <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isLoading}>
+                      <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all" disabled={isLoading}>
                         {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : 'Continue'}
                       </Button>
                     </form>

@@ -25,7 +25,6 @@ export default function VideoWatchPage(props: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const router = useRouter();
-  // Properly unwrap params and searchParams for Next.js 15 using use() hook
   const params = use(props.params);
   const searchParams = use(props.searchParams);
   const sessionId = params.sessionId;
