@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useEffect } from 'react';
@@ -24,6 +23,7 @@ import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, query, limit, orderBy, doc } from 'firebase/firestore';
+import { DailyQuiz } from '@/components/DailyQuiz';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -41,6 +41,12 @@ export default function StudentDashboard() {
     if (!user) {
       router.replace('/auth');
       return;
+    }
+    
+    // Redirect admin to supervisor dashboard immediately
+    if (isAdmin) {
+      console.log(`[Dashboard] Redirecting Admin: ${user.email} to Supervisor Portal`);
+      router.replace('/admin');
     }
   }, [user, authLoading, router, isAdmin]);
 
@@ -75,7 +81,7 @@ export default function StudentDashboard() {
   const { data: dbCourses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
   const { data: dbTests, loading: testsLoading } = useCollection(db ? testsQuery : null);
 
-  if (authLoading) {
+  if (authLoading || isAdmin) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -88,6 +94,7 @@ export default function StudentDashboard() {
   return (
     <>
       <TopNav title="Dashboard" />
+      <DailyQuiz />
       <div className="p-4 md:p-8 space-y-12 overflow-y-auto max-w-7xl mx-auto w-full pb-24 animate-in fade-in duration-700">
         
         <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pt-4">
