@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -45,7 +46,7 @@ export default function AuthPage() {
   const { toast } = useToast();
   const { user: currentUser, loading: userLoading } = useUser();
 
-  // Instant login check
+  // Instant login check & redirect
   useEffect(() => {
     if (currentUser && !userLoading) {
       const isAdmin = currentUser.email && ADMIN_EMAILS.includes(currentUser.email);
@@ -87,7 +88,7 @@ export default function AuthPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       await syncUserProfile(result.user);
-      // Success will trigger the useEffect redirect
+      // Redirection handled by useEffect
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
       setIsLoading(false);
@@ -103,6 +104,9 @@ export default function AuthPage() {
       if (authMode === 'login') {
         const result = await signInWithEmailAndPassword(auth, email, password);
         await syncUserProfile(result.user);
+        // Instant navigation for better feel
+        const isAdmin = result.user.email && ADMIN_EMAILS.includes(result.user.email);
+        router.replace(isAdmin ? '/admin' : '/dashboard');
       } else if (authMode === 'signup') {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         if (result.user && displayName) {
@@ -141,7 +145,7 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#12151C] flex flex-col p-6 md:p-16 relative overflow-hidden">
+    <div className="min-h-screen bg-[#12151C] flex flex-col p-6 md:p-16 relative overflow-hidden text-white font-body">
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
       
       <Link href="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-white transition-colors mb-12 relative z-10">
@@ -208,7 +212,7 @@ export default function AuthPage() {
                     <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
                     <Input 
                       placeholder="e.g. Rahul Sharma" 
-                      className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
+                      className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all text-white"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       required={authMode === 'signup'}
@@ -224,7 +228,7 @@ export default function AuthPage() {
                   <Input 
                     type="email"
                     placeholder="name@example.com" 
-                    className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
+                    className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all text-white"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -251,7 +255,7 @@ export default function AuthPage() {
                     <Input 
                       type="password"
                       placeholder="••••••••" 
-                      className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
+                      className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all text-white"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required={authMode !== 'forgot'}

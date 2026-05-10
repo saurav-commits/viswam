@@ -1,28 +1,40 @@
+
 "use client";
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-import { Mail, ArrowRight, Chrome } from 'lucide-react';
+import { Mail, ArrowRight, Chrome, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 
+const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
+
 export default function GreetPage() {
   const router = useRouter();
   const { toast } = useToast();
   const auth = useAuth();
-  const { user } = useUser();
+  const { user, loading } = useUser();
   const landingGraphic = PlaceHolderImages.find(img => img.id === 'landing-graphic') || PlaceHolderImages[0];
+
+  // Instant redirect if already logged in
+  useEffect(() => {
+    if (user && !loading) {
+      const isAdmin = user.email && ADMIN_EMAILS.includes(user.email);
+      router.replace(isAdmin ? '/admin' : '/dashboard');
+    }
+  }, [user, loading, router]);
 
   const handleGoogleSignIn = async () => {
     if (!auth) return;
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      router.push('/dashboard');
+      // useEffect will handle the redirect
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -31,6 +43,14 @@ export default function GreetPage() {
       });
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center p-6 md:p-12 relative overflow-hidden text-slate-900 font-body">
