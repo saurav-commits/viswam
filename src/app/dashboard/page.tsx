@@ -101,7 +101,7 @@ function DashboardContent() {
 
   const testsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'tests'), orderBy('date', 'desc'), limit(3));
+    return query(collection(db, 'exams'), orderBy('createdAt', 'desc'), limit(3));
   }, [db]);
 
   const testResultsQuery = useMemo(() => {
@@ -191,7 +191,7 @@ function DashboardContent() {
                 <CardContent className="p-8 space-y-6 relative z-10">
                   <div className="bg-secondary p-6 md:p-8 rounded-[1.5rem] border border-border">
                     <p className="text-base md:text-lg text-foreground leading-relaxed font-medium">
-                      "Based on your recent tests, you're excelling in <span className="text-primary">Ray Optics</span>. We suggest focusing on <span className="text-primary/70">Fluids</span> to maintain your rank."
+                      "Based on your recent tests, you're excelling in <span className="text-primary">Physics Fundamentals</span>. We suggest regular practice to maintain your rank."
                     </p>
                   </div>
                   <Button asChild variant="link" className="p-0 h-auto text-primary text-sm font-bold hover:no-underline group">
