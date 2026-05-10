@@ -1,17 +1,14 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
-  FileText, 
   Check, 
   Loader2,
   Trash2,
   Plus,
   Type,
-  FileDown,
-  Sparkles,
   Search
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,7 +22,6 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface Question {
   text: string;
@@ -39,16 +35,13 @@ export default function ExamForgePage() {
   const router = useRouter();
   const db = useFirestore();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [isProcessing, setIsProcessing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [title, setTitle] = useState('Untitled Exam');
   const [duration, setDuration] = useState('60');
   const [rawText, setRawText] = useState('');
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isReviewing, setIsReviewing] = useState(false);
-  const [genMode, setGenMode] = useState<'text' | 'pdf'>('text');
 
   // SMART RULE-BASED PARSING ENGINE
   const smartParseEngine = (text: string) => {
@@ -89,7 +82,7 @@ export default function ExamForgePage() {
           }
         });
 
-        // Heuristic: If we have options, it's an MCQ. If 2 options and they are T/F related, it's T/F.
+        // Heuristic: If we have options, it's an MCQ.
         let type: 'mcq' | 'true_false' | 'short_answer' = 'short_answer';
         if (options.length > 0) {
           type = options.length === 2 && options.some(o => /true|false/i.test(o)) ? 'true_false' : 'mcq';
@@ -111,21 +104,6 @@ export default function ExamForgePage() {
     } else {
       toast({ variant: "destructive", title: "Parsing Failed", description: "No clear question patterns found." });
     }
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsProcessing(true);
-    // Simple File Reader for Rule-based extraction from text-based files
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result as string;
-      smartParseEngine(text);
-      setIsProcessing(false);
-    };
-    reader.readAsText(file);
   };
 
   const handleSaveExam = () => {
@@ -183,59 +161,28 @@ export default function ExamForgePage() {
           <Card className="bg-white border-none rounded-[2.5rem] p-10 space-y-8 shadow-xl">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center">
-                <Search className="w-6 h-6 text-blue-600" />
+                <Type className="w-6 h-6 text-blue-600" />
               </div>
               <div className="space-y-1">
                 <h2 className="text-2xl font-black text-slate-900 leading-none">Smart Extraction</h2>
-                <p className="text-slate-500 font-medium text-sm">Convert text to interactive quiz using rule-based logic.</p>
+                <p className="text-slate-500 font-medium text-sm">Paste your questions and let the rule-engine format them.</p>
               </div>
             </div>
 
-            <Tabs defaultValue="text" onValueChange={(v) => setGenMode(v as 'text' | 'pdf')}>
-              <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 w-full grid grid-cols-2">
-                <TabsTrigger value="text" className="rounded-xl font-black gap-2 data-[state=active]:bg-white shadow-none">
-                  <Type className="w-4 h-4" /> Paste Text
-                </TabsTrigger>
-                <TabsTrigger value="pdf" className="rounded-xl font-black gap-2 data-[state=active]:bg-white shadow-none">
-                  <FileDown className="w-4 h-4" /> Upload File
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="text" className="mt-8 space-y-8">
-                <Textarea 
-                  placeholder="Paste your questions here...&#10;1. What is Newton's First Law?&#10;A) Inertia&#10;B) Gravity&#10;Answer: A" 
-                  className="min-h-[350px] rounded-[2rem] bg-slate-50 border-none p-8 text-lg font-medium resize-none focus-visible:ring-2 focus-visible:ring-blue-500/20"
-                  value={rawText}
-                  onChange={(e) => setRawText(e.target.value)}
-                />
-                <Button 
-                  onClick={() => smartParseEngine(rawText)}
-                  className="w-full h-16 rounded-full bg-slate-900 text-white font-black uppercase tracking-widest hover:scale-[1.01] transition-all"
-                >
-                  Generate from Text
-                </Button>
-              </TabsContent>
-
-              <TabsContent value="pdf" className="mt-8">
-                <div 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="h-[300px] border-4 border-dashed border-slate-100 rounded-[2.5rem] flex flex-col items-center justify-center gap-4 cursor-pointer hover:border-blue-200 hover:bg-blue-50/30 transition-all group"
-                >
-                  <FileText className="w-16 h-16 text-slate-200 group-hover:text-blue-500 transition-colors" />
-                  <div className="text-center">
-                    <p className="text-xl font-black text-slate-900">Upload Question Paper</p>
-                    <p className="text-slate-400 font-medium mt-1">Supports TXT and Rule-formatted documents</p>
-                  </div>
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    hidden 
-                    accept=".txt,.md" 
-                    onChange={handleFileUpload}
-                  />
-                </div>
-              </TabsContent>
-            </Tabs>
+            <div className="space-y-8">
+              <Textarea 
+                placeholder="Paste your questions here...&#10;1. What is Newton's First Law?&#10;A) Inertia&#10;B) Gravity&#10;Answer: A" 
+                className="min-h-[350px] rounded-[2rem] bg-slate-50 border-none p-8 text-lg font-medium resize-none focus-visible:ring-2 focus-visible:ring-blue-500/20"
+                value={rawText}
+                onChange={(e) => setRawText(e.target.value)}
+              />
+              <Button 
+                onClick={() => smartParseEngine(rawText)}
+                className="w-full h-16 rounded-full bg-slate-900 text-white font-black uppercase tracking-widest hover:scale-[1.01] transition-all"
+              >
+                Generate from Text
+              </Button>
+            </div>
           </Card>
         ) : (
           <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">

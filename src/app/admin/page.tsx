@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -27,7 +26,8 @@ import {
   Check,
   GraduationCap,
   Image as ImageIcon,
-  Brain
+  Brain,
+  Type
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -156,12 +156,6 @@ export default function SuperuserDashboard() {
     setIsSubmitting(false);
   };
 
-  const toggleCourseSelection = (id: string) => {
-    setSelectedCourses(prev => 
-      prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
-    );
-  };
-
   if (authLoading || isAuthorized === null) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
@@ -247,9 +241,9 @@ export default function SuperuserDashboard() {
             <button onClick={() => router.push('/admin/exam-generator')} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-[#2D1B69] hover:bg-[#1f124a] transition-all group shadow-xl shadow-indigo-200">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center">
-                  <Brain className="w-5 h-5 text-white" />
+                  <Type className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-base font-black text-white">Exam Generator (AI)</span>
+                <span className="text-base font-black text-white">Exam Forge (Text Parser)</span>
               </div>
               <ArrowRight className="w-5 h-5 text-white/50 group-hover:text-white transition-all" />
             </button>
@@ -275,7 +269,7 @@ export default function SuperuserDashboard() {
           <div className="flex justify-between items-start">
             <div className="space-y-1">
               <DialogTitle className="text-2xl font-black text-slate-900 leading-none">Notify people</DialogTitle>
-              <p className="text-xs text-slate-400 font-bold">Broadcast message to specific tracks.</p>
+              <p className="text-xs text-slate-400 font-bold">Broadcast message to students.</p>
             </div>
             <DialogClose asChild>
               <button className="w-10 h-10 rounded-xl bg-[#F0F2F5] flex items-center justify-center hover:bg-slate-200 transition-colors">
