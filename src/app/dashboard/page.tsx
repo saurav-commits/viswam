@@ -29,14 +29,12 @@ export default function StudentDashboard() {
   const db = useFirestore();
   const router = useRouter();
 
-  // Safety redirect
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/auth');
     }
   }, [user, authLoading, router]);
 
-  // Primary source of user info
   const profileRef = useMemo(() => {
     if (!db || !user?.uid) return null;
     return doc(db, 'users', user.uid);
@@ -208,7 +206,9 @@ export default function StudentDashboard() {
                         </div>
                         <p className="text-slate-900 text-lg font-bold truncate leading-tight">{course.title}</p>
                       </div>
-                      <Button className="w-full bg-slate-900 text-white rounded-2xl h-14 font-bold relative z-10">View Course</Button>
+                      <Button asChild className="w-full bg-slate-900 text-white rounded-2xl h-14 font-bold relative z-10">
+                        <Link href="/dashboard">View Course</Link>
+                      </Button>
                     </Card>
                   ))
                 )}

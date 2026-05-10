@@ -15,7 +15,8 @@ import {
   LayoutGrid,
   ShieldCheck,
   Loader2,
-  FileText
+  FileText,
+  AlertCircle
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { collection, addDoc, deleteDoc, doc, query, orderBy, limit } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, query, orderBy, limit, getDocs, where, Timestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -52,6 +53,7 @@ export default function SuperuserDashboard() {
   const [newTest, setNewTest] = useState({ title: '', topics: '', totalScore: 100 });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [cleanupStatus, setCleanupStatus] = useState<string | null>(null);
 
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
@@ -86,6 +88,40 @@ export default function SuperuserDashboard() {
       router.replace('/dashboard');
     }
   }, [user, authLoading, router]);
+
+  useEffect(() => {
+    if (!db || !isAuthorized) return;
+
+    const performCleanup = async () => {
+      setCleanupStatus("Checking for inactive accounts...");
+      const threeMonthsAgo = new Date();
+      threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+      
+      try {
+        const usersRef = collection(db, 'users');
+        const q = query(usersRef, where('lastLoginAt', '<', Timestamp.fromDate(threeMonthsAgo)));
+        const snapshot = await getDocs(q);
+        
+        let deletedCount = 0;
+        snapshot.forEach((uDoc) => {
+          if (ADMIN_EMAILS.includes(uDoc.data().email)) return;
+          deleteDoc(doc(db, 'users', uDoc.id));
+          deletedCount++;
+        });
+
+        if (deletedCount > 0) {
+          setCleanupStatus(`Automatic maintenance: ${deletedCount} inactive accounts removed.`);
+        } else {
+          setCleanupStatus("Maintenance complete. All accounts active.");
+        }
+      } catch (err) {
+        console.error("Cleanup error:", err);
+        setCleanupStatus(null);
+      }
+    };
+
+    performCleanup();
+  }, [db, isAuthorized]);
 
   const handleAddSession = () => {
     if (!db || !newSession.title || !newSession.url) return;
@@ -177,6 +213,13 @@ export default function SuperuserDashboard() {
             </Button>
           </div>
         </header>
+
+        {cleanupStatus && (
+          <div className="bg-cyan-500/10 border border-cyan-500/20 p-4 rounded-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-500">
+            <AlertCircle className="w-5 h-5 text-cyan-400" />
+            <p className="text-sm font-medium text-cyan-400">{cleanupStatus}</p>
+          </div>
+        )}
 
         <section className="space-y-6">
           <div className="flex items-center gap-3">

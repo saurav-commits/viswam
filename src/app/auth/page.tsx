@@ -46,7 +46,6 @@ export default function AuthPage() {
   const { toast } = useToast();
   const { user: currentUser, loading: userLoading } = useUser();
 
-  // Instant login check & redirect
   useEffect(() => {
     if (currentUser && !userLoading) {
       const isAdmin = currentUser.email && ADMIN_EMAILS.includes(currentUser.email);
@@ -69,7 +68,7 @@ export default function AuthPage() {
 
     const finalName = name || existingData?.displayName || user.displayName || 'Student';
 
-    await setDoc(userRef, {
+    setDoc(userRef, {
       uid: user.uid,
       email: user.email || '',
       displayName: finalName,
@@ -88,7 +87,6 @@ export default function AuthPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       await syncUserProfile(result.user);
-      // Redirection handled by useEffect
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
       setIsLoading(false);
@@ -104,7 +102,6 @@ export default function AuthPage() {
       if (authMode === 'login') {
         const result = await signInWithEmailAndPassword(auth, email, password);
         await syncUserProfile(result.user);
-        // Instant navigation for better feel
         const isAdmin = result.user.email && ADMIN_EMAILS.includes(result.user.email);
         router.replace(isAdmin ? '/admin' : '/dashboard');
       } else if (authMode === 'signup') {
