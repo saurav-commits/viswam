@@ -46,10 +46,16 @@ export default function AuthPage() {
   const { toast } = useToast();
   const { user: currentUser, loading: userLoading } = useUser();
 
+  const getRedirectPath = (email: string | null) => {
+    const isAdmin = email && ADMIN_EMAILS.includes(email.toLowerCase());
+    const path = isAdmin ? '/admin' : '/dashboard';
+    console.log(`[Auth] Email: ${email}, Role: ${isAdmin ? 'superuser' : 'student'}, Redirect: ${path}`);
+    return path;
+  };
+
   useEffect(() => {
     if (currentUser && !userLoading) {
-      const isAdmin = currentUser.email && ADMIN_EMAILS.includes(currentUser.email.toLowerCase());
-      router.replace(isAdmin ? '/admin' : '/dashboard');
+      router.replace(getRedirectPath(currentUser.email));
     }
   }, [currentUser, userLoading, router]);
 
@@ -68,7 +74,7 @@ export default function AuthPage() {
 
     const finalName = name || existingData?.displayName || user.displayName || 'Student';
 
-    setDoc(userRef, {
+    await setDoc(userRef, {
       uid: user.uid,
       email: user.email || '',
       displayName: finalName,
@@ -87,6 +93,7 @@ export default function AuthPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       await syncUserProfile(result.user);
+      router.replace(getRedirectPath(result.user.email));
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
       setIsLoading(false);
@@ -102,15 +109,14 @@ export default function AuthPage() {
       if (authMode === 'login') {
         const result = await signInWithEmailAndPassword(auth, email, password);
         await syncUserProfile(result.user);
-        const isAdmin = result.user.email && ADMIN_EMAILS.includes(result.user.email.toLowerCase());
-        router.replace(isAdmin ? '/admin' : '/dashboard');
+        router.replace(getRedirectPath(result.user.email));
       } else if (authMode === 'signup') {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         if (result.user && displayName) {
           await updateProfile(result.user, { displayName });
         }
         await syncUserProfile(result.user, displayName);
-        router.push('/auth/setup');
+        router.replace('/auth/setup');
       } else {
         await sendPasswordResetEmail(auth, email);
         toast({

@@ -32,11 +32,23 @@ export default function StudentDashboard() {
   const db = useFirestore();
   const router = useRouter();
 
+  const isAdmin = useMemo(() => {
+    return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+  }, [user?.email]);
+
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (authLoading) return;
+    if (!user) {
       router.replace('/auth');
+      return;
     }
-  }, [user, authLoading, router]);
+    
+    // We only redirect admins back to /admin if they land here accidentally
+    // However, we allow them to stay if they clicked "View Student Mode"
+    // To keep it simple and fulfill "Admin email -> Supervisor Dashboard" directly:
+    // we already handle this in /auth and landing page.
+    console.log(`[Dashboard] View Check - Email: ${user.email}, IsAdmin: ${isAdmin}`);
+  }, [user, authLoading, router, isAdmin]);
 
   const profileRef = useMemo(() => {
     if (!db || !user?.uid) return null;
@@ -44,10 +56,6 @@ export default function StudentDashboard() {
   }, [db, user?.uid]);
 
   const { data: profile, loading: profileLoading } = useDoc(profileRef);
-
-  const isAdmin = useMemo(() => {
-    return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
-  }, [user?.email]);
 
   const firstName = useMemo(() => {
     if (isAdmin) return "Admin";

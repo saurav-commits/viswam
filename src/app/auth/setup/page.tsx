@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
@@ -22,10 +22,7 @@ import { updateProfile } from 'firebase/auth';
 
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
-export default function ProfileSetupPage(props: { 
-  params: Promise<any>, 
-  searchParams: Promise<any> 
-}) {
+export default function ProfileSetupPage() {
   const { user, loading: userLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
@@ -47,7 +44,8 @@ export default function ProfileSetupPage(props: {
         const data = docSnap.data();
         
         if (data?.displayName && data?.nationality) {
-          const isAdmin = user.email && ADMIN_EMAILS.includes(user.email);
+          const isAdmin = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+          console.log(`[Setup] Profile exists. Redirecting to ${isAdmin ? 'admin' : 'dashboard'}`);
           router.replace(isAdmin ? '/admin' : '/dashboard');
         } else {
           setCheckingProfile(false);
@@ -71,7 +69,7 @@ export default function ProfileSetupPage(props: {
 
     setIsSubmitting(true);
     try {
-      const isAdmin = user.email && ADMIN_EMAILS.includes(user.email);
+      const isAdmin = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
       
       const updatePromise = setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
@@ -91,6 +89,7 @@ export default function ProfileSetupPage(props: {
         description: `Welcome, ${displayName}!`,
       });
       
+      console.log(`[Setup] Complete. Redirecting to ${isAdmin ? 'admin' : 'dashboard'}`);
       router.replace(isAdmin ? '/admin' : '/dashboard');
     } catch (error: any) {
       toast({

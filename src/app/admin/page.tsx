@@ -55,6 +55,23 @@ export default function SuperuserDashboard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cleanupStatus, setCleanupStatus] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      console.log("[Admin] No user detected, redirecting to auth.");
+      router.replace('/auth');
+      return;
+    }
+    const hasAccess = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+    console.log(`[Admin] Auth Check - Email: ${user.email}, Authorized: ${hasAccess}`);
+    if (hasAccess) {
+      setIsAuthorized(true);
+    } else {
+      setIsAuthorized(false);
+      router.replace('/dashboard');
+    }
+  }, [user, authLoading, router]);
+
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(50));
@@ -73,21 +90,6 @@ export default function SuperuserDashboard() {
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
   const { data: courses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
   const { data: tests, loading: testsLoading } = useCollection(db ? testsQuery : null);
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      router.replace('/auth');
-      return;
-    }
-    const hasAccess = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
-    if (hasAccess) {
-      setIsAuthorized(true);
-    } else {
-      setIsAuthorized(false);
-      router.replace('/dashboard');
-    }
-  }, [user, authLoading, router]);
 
   useEffect(() => {
     if (!db || !isAuthorized) return;
@@ -210,7 +212,10 @@ export default function SuperuserDashboard() {
           </div>
           <div className="flex flex-wrap gap-4">
             <Button asChild variant="outline" className="rounded-2xl border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/10 h-14 px-6 md:px-8 font-bold transition-all">
-              <Link href="/dashboard" className="flex items-center gap-3"><Eye className="w-5 h-5" />Student View</Link>
+              <Link href="/dashboard" className="flex items-center gap-3">
+                <Eye className="w-5 h-5" />
+                View Student Mode
+              </Link>
             </Button>
           </div>
         </header>
