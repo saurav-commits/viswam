@@ -48,9 +48,7 @@ export default function AuthPage() {
 
   const getRedirectPath = (email: string | null) => {
     const isAdmin = email && ADMIN_EMAILS.includes(email.toLowerCase());
-    const path = isAdmin ? '/admin' : '/dashboard';
-    console.log(`[Auth] Email: ${email}, Role: ${isAdmin ? 'superuser' : 'student'}, Redirect: ${path}`);
-    return path;
+    return isAdmin ? '/admin' : '/dashboard';
   };
 
   useEffect(() => {
@@ -93,7 +91,9 @@ export default function AuthPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       await syncUserProfile(result.user);
-      router.replace(getRedirectPath(result.user.email));
+      const path = getRedirectPath(result.user.email);
+      console.log(`[Google Auth] Success: ${result.user.email}, Path: ${path}`);
+      router.replace(path);
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
       setIsLoading(false);
@@ -109,7 +109,9 @@ export default function AuthPage() {
       if (authMode === 'login') {
         const result = await signInWithEmailAndPassword(auth, email, password);
         await syncUserProfile(result.user);
-        router.replace(getRedirectPath(result.user.email));
+        const path = getRedirectPath(result.user.email);
+        console.log(`[Email Login] Success: ${result.user.email}, Path: ${path}`);
+        router.replace(path);
       } else if (authMode === 'signup') {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         if (result.user && displayName) {

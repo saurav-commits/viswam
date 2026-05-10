@@ -58,16 +58,16 @@ export default function SuperuserDashboard() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
-      console.log("[Admin] No user detected, redirecting to auth.");
       router.replace('/auth');
       return;
     }
     const hasAccess = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
-    console.log(`[Admin] Auth Check - Email: ${user.email}, Authorized: ${hasAccess}`);
     if (hasAccess) {
       setIsAuthorized(true);
+      console.log(`[Admin] Authorized: ${user.email}`);
     } else {
       setIsAuthorized(false);
+      console.log(`[Admin] Denied: ${user.email}. Redirecting to Student Dashboard.`);
       router.replace('/dashboard');
     }
   }, [user, authLoading, router]);

@@ -6,10 +6,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-import { Mail, ArrowRight, Chrome, Loader2, UserCircle, LogOut } from 'lucide-react';
+import { Mail, ArrowRight, Chrome, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser, useFirestore, useDoc } from '@/firebase';
-import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
@@ -23,32 +23,29 @@ export default function GreetPage() {
   const { user, loading: authLoading } = useUser();
   const landingGraphic = PlaceHolderImages.find(img => img.id === 'landing-graphic') || PlaceHolderImages[0];
 
-  const profileRef = useMemo(() => {
-    if (!db || !user?.uid) return null;
-    return doc(db, 'users', user.uid);
-  }, [db, user?.uid]);
-
-  const { data: profile } = useDoc(profileRef);
-
-  const getRedirectPath = (email: string | null) => {
-    const isAdmin = email && ADMIN_EMAILS.includes(email.toLowerCase());
-    const path = isAdmin ? '/admin' : '/dashboard';
-    console.log(`[Auto-Login] Email: ${email}, Role: ${isAdmin ? 'superuser' : 'student'}, Redirect: ${path}`);
-    return path;
-  };
+  const isAdmin = useMemo(() => {
+    return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+  }, [user?.email]);
 
   useEffect(() => {
-    if (!authLoading && user) {
-      router.replace(getRedirectPath(user.email));
+    if (authLoading) return;
+    
+    if (user) {
+      const redirectPath = isAdmin ? '/admin' : '/dashboard';
+      console.log(`[Auto-Login] Detected: ${user.email}, Role: ${isAdmin ? 'Admin' : 'Student'}, Path: ${redirectPath}`);
+      router.replace(redirectPath);
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, isAdmin]);
 
   const handleGoogleSignIn = async () => {
     if (!auth) return;
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
-      router.replace(getRedirectPath(result.user.email));
+      const isUserAdmin = result.user.email && ADMIN_EMAILS.includes(result.user.email.toLowerCase());
+      const path = isUserAdmin ? '/admin' : '/dashboard';
+      console.log(`[Google Login] Success: ${result.user.email}, Redirect: ${path}`);
+      router.replace(path);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -58,26 +55,13 @@ export default function GreetPage() {
     }
   };
 
-  const handleSignOut = async () => {
-    if (auth) {
-      await signOut(auth);
-    }
-  };
-
-  if (authLoading) {
+  if (authLoading || user) {
     return (
       <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
-      </div>
-    );
-  }
-
-  // If user is logged in, we let the useEffect handle redirection
-  // This return is for unauthenticated users
-  if (user) {
-    return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-10 h-10 text-primary animate-spin" />
+          <p className="text-sm font-medium text-slate-500 animate-pulse uppercase tracking-widest">Detecting session...</p>
+        </div>
       </div>
     );
   }
