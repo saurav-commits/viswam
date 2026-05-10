@@ -193,31 +193,31 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
 
         {phase === 'answer_key' && (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <Card className="bg-white border-none rounded-[3rem] p-10 md:p-16 shadow-xl space-y-12">
-              <div className="flex items-center gap-6">
-                <div className="w-16 h-16 bg-amber-50 rounded-[1.5rem] flex items-center justify-center">
-                  <Key className="w-8 h-8 text-amber-500" />
+            <Card className="bg-white border-none rounded-[3rem] p-6 shadow-xl space-y-8">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-amber-50 rounded-[1rem] flex items-center justify-center">
+                    <Key className="w-6 h-6 text-amber-500" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <h1 className="text-xl font-black text-slate-900">Official Answer Key</h1>
+                    <p className="text-slate-500 text-xs font-medium">Compare your responses with the correct answers.</p>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <h1 className="text-3xl font-black text-slate-900">Official Answer Key</h1>
-                  <p className="text-slate-500 font-medium">Compare your responses with the correct answers below.</p>
-                </div>
-              </div>
-
-              <div className="bg-slate-50 rounded-[2rem] p-8 md:p-12">
-                <div className="prose prose-slate max-w-none whitespace-pre-wrap font-medium text-lg leading-relaxed text-slate-700">
-                  {exam.answerKey || "No answer key provided for this exam."}
-                </div>
-              </div>
-
-              <div className="flex flex-col md:flex-row items-center justify-between gap-8 pt-6 border-t border-slate-100">
-                <p className="text-slate-500 font-bold max-w-sm">Once you've finished checking your paper, proceed to enter your marks.</p>
                 <Button 
                   onClick={() => setPhase('grading')}
-                  className="h-16 px-12 rounded-full bg-slate-900 text-white font-black uppercase tracking-widest group shadow-xl"
+                  className="h-12 px-8 rounded-full bg-slate-900 text-white font-black uppercase tracking-widest group shadow-lg"
                 >
-                  Enter Marks <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                  Enter Marks <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
+              </div>
+
+              <div className="h-[calc(100vh-250px)] w-full rounded-[2rem] overflow-hidden border-4 border-amber-100 bg-slate-900 shadow-inner">
+                <iframe 
+                  src={exam.answerKeyPdf} 
+                  className="w-full h-full border-none"
+                  title="Answer Key"
+                />
               </div>
             </Card>
           </div>
