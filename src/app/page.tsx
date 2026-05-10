@@ -8,9 +8,8 @@ import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { Mail, ArrowRight, Chrome, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser, useFirestore, useDoc } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
@@ -19,7 +18,6 @@ export default function GreetPage() {
   const router = useRouter();
   const { toast } = useToast();
   const auth = useAuth();
-  const db = useFirestore();
   const { user, loading: authLoading } = useUser();
   const landingGraphic = PlaceHolderImages.find(img => img.id === 'landing-graphic') || PlaceHolderImages[0];
 
@@ -28,12 +26,10 @@ export default function GreetPage() {
   }, [user?.email]);
 
   useEffect(() => {
-    if (authLoading) return;
-    
-    if (user) {
-      const redirectPath = isAdmin ? '/admin' : '/dashboard';
-      console.log(`[Auto-Login] Detected: ${user.email}, Role: ${isAdmin ? 'Admin' : 'Student'}, Path: ${redirectPath}`);
-      router.replace(redirectPath);
+    // If not loading and user exists, redirect immediately
+    if (!authLoading && user) {
+      const path = isAdmin ? '/admin' : '/dashboard';
+      router.replace(path);
     }
   }, [user, authLoading, router, isAdmin]);
 
@@ -43,9 +39,7 @@ export default function GreetPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       const isUserAdmin = result.user.email && ADMIN_EMAILS.includes(result.user.email.toLowerCase());
-      const path = isUserAdmin ? '/admin' : '/dashboard';
-      console.log(`[Google Login] Success: ${result.user.email}, Redirect: ${path}`);
-      router.replace(path);
+      router.replace(isUserAdmin ? '/admin' : '/dashboard');
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -57,11 +51,9 @@ export default function GreetPage() {
 
   if (authLoading || user) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-10 h-10 text-primary animate-spin" />
-          <p className="text-sm font-medium text-slate-500 animate-pulse uppercase tracking-widest">Detecting session...</p>
-        </div>
+      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center gap-6 animate-pulse">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Initializing Experience</p>
       </div>
     );
   }

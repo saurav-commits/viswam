@@ -1,5 +1,5 @@
 
-import { genkit, type GenerateOptions, type GenerateResponse } from 'genkit';
+import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 
 const API_KEYS = [
@@ -9,53 +9,62 @@ const API_KEYS = [
 ].filter(Boolean) as string[];
 
 let currentKeyIndex = 0;
+const unhealthyKeys = new Set<number>();
 
 /**
- * Creates a Genkit instance with a specific API key.
+ * Creates a Genkit instance with a specific API key and the ultra-fast 2.0 Flash Lite model.
  */
 function createGenkitInstance(apiKey: string) {
   return genkit({
     plugins: [googleAI({ apiKey })],
-    model: 'googleai/gemini-1.5-flash',
+    model: 'googleai/gemini-2.0-flash-lite-preview-02-05',
   });
 }
 
 export const ai = createGenkitInstance(API_KEYS[0] || '');
 
 /**
- * A wrapper for ai.generate that implements automatic failover.
+ * A wrapper for AI generation that implements automatic failover with health tracking.
  */
 export async function generateWithFailover(options: any): Promise<any> {
   let lastError;
   
-  // Try each key in the pool
   for (let i = 0; i < API_KEYS.length; i++) {
     const keyIndex = (currentKeyIndex + i) % API_KEYS.length;
+    
+    if (unhealthyKeys.has(keyIndex)) continue;
+    
     const currentKey = API_KEYS[keyIndex];
     
     try {
       const currentAi = createGenkitInstance(currentKey);
       
-      // If options is a prompt function, call it with the instance
       if (typeof options === 'function') {
-        return await options(currentAi);
+        const result = await options(currentAi);
+        currentKeyIndex = keyIndex; // Stick with the working key
+        return result;
       }
       
-      return await currentAi.generate(options);
+      const result = await currentAi.generate(options);
+      currentKeyIndex = keyIndex;
+      return result;
     } catch (err: any) {
       lastError = err;
-      console.warn(`AI Key ${keyIndex + 1} failed, trying next...`, err.message);
+      const errorMsg = err.message || '';
       
-      // If it's a 429 or 400 (Invalid Key), move to next
-      if (err.message?.includes('429') || err.message?.includes('400')) {
-        currentKeyIndex = (keyIndex + 1) % API_KEYS.length;
+      // If it's a 429 (Rate Limit) or 400 (Invalid Key), mark it and try next
+      if (errorMsg.includes('429') || errorMsg.includes('400') || errorMsg.includes('API key not valid')) {
+        console.warn(`AI Key ${keyIndex + 1} is unhealthy, switching...`);
+        unhealthyKeys.add(keyIndex);
+        // Reset unhealthy status after 5 minutes
+        setTimeout(() => unhealthyKeys.delete(keyIndex), 300000);
         continue;
       }
       
-      // For other errors, we might still want to try next key
-      currentKeyIndex = (keyIndex + 1) % API_KEYS.length;
+      // For other errors, just try the next key
+      continue;
     }
   }
   
-  throw lastError;
+  throw lastError || new Error('All AI keys failed to process the request.');
 }
