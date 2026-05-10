@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, use } from 'react';
+import { useMemo, use, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -20,6 +20,11 @@ export default function CoursePurchasePage(props: {
   const params = use(props.params);
   const courseId = params.courseId;
   const db = useFirestore();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const courseRef = useMemo(() => {
     if (!db || !courseId) return null;
@@ -50,7 +55,7 @@ export default function CoursePurchasePage(props: {
     };
   }, [course]);
 
-  if (loading) {
+  if (loading || !mounted) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />

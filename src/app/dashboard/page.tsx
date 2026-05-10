@@ -36,12 +36,14 @@ function DashboardContent() {
   const isPreview = searchParams.get('preview') === 'true';
 
   const [liveTodayTime, setLiveTodayTime] = useState<number>(0);
+  const [mounted, setMounted] = useState(false);
 
   const isAdmin = useMemo(() => {
     return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
   }, [user?.email]);
 
   useEffect(() => {
+    setMounted(true);
     if (authLoading) return;
     if (!user) {
       router.replace('/auth');
@@ -121,7 +123,7 @@ function DashboardContent() {
   const { data: userAttendance } = useCollection(db ? attendanceQuery : null);
 
   const mockRank = useMemo(() => {
-    if (!userResults || !userAttendance) return '#--';
+    if (!userResults || !userAttendance || !mounted) return '#--';
     const avgScore = userResults.length > 0 
       ? userResults.reduce((acc, curr: any) => acc + (curr.score / (curr.totalScore || 100)), 0) / userResults.length 
       : 0;
@@ -131,7 +133,7 @@ function DashboardContent() {
     if (performanceScore === 0) return '#10k+';
     const calculatedRank = Math.max(1, Math.floor(10000 - (performanceScore * 99.5)));
     return `#${calculatedRank.toLocaleString()}`;
-  }, [userResults, userAttendance, totalTime]);
+  }, [userResults, userAttendance, totalTime, mounted]);
 
   if (authLoading || (isAdmin && !isPreview)) {
     return (
