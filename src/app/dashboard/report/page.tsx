@@ -6,7 +6,6 @@ import { TopNav } from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
-  Target, 
   CheckCircle2, 
   AlertTriangle, 
   History, 
@@ -40,7 +39,6 @@ export default function PerformanceReportPage() {
   const generateReport = () => {
     if (!testResults || testResults.length === 0) return;
 
-    // RULE-BASED ANALYSIS ENGINE
     const topicStats: Record<string, { total: number, score: number, count: number }> = {};
     
     testResults.forEach((r: any) => {
@@ -86,19 +84,19 @@ export default function PerformanceReportPage() {
       <TopNav title="Performance Analytics" />
       <div className="p-6 max-w-4xl mx-auto w-full space-y-8 pb-32">
         {!report ? (
-          <Card className="bg-white border-none rounded-[2.5rem] text-center py-20 px-8 shadow-sm">
-            <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Activity className="w-10 h-10 text-blue-600" />
+          <Card className="bg-card border-none rounded-[2.5rem] text-center py-20 px-8 shadow-sm">
+            <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Activity className="w-10 h-10 text-primary" />
             </div>
-            <h3 className="text-3xl font-black text-slate-900 mb-3 tracking-tight">Analytics Report</h3>
-            <p className="text-slate-500 mb-10 max-w-xs mx-auto font-medium">
+            <h3 className="text-3xl font-black text-foreground mb-3 tracking-tight">Analytics Report</h3>
+            <p className="text-muted-foreground mb-10 max-w-xs mx-auto font-medium">
               {testResults && testResults.length > 0 
                 ? `Analyze your ${testResults.length} test records using our rule-based logic engine.`
                 : "Complete assessments to unlock your performance breakdown."}
             </p>
             <Button 
               size="lg" 
-              className="h-16 px-12 rounded-full bg-slate-900 text-white font-black uppercase tracking-widest shadow-xl"
+              className="h-16 px-12 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl"
               onClick={generateReport}
               disabled={resultsLoading || !testResults || testResults.length === 0}
             >
@@ -108,7 +106,7 @@ export default function PerformanceReportPage() {
           </Card>
         ) : (
           <div className="space-y-8 animate-in fade-in duration-500">
-            <Card className="bg-[#2D1B69] border-none rounded-[2.5rem] p-8 md:p-12 text-white shadow-xl">
+            <Card className="bg-primary border-none rounded-[2.5rem] p-8 md:p-12 text-white shadow-xl">
               <div className="flex flex-col md:flex-row gap-8 items-start md:items-center">
                 <div className="w-20 h-20 bg-white/10 rounded-[2rem] flex items-center justify-center shrink-0">
                   <BrainCircuit className="w-10 h-10 text-white" />
@@ -123,28 +121,28 @@ export default function PerformanceReportPage() {
             </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="bg-white border-none rounded-[2rem] p-8 shadow-sm">
+              <Card className="bg-card border border-border rounded-[2rem] p-8 shadow-sm">
                 <div className="flex items-center gap-3 mb-6">
                   <CheckCircle2 className="w-6 h-6 text-green-500" />
-                  <h3 className="text-xl font-black text-slate-900">Key Strengths</h3>
+                  <h3 className="text-xl font-black text-foreground">Key Strengths</h3>
                 </div>
                 <ul className="space-y-4">
                   {report.strengths.map((s, idx) => (
-                    <li key={idx} className="flex gap-3 text-slate-600 font-bold text-sm bg-slate-50 p-4 rounded-2xl">
+                    <li key={idx} className="flex gap-3 text-muted-foreground font-bold text-sm bg-secondary p-4 rounded-2xl">
                       <span className="text-green-500">•</span> {s}
                     </li>
                   ))}
                 </ul>
               </Card>
 
-              <Card className="bg-white border-none rounded-[2rem] p-8 shadow-sm">
+              <Card className="bg-card border border-border rounded-[2rem] p-8 shadow-sm">
                 <div className="flex items-center gap-3 mb-6">
                   <AlertTriangle className="w-6 h-6 text-amber-500" />
-                  <h3 className="text-xl font-black text-slate-900">Growth Areas</h3>
+                  <h3 className="text-xl font-black text-foreground">Growth Areas</h3>
                 </div>
                 <ul className="space-y-4">
                   {report.weaknesses.map((w, idx) => (
-                    <li key={idx} className="flex gap-3 text-slate-600 font-bold text-sm bg-slate-50 p-4 rounded-2xl">
+                    <li key={idx} className="flex gap-3 text-muted-foreground font-bold text-sm bg-secondary p-4 rounded-2xl">
                       <span className="text-amber-500">•</span> {w}
                     </li>
                   ))}
@@ -152,25 +150,25 @@ export default function PerformanceReportPage() {
               </Card>
             </div>
 
-            <Card className="bg-white border-none rounded-[2.5rem] shadow-sm overflow-hidden">
-              <div className="bg-slate-50 py-8 px-10 flex items-center gap-4">
-                <Lightbulb className="w-8 h-8 text-blue-600" />
-                <h3 className="text-2xl font-black text-slate-900">Recommended Strategy</h3>
+            <Card className="bg-card border border-border rounded-[2.5rem] shadow-sm overflow-hidden">
+              <div className="bg-secondary py-8 px-10 flex items-center gap-4">
+                <Lightbulb className="w-8 h-8 text-primary" />
+                <h3 className="text-2xl font-black text-foreground">Recommended Strategy</h3>
               </div>
               <CardContent className="p-10 space-y-4">
                 {report.personalizedRecommendations.map((rec, idx) => (
-                  <div key={idx} className="flex items-center gap-6 p-6 rounded-3xl bg-blue-50/50 border border-blue-100 group transition-all">
-                    <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-black shrink-0">
+                  <div key={idx} className="flex items-center gap-6 p-6 rounded-3xl bg-secondary/50 border border-border group transition-all">
+                    <div className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-black shrink-0">
                       {idx + 1}
                     </div>
-                    <p className="text-slate-700 font-bold leading-relaxed">{rec}</p>
+                    <p className="text-muted-foreground font-bold leading-relaxed">{rec}</p>
                   </div>
                 ))}
               </CardContent>
             </Card>
 
             <div className="flex justify-center pt-8">
-              <Button variant="ghost" className="font-black text-slate-400 hover:text-slate-900" onClick={() => setReport(null)}>
+              <Button variant="ghost" className="font-black text-muted-foreground hover:text-foreground" onClick={() => setReport(null)}>
                 <History className="w-5 h-5 mr-2" />
                 RESET ANALYSIS
               </Button>

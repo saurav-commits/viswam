@@ -31,7 +31,6 @@ export default function CoursePurchasePage(props: {
   const pricing = useMemo(() => {
     if (!course) return null;
     
-    // Extract numerical value from price string (e.g., "₹2,500" -> 2500)
     const priceStr = (course as any).price || '0';
     const basePrice = parseInt(priceStr.replace(/[^0-9]/g, '')) || 0;
     
@@ -53,7 +52,7 @@ export default function CoursePurchasePage(props: {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
       </div>
     );
@@ -61,7 +60,7 @@ export default function CoursePurchasePage(props: {
 
   if (!course || !pricing) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6 text-center">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <h2 className="text-xl font-bold mb-4">Course Details Unavailable</h2>
         <Button onClick={() => router.back()}>Go Back</Button>
       </div>
@@ -71,49 +70,44 @@ export default function CoursePurchasePage(props: {
   const formatCurrency = (val: number) => `₹${val.toLocaleString()}`;
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-body flex flex-col">
-      {/* Header */}
-      <header className="flex items-center justify-between p-6 sticky top-0 bg-white z-40">
+    <div className="min-h-screen bg-background text-foreground font-body flex flex-col">
+      <header className="flex items-center justify-between p-6 sticky top-0 bg-background z-40">
         <Button 
           variant="ghost" 
           size="icon" 
-          className="rounded-full bg-slate-50 hover:bg-slate-100"
+          className="rounded-full bg-secondary hover:bg-muted"
           onClick={() => router.back()}
         >
           <ArrowLeft className="w-6 h-6" />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-full bg-slate-50 hover:bg-slate-100">
+        <Button variant="ghost" size="icon" className="rounded-full bg-secondary hover:bg-muted">
           <Share2 className="w-6 h-6" />
         </Button>
       </header>
 
       <main className="flex-1 px-6 space-y-8 max-w-lg mx-auto w-full pt-4">
-        {/* Support Section */}
-        <div className="flex items-start gap-4 py-6 border-b border-slate-100">
-          <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">
-             <span className="text-xl font-bold">?</span>
+        <div className="flex items-start gap-4 py-6 border-b border-border">
+          <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+             <span className="text-xl font-bold text-primary">?</span>
           </div>
           <div className="space-y-0.5">
-            <p className="text-sm font-medium text-slate-500">Facing any difficulties?</p>
-            <button className="text-sm font-bold text-blue-600 flex items-center gap-1">
+            <p className="text-sm font-medium text-muted-foreground">Facing any difficulties?</p>
+            <button className="text-sm font-bold text-primary flex items-center gap-1">
               Talk to us <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Pricing Details */}
         <div className="space-y-6">
-          <h2 className="text-xl font-black text-slate-900">Pricing details</h2>
+          <h2 className="text-xl font-black text-foreground">Pricing details</h2>
           
           <div className="space-y-4">
-             {/* Total Highlight */}
-             <div className="bg-[#EBF3FF] rounded-2xl p-6 flex justify-between items-center border border-blue-100">
-               <span className="text-base font-bold text-slate-600">You Pay</span>
-               <span className="text-lg font-black text-slate-900">{formatCurrency(pricing.total)}</span>
+             <div className="bg-primary/10 rounded-2xl p-6 flex justify-between items-center border border-primary/20">
+               <span className="text-base font-bold text-muted-foreground">You Pay</span>
+               <span className="text-lg font-black text-foreground">{formatCurrency(pricing.total)}</span>
              </div>
 
-             {/* Detailed Breakdown */}
-             <div className="bg-[#F8FAFF] rounded-2xl p-6 space-y-4 border border-blue-50">
+             <div className="bg-card rounded-2xl p-6 space-y-4 border border-border">
                <BreakdownRow label="Course Price" value={formatCurrency(pricing.basePrice)} />
                <BreakdownRow label="Internet Handling Charges" value={formatCurrency(pricing.internetFee)} />
                <BreakdownRow label="G.S.T (12%)" value={formatCurrency(pricing.gstFee)} />
@@ -124,19 +118,17 @@ export default function CoursePurchasePage(props: {
         </div>
       </main>
 
-      {/* Floating Bottom Action Bar */}
       <div className="p-6 pb-10 max-w-lg mx-auto w-full">
-        <div className="bg-slate-900/10 backdrop-blur-3xl border border-white/30 rounded-[2.5rem] p-4 flex items-center justify-between shadow-2xl ring-1 ring-black/5">
+        <div className="bg-card/80 backdrop-blur-3xl border border-border rounded-[2.5rem] p-4 flex items-center justify-between shadow-2xl">
           <div className="pl-6">
-            <p className="text-slate-900 font-black text-2xl leading-none">
+            <p className="text-foreground font-black text-2xl leading-none">
               {formatCurrency(pricing.total)}
             </p>
-            <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1.5 opacity-60">per month</p>
+            <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mt-1.5 opacity-60">per month</p>
           </div>
           <Button 
-            className="rounded-full bg-blue-600 hover:bg-blue-700 text-white font-black px-10 h-16 text-sm uppercase tracking-widest shadow-2xl shadow-blue-500/20 transition-all active:scale-95"
+            className="rounded-full bg-primary hover:bg-primary/90 text-white font-black px-10 h-16 text-sm uppercase tracking-widest shadow-2xl transition-all active:scale-95"
             onClick={() => {
-              // In a real app, trigger payment gateway
               alert(`Proceeding to pay ${formatCurrency(pricing.total)} for ${course.title}`);
             }}
           >
@@ -151,8 +143,8 @@ export default function CoursePurchasePage(props: {
 function BreakdownRow({ label, value }: { label: string, value: string }) {
   return (
     <div className="flex justify-between items-center text-sm">
-      <span className="font-medium text-slate-500">{label}</span>
-      <span className="font-bold text-slate-700">{value}</span>
+      <span className="font-medium text-muted-foreground">{label}</span>
+      <span className="font-bold text-foreground">{value}</span>
     </div>
   );
 }

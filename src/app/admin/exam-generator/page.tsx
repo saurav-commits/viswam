@@ -94,47 +94,47 @@ export default function ExamForgePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F0F2F5] text-slate-900 font-body pb-24">
+    <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-4xl mx-auto pt-12 px-6 flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-white shadow-sm">
+        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-card shadow-sm">
           <ArrowLeft className="w-6 h-6" />
         </Button>
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-black text-slate-800">Exam Forge</h1>
-          <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Document-Based Test Creator</p>
+          <h1 className="text-2xl font-black text-foreground">Exam Forge</h1>
+          <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Document-Based Test Creator</p>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-6 mt-12 space-y-8">
-        <Card className="bg-white border-none rounded-[2.5rem] p-8 shadow-xl space-y-8">
+        <Card className="bg-card border-none rounded-[2.5rem] p-8 shadow-xl space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-indigo-500 ml-1">Test Title</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Test Title</Label>
                 <Input 
                   placeholder="e.g. Physics Final Mock"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="h-14 bg-slate-50 border-none rounded-2xl font-bold"
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-indigo-500 ml-1">Time (Min)</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Time (Min)</Label>
                   <Input 
                     type="number"
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
-                    className="h-14 bg-slate-50 border-none rounded-2xl font-bold"
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-indigo-500 ml-1">Max Marks</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Max Marks</Label>
                   <Input 
                     type="number"
                     value={totalMarks}
                     onChange={(e) => setTotalMarks(e.target.value)}
-                    className="h-14 bg-slate-50 border-none rounded-2xl font-bold"
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold"
                   />
                 </div>
               </div>
@@ -142,50 +142,50 @@ export default function ExamForgePage() {
 
             <div className="space-y-6">
               <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-indigo-500 ml-1">Question Paper (PDF)</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Question Paper (PDF)</Label>
                 <div 
                   onClick={() => pdfInputRef.current?.click()}
                   className={cn(
                     "h-32 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 cursor-pointer transition-all",
-                    pdfData ? "border-green-200 bg-green-50" : "border-slate-100 bg-slate-50 hover:bg-white hover:border-indigo-200"
+                    pdfData ? "border-green-500/50 bg-green-500/10" : "border-border bg-secondary hover:bg-card hover:border-primary/50"
                   )}
                 >
                   <input type="file" ref={pdfInputRef} onChange={(e) => handleFileUpload(e, 'paper')} accept="application/pdf" className="hidden" />
                   {pdfData ? (
                     <div className="flex flex-col items-center gap-1">
-                      <Check className="w-6 h-6 text-green-600" />
-                      <span className="text-[10px] font-bold text-green-700 max-w-[150px] truncate">{pdfName}</span>
-                      <button onClick={(e) => { e.stopPropagation(); setPdfData(null); }} className="text-[9px] text-red-500 font-black uppercase mt-1">Change</button>
+                      <Check className="w-6 h-6 text-green-500" />
+                      <span className="text-[10px] font-bold text-green-500 max-w-[150px] truncate">{pdfName}</span>
+                      <button onClick={(e) => { e.stopPropagation(); setPdfData(null); }} className="text-[9px] text-destructive font-black uppercase mt-1">Change</button>
                     </div>
                   ) : (
                     <>
-                      <FileUp className="w-6 h-6 text-slate-300" />
-                      <span className="text-[10px] font-bold text-slate-400">Upload Paper</span>
+                      <FileUp className="w-6 h-6 text-muted-foreground" />
+                      <span className="text-[10px] font-bold text-muted-foreground">Upload Paper</span>
                     </>
                   )}
                 </div>
               </div>
 
               <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-indigo-500 ml-1">Answer Key (PDF)</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Answer Key (PDF)</Label>
                 <div 
                   onClick={() => keyInputRef.current?.click()}
                   className={cn(
                     "h-32 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 cursor-pointer transition-all",
-                    keyPdfData ? "border-green-200 bg-green-50" : "border-slate-100 bg-slate-50 hover:bg-white hover:border-indigo-200"
+                    keyPdfData ? "border-green-500/50 bg-green-500/10" : "border-border bg-secondary hover:bg-card hover:border-primary/50"
                   )}
                 >
                   <input type="file" ref={keyInputRef} onChange={(e) => handleFileUpload(e, 'key')} accept="application/pdf" className="hidden" />
                   {keyPdfData ? (
                     <div className="flex flex-col items-center gap-1">
-                      <Check className="w-6 h-6 text-green-600" />
-                      <span className="text-[10px] font-bold text-green-700 max-w-[150px] truncate">{keyPdfName}</span>
-                      <button onClick={(e) => { e.stopPropagation(); setKeyPdfData(null); }} className="text-[9px] text-red-500 font-black uppercase mt-1">Change</button>
+                      <Check className="w-6 h-6 text-green-500" />
+                      <span className="text-[10px] font-bold text-green-500 max-w-[150px] truncate">{keyPdfName}</span>
+                      <button onClick={(e) => { e.stopPropagation(); setKeyPdfData(null); }} className="text-[9px] text-destructive font-black uppercase mt-1">Change</button>
                     </div>
                   ) : (
                     <>
-                      <FileUp className="w-6 h-6 text-slate-300" />
-                      <span className="text-[10px] font-bold text-slate-400">Upload Key</span>
+                      <FileUp className="w-6 h-6 text-muted-foreground" />
+                      <span className="text-[10px] font-bold text-muted-foreground">Upload Key</span>
                     </>
                   )}
                 </div>
@@ -193,15 +193,15 @@ export default function ExamForgePage() {
             </div>
           </div>
 
-          <div className="p-6 bg-slate-900 rounded-[2rem] flex items-center justify-between shadow-lg">
+          <div className="p-6 bg-secondary rounded-[2rem] flex items-center justify-between shadow-lg">
              <div className="space-y-1">
-               <h4 className="text-white font-black text-lg">Ready to publish?</h4>
-               <p className="text-slate-400 text-xs font-medium">Students will see the Paper first, then the Key.</p>
+               <h4 className="text-foreground font-black text-lg">Ready to publish?</h4>
+               <p className="text-muted-foreground text-xs font-medium">Students will see the Paper first, then the Key.</p>
              </div>
              <Button 
                onClick={handleSaveExam}
                disabled={isSaving || !pdfData || !keyPdfData || !title}
-               className="h-14 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-black px-10 shadow-xl"
+               className="h-14 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-black px-10 shadow-xl"
              >
                {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Check className="w-5 h-5 mr-2" />}
                PUBLISH TEST
