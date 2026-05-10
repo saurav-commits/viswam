@@ -17,7 +17,12 @@ import {
   Loader2,
   FileText,
   AlertCircle,
-  Megaphone
+  Megaphone,
+  ArrowRight,
+  ArrowLeft,
+  X,
+  Globe,
+  Bell
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,7 +31,8 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogFooter
+  DialogFooter,
+  DialogClose
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -36,6 +42,8 @@ import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import Link from 'next/link';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -46,15 +54,12 @@ export default function SuperuserDashboard() {
   const { toast } = useToast();
   
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
+  const [isNotifyOpen, setIsNotifyOpen] = useState(false);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [isCourseOpen, setIsCourseOpen] = useState(false);
-  const [isTestOpen, setIsTestOpen] = useState(false);
-  const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
   
   const [newSession, setNewSession] = useState({ title: '', url: '' });
-  const [newCourse, setNewCourse] = useState({ title: '', targetExam: 'NEET', description: '' });
-  const [newTest, setNewTest] = useState({ title: '', topics: '', totalScore: 100 });
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
+  const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -75,28 +80,35 @@ export default function SuperuserDashboard() {
 
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(50));
+    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(10));
   }, [db]);
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'));
-  }, [db]);
-
-  const testsQuery = useMemo(() => {
-    if (!db) return null;
-    return query(collection(db, 'tests'), orderBy('date', 'desc'));
-  }, [db]);
-
-  const announcementsQuery = useMemo(() => {
-    if (!db) return null;
-    return query(collection(db, 'announcements'), orderBy('date', 'desc'), limit(10));
+    return query(collection(db, 'courses'), limit(5));
   }, [db]);
 
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
-  const { data: courses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
-  const { data: tests, loading: testsLoading } = useCollection(db ? testsQuery : null);
-  const { data: announcements, loading: announcementsLoading } = useCollection(db ? announcementsQuery : null);
+  const { data: courses } = useCollection(db ? coursesQuery : null);
+
+  const handleSendNotification = () => {
+    if (!db || !newAnnouncement.title || !newAnnouncement.content) return;
+    setIsSubmitting(true);
+    const announcementData = {
+      title: newAnnouncement.title,
+      content: newAnnouncement.content,
+      targetCourses: selectedCourses,
+      date: new Date().toISOString()
+    };
+    addDoc(collection(db, 'announcements'), announcementData).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'announcements', operation: 'create', requestResourceData: announcementData }));
+    });
+    toast({ title: "Sent", description: "Notification broadcasted." });
+    setIsNotifyOpen(false);
+    setNewAnnouncement({ title: '', content: '' });
+    setSelectedCourses([]);
+    setIsSubmitting(false);
+  };
 
   const handleAddSession = () => {
     if (!db || !newSession.title || !newSession.url) return;
@@ -119,66 +131,16 @@ export default function SuperuserDashboard() {
     setIsSubmitting(false);
   };
 
-  const handleAddCourse = () => {
-    if (!db || !newCourse.title) return;
-    setIsSubmitting(true);
-    const courseData = { ...newCourse, color: '#8AC7FF', createdAt: new Date().toISOString() };
-    addDoc(collection(db, 'courses'), courseData).catch(async () => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create', requestResourceData: courseData }));
-    });
-    toast({ title: "Success", description: "Course added." });
-    setIsCourseOpen(false);
-    setNewCourse({ title: '', targetExam: 'NEET', description: '' });
-    setIsSubmitting(false);
-  };
-
-  const handleAddTest = () => {
-    if (!db || !newTest.title) return;
-    setIsSubmitting(true);
-    const testData = {
-      title: newTest.title,
-      topics: newTest.topics.split(',').map(t => t.trim()),
-      totalScore: Number(newTest.totalScore),
-      date: new Date().toISOString()
-    };
-    addDoc(collection(db, 'tests'), testData).catch(async () => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'tests', operation: 'create', requestResourceData: testData }));
-    });
-    toast({ title: "Success", description: "Test uploaded." });
-    setIsTestOpen(false);
-    setNewTest({ title: '', topics: '', totalScore: 100 });
-    setIsSubmitting(false);
-  };
-
-  const handleAddAnnouncement = () => {
-    if (!db || !newAnnouncement.title) return;
-    setIsSubmitting(true);
-    const announcementData = {
-      ...newAnnouncement,
-      date: new Date().toISOString()
-    };
-    addDoc(collection(db, 'announcements'), announcementData).catch(async () => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'announcements', operation: 'create', requestResourceData: announcementData }));
-    });
-    toast({ title: "Posted", description: "Announcement live." });
-    setIsAnnouncementOpen(false);
-    setNewAnnouncement({ title: '', content: '' });
-    setIsSubmitting(false);
-  };
-
-  const handleDelete = (col: string, id: string) => {
-    if (!db) return;
-    const docRef = doc(db, col, id);
-    deleteDoc(docRef).catch(async () => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: docRef.path, operation: 'delete' }));
-    });
-    toast({ title: "Deleted", description: "Item removed." });
+  const toggleCourseSelection = (id: string) => {
+    setSelectedCourses(prev => 
+      prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
+    );
   };
 
   if (authLoading || isAuthorized === null) {
     return (
-      <div className="min-h-screen bg-[#0A0E17] flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-cyan-400 animate-spin" />
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <Loader2 className="w-10 h-10 text-primary animate-spin" />
       </div>
     );
   }
@@ -186,159 +148,151 @@ export default function SuperuserDashboard() {
   if (!isAuthorized) return null;
 
   return (
-    <div className="min-h-screen bg-[#0A0E17] text-white font-body pb-24">
-      <div className="max-w-7xl mx-auto p-4 md:p-8 lg:p-12 space-y-12">
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-white/5 pb-12">
-          <div className="flex items-start gap-6">
-            <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30 shrink-0">
-              <ShieldCheck className="w-8 h-8 md:w-9 md:h-9 text-cyan-400" />
+    <div className="min-h-screen bg-[#F0F2F5] text-slate-900 font-body pb-24">
+      {/* Background UI matching the image */}
+      <div className="max-w-2xl mx-auto pt-12 px-6 space-y-12">
+        <header className="flex items-start justify-between">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 bg-[#2D1B69] rounded-2xl flex items-center justify-center shadow-lg">
+              <ShieldCheck className="w-7 h-7 text-white/90" />
             </div>
-            <div>
-              <h1 className="text-3xl md:text-5xl font-headline font-bold tracking-tight">Supervisor</h1>
-              <p className="text-cyan-400/60 text-base md:text-lg font-medium mt-1">Platform control panel.</p>
+            <div className="space-y-0.5">
+              <h1 className="text-2xl font-black text-slate-800 tracking-tight leading-none">Superuser Dashboard</h1>
+              <p className="text-sm text-slate-400 font-bold uppercase tracking-wider">Administrative controls.</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-4">
-            <Button asChild variant="outline" className="rounded-2xl border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/10 h-14 px-6 md:px-8 font-bold transition-all">
-              <Link href="/dashboard" className="flex items-center gap-3">
-                <Eye className="w-5 h-5" />
-                View Student Mode
-              </Link>
-            </Button>
-          </div>
+          <Button variant="ghost" size="icon" onClick={() => router.push('/dashboard')} className="rounded-full hover:bg-white/50">
+            <ArrowLeft className="w-6 h-6" />
+          </Button>
         </header>
 
         <section className="space-y-6">
-          <div className="flex items-center gap-3">
-            <Activity className="w-5 h-5 text-cyan-400" />
-            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-cyan-400/80">Statistics</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <AnalyticsCard icon={<Users className="w-6 h-6 text-cyan-400" />} label="Students" value="Active" />
-            <AnalyticsCard icon={<Video className="w-6 h-6 text-cyan-400" />} label="Sessions" value={sessions?.length || 0} />
-            <AnalyticsCard icon={<BookMarked className="w-6 h-6 text-cyan-400" />} label="Courses" value={courses?.length || 0} />
-            <AnalyticsCard icon={<LayoutGrid className="w-6 h-6 text-cyan-400" />} label="Tests" value={tests?.length || 0} />
+          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Web & App Statistics</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col gap-1 shadow-sm md:row-span-2">
+              <span className="text-sm font-black text-slate-700">Userbase</span>
+              <span className="text-xs text-slate-400 font-bold">[numcurrentusers]</span>
+            </Card>
+            <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col gap-1 shadow-sm">
+              <span className="text-sm font-black text-slate-700">Activity Status</span>
+              <span className="text-xs text-slate-400 font-bold">[firebasecrashanayltics]</span>
+            </Card>
+            <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col gap-1 shadow-sm">
+              <span className="text-sm font-black text-slate-700">Domain Status</span>
+              <span className="text-xs text-slate-400 font-bold">[sslcertificatevalidity]</span>
+            </Card>
           </div>
         </section>
 
         <section className="space-y-6">
-          <h2 className="text-xs font-black uppercase tracking-[0.3em] text-cyan-400/80">Quick Actions</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <ActionTrigger icon={<Upload />} title="Session" desc="Add lectures" onClick={() => setIsUploadOpen(true)} />
-            <ActionTrigger icon={<BookMarked />} title="Course" desc="Design tracks" onClick={() => setIsCourseOpen(true)} />
-            <ActionTrigger icon={<FileText />} title="Test" desc="Add exams" onClick={() => setIsTestOpen(true)} />
-            <ActionTrigger icon={<Megaphone />} title="News" desc="Broadcast news" onClick={() => setIsAnnouncementOpen(true)} />
+          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Sessions</h2>
+          <div className="space-y-3">
+            <button onClick={() => setIsUploadOpen(true)} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-[#E2E6ED] hover:bg-[#D6DAE3] transition-all group">
+              <span className="text-base font-black text-slate-700">Schedule live sessions</span>
+              <Upload className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition-colors" />
+            </button>
+            <button onClick={() => setIsUploadOpen(true)} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-[#E2E6ED] hover:bg-[#D6DAE3] transition-all group">
+              <span className="text-base font-black text-slate-700">Upload recorded sessions</span>
+              <Upload className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition-colors" />
+            </button>
+            <button onClick={() => setIsNotifyOpen(true)} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-[#0052FF] hover:bg-[#0047e0] transition-all group shadow-xl shadow-blue-200">
+              <span className="text-base font-black text-white">Notify people</span>
+              <Megaphone className="w-5 h-5 text-white/80" />
+            </button>
           </div>
         </section>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          <ManagementList title="Recent Sessions" items={sessions} loading={sessionsLoading} onDelete={(id) => handleDelete('sessions', id)} />
-          <div className="space-y-12">
-            <ManagementList title="Active Courses" items={courses} loading={coursesLoading} onDelete={(id) => handleDelete('courses', id)} />
-            <ManagementList title="Uploaded Tests" items={tests} loading={testsLoading} onDelete={(id) => handleDelete('tests', id)} />
-            <ManagementList title="Latest Announcements" items={announcements} loading={announcementsLoading} onDelete={(id) => handleDelete('announcements', id)} />
-          </div>
-        </div>
       </div>
 
+      {/* Notify People Dialog Implementation */}
+      <Dialog open={isNotifyOpen} onOpenChange={setIsNotifyOpen}>
+        <DialogContent className="bg-white border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-8 shadow-2xl ring-1 ring-black/5">
+          <div className="flex justify-between items-start">
+            <div className="space-y-1">
+              <DialogTitle className="text-2xl font-black text-slate-900 leading-none">Notify people</DialogTitle>
+              <p className="text-xs text-slate-400 font-bold">Please fill in the information below to continue.</p>
+            </div>
+            <DialogClose asChild>
+              <button className="w-10 h-10 rounded-xl bg-[#F0F2F5] flex items-center justify-center hover:bg-slate-200 transition-colors">
+                <X className="w-5 h-5 text-slate-500" />
+              </button>
+            </DialogClose>
+          </div>
+
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-300 ml-1">Notification Information</p>
+              <Input 
+                placeholder="Title" 
+                className="h-16 bg-white border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-900 px-6 focus-visible:ring-0 focus-visible:border-blue-500/20 transition-all placeholder:text-slate-200"
+                value={newAnnouncement.title}
+                onChange={(e) => setNewAnnouncement({...newAnnouncement, title: e.target.value})}
+              />
+              <Input 
+                placeholder="Body" 
+                className="h-16 bg-white border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-900 px-6 focus-visible:ring-0 focus-visible:border-blue-500/20 transition-all placeholder:text-slate-200"
+                value={newAnnouncement.content}
+                onChange={(e) => setNewAnnouncement({...newAnnouncement, content: e.target.value})}
+              />
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-300 ml-1">Course-specificity</p>
+              <div className="flex flex-wrap gap-2">
+                {courses?.map((course: any) => (
+                  <button
+                    key={course.id}
+                    onClick={() => toggleCourseSelection(course.id)}
+                    className={cn(
+                      "px-5 py-2 rounded-xl text-xs font-bold transition-all border-2",
+                      selectedCourses.includes(course.id)
+                        ? "bg-blue-500 border-blue-500 text-white"
+                        : "bg-slate-50 border-slate-50 text-slate-400 hover:border-slate-100"
+                    )}
+                  >
+                    {course.title.toLowerCase().replace(/\s+/g, '')}
+                  </button>
+                )) || ['course1', 'course2', 'course3'].map(c => (
+                  <button key={c} className="px-5 py-2 rounded-xl bg-slate-50 border-2 border-slate-50 text-xs font-bold text-slate-400">{c}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <Button 
+            onClick={handleSendNotification}
+            disabled={isSubmitting}
+            className="w-full h-16 rounded-full bg-[#0052FF] hover:bg-[#0047e0] text-white font-black text-sm uppercase tracking-widest shadow-2xl shadow-blue-500/20 transition-all active:scale-[0.98]"
+          >
+            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Send out notification"}
+          </Button>
+        </DialogContent>
+      </Dialog>
+
+      {/* Session Upload Dialog */}
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2rem] max-w-lg p-6 md:p-8">
-          <DialogHeader><DialogTitle className="text-2xl font-bold">Add Session</DialogTitle></DialogHeader>
-          <div className="space-y-6 py-6">
-            <div className="space-y-2">
-              <Label>Title</Label>
-              <Input placeholder="Quantum Mechanics..." className="h-14 bg-white/5" value={newSession.title} onChange={(e) => setNewSession({...newSession, title: e.target.value})} />
-            </div>
-            <div className="space-y-2">
-              <Label>YouTube URL</Label>
-              <Input placeholder="https://..." className="h-14 bg-white/5" value={newSession.url} onChange={(e) => setNewSession({...newSession, url: e.target.value})} />
-            </div>
+        <DialogContent className="bg-white border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black">Upload Session</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input 
+              placeholder="Session Title" 
+              className="h-14 bg-slate-50 border-none rounded-2xl" 
+              value={newSession.title} 
+              onChange={(e) => setNewSession({...newSession, title: e.target.value})} 
+            />
+            <Input 
+              placeholder="YouTube URL" 
+              className="h-14 bg-slate-50 border-none rounded-2xl" 
+              value={newSession.url} 
+              onChange={(e) => setNewSession({...newSession, url: e.target.value})} 
+            />
           </div>
-          <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddSession} disabled={isSubmitting}>Save Session</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isCourseOpen} onOpenChange={setIsCourseOpen}>
-        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2rem] max-w-lg p-6 md:p-8">
-          <DialogHeader><DialogTitle className="text-2xl font-bold">New Course</DialogTitle></DialogHeader>
-          <div className="space-y-6 py-6">
-            <div className="space-y-2"><Label>Target Exam</Label><Input placeholder="NEET" className="h-14 bg-white/5" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Title</Label><Input placeholder="Physics Pro" className="h-14 bg-white/5" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} /></div>
-          </div>
-          <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddCourse} disabled={isSubmitting}>Create Course</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isTestOpen} onOpenChange={setIsTestOpen}>
-        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2rem] max-w-lg p-6 md:p-8">
-          <DialogHeader><DialogTitle className="text-2xl font-bold">Upload New Test</DialogTitle></DialogHeader>
-          <div className="space-y-6 py-6">
-            <div className="space-y-2"><Label>Test Title</Label><Input placeholder="Optics Weekly Test" className="h-14 bg-white/5" value={newTest.title} onChange={(e) => setNewTest({...newTest, title: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Topics (comma separated)</Label><Input placeholder="Reflection, Lenses, Prisms" className="h-14 bg-white/5" value={newTest.topics} onChange={(e) => setNewTest({...newTest, topics: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Total Score</Label><Input type="number" className="h-14 bg-white/5" value={newTest.totalScore} onChange={(e) => setNewTest({...newTest, totalScore: Number(e.target.value)})} /></div>
-          </div>
-          <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddTest} disabled={isSubmitting}>Upload Test</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isAnnouncementOpen} onOpenChange={setIsAnnouncementOpen}>
-        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2rem] max-w-lg p-6 md:p-8">
-          <DialogHeader><DialogTitle className="text-2xl font-bold">Post Announcement</DialogTitle></DialogHeader>
-          <div className="space-y-6 py-6">
-            <div className="space-y-2"><Label>Headline</Label><Input placeholder="Platform Update" className="h-14 bg-white/5" value={newAnnouncement.title} onChange={(e) => setNewAnnouncement({...newAnnouncement, title: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Message</Label><Textarea placeholder="New features added..." className="min-h-[120px] bg-white/5" value={newAnnouncement.content} onChange={(e) => setNewAnnouncement({...newAnnouncement, content: e.target.value})} /></div>
-          </div>
-          <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddAnnouncement} disabled={isSubmitting}>Broadcast</Button></DialogFooter>
+          <Button onClick={handleAddSession} disabled={isSubmitting} className="h-14 rounded-2xl bg-slate-900 text-white font-bold">
+            {isSubmitting ? "Uploading..." : "Add Session"}
+          </Button>
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function AnalyticsCard({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) {
-  return (
-    <Card className="bg-white/5 border-none rounded-[2rem] p-6 md:p-8 space-y-4 hover:bg-white/[0.07] transition-all">
-      <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">{icon}</div>
-      <div className="space-y-1">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
-        <h3 className="text-2xl md:text-3xl font-bold text-white">{value}</h3>
-      </div>
-    </Card>
-  );
-}
-
-function ActionTrigger({ icon, title, desc, onClick }: { icon: React.ReactNode, title: string, desc: string, onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="flex flex-col items-start p-6 md:p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all text-left h-full">
-      <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 flex items-center justify-center mb-6 text-cyan-400">{icon}</div>
-      <div className="space-y-1">
-        <span className="font-bold text-lg md:text-xl block">{title}</span>
-        <span className="text-sm text-muted-foreground">{desc}</span>
-      </div>
-    </button>
-  );
-}
-
-function ManagementList({ title, items, loading, onDelete }: { title: string, items: any[] | null, loading: boolean, onDelete: (id: string) => void }) {
-  return (
-    <section className="space-y-6">
-      <h2 className="text-xs font-black uppercase tracking-[0.3em] text-cyan-400/80">{title}</h2>
-      {loading ? <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-cyan-400" /></div> : (
-        <div className="space-y-4">
-          {items?.map((item: any) => (
-            <div key={item.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 group">
-              <div className="min-w-0 pr-4">
-                <h4 className="font-bold truncate text-sm md:text-base">{item.title}</h4>
-                <p className="text-[10px] text-muted-foreground uppercase">{item.targetExam || item.tutor || 'Platform Info'}</p>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => onDelete(item.id)} className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-4 h-4" /></Button>
-            </div>
-          ))}
-          {(!items || items.length === 0) && (
-            <p className="text-center py-8 text-muted-foreground text-sm border border-dashed border-white/10 rounded-2xl">No items found.</p>
-          )}
-        </div>
-      )}
-    </section>
   );
 }
