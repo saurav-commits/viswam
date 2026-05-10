@@ -1,34 +1,43 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { TopNav } from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { studentAIReport, StudentAIReportOutput } from '@/ai/flows/student-ai-report';
-import { Sparkles, Brain, CheckCircle2, Target, AlertTriangle, Loader2 } from 'lucide-react';
+import { Sparkles, Brain, CheckCircle2, Target, AlertTriangle, Loader2, History } from 'lucide-react';
+import { useUser, useFirestore, useCollection } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
 export default function AIReportPage() {
+  const { user } = useUser();
+  const db = useFirestore();
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<StudentAIReportOutput | null>(null);
 
+  // Fetch real test results for the user
+  const resultsQuery = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return query(collection(db, 'testResults'), where('userId', '==', user.uid), orderBy('date', 'desc'));
+  }, [db, user?.uid]);
+
+  const { data: testResults, loading: resultsLoading } = useCollection(db ? resultsQuery : null);
+
   const generateReport = async () => {
+    if (!user || !testResults) return;
     setLoading(true);
     try {
-      // Mock data for the current user
       const input = {
-        studentName: 'Rahul Kumar',
-        testResults: [
-          { testName: 'Optics Quiz 1', score: 18, totalScore: 20, topicsCovered: ['Reflection', 'Lenses'] },
-          { testName: 'Mechanics Mid-Term', score: 45, totalScore: 100, topicsCovered: ['Newton Laws', 'Friction'] },
-          { testName: 'Heat & Thermodynamics', score: 32, totalScore: 50, topicsCovered: ['Entropy', 'Carnot Engine'] }
-        ],
-        sessionAttendance: [
-          { sessionName: 'Session 1: Ray Optics', attended: true, durationMinutes: 60 },
-          { sessionName: 'Session 2: Fluid Mechanics', attended: false, durationMinutes: 60 },
-          { sessionName: 'Session 3: Wave Theory', attended: true, durationMinutes: 90 }
-        ]
+        studentName: user.displayName || 'Student',
+        testResults: testResults.map((r: any) => ({
+          testName: r.testName,
+          score: r.score,
+          totalScore: r.totalScore,
+          topicsCovered: r.topics || []
+        })),
+        sessionAttendance: [] // Placeholder for future session tracking
       };
       
       const result = await studentAIReport(input);
@@ -43,72 +52,74 @@ export default function AIReportPage() {
   return (
     <>
       <TopNav title="AI Performance Report" />
-      <div className="p-6 max-w-4xl mx-auto w-full space-y-8">
+      <div className="p-6 max-w-4xl mx-auto w-full space-y-8 pb-32">
         {!report ? (
-          <Card className="frosted-glass border-primary/20 text-center py-12 px-6">
-            <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Sparkles className="w-10 h-10 text-primary" />
+          <Card className="bg-white/5 backdrop-blur-xl border-primary/20 text-center py-16 px-6 rounded-[2.5rem]">
+            <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-8">
+              <Sparkles className="w-12 h-12 text-primary" />
             </div>
-            <h3 className="text-2xl font-headline font-bold mb-3">Personalized Performance Analysis</h3>
-            <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-              Our AI analyzes your test results and session participation to give you deep insights into your learning journey.
+            <h3 className="text-3xl font-headline font-bold mb-4">Deep Learning Insights</h3>
+            <p className="text-muted-foreground mb-10 max-w-md mx-auto text-lg">
+              {testResults && testResults.length > 0 
+                ? `You have ${testResults.length} test records ready for analysis.`
+                : "Complete some tests to get a personalized AI performance breakdown."}
             </p>
             <Button 
               size="lg" 
-              className="h-14 px-10 rounded-2xl bg-primary text-white font-bold"
+              className="h-16 px-12 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20"
               onClick={generateReport}
-              disabled={loading}
+              disabled={loading || !testResults || testResults.length === 0}
             >
-              {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Sparkles className="w-5 h-5 mr-2" />}
-              {loading ? 'Analyzing Data...' : 'Generate My AI Report'}
+              {loading ? <Loader2 className="w-6 h-6 animate-spin mr-3" /> : <Brain className="w-6 h-6 mr-3" />}
+              {loading ? 'Analyzing Performance...' : 'Generate AI Report'}
             </Button>
           </Card>
         ) : (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <Card className="frosted-glass border-primary/20">
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <Card className="bg-white/5 backdrop-blur-xl border-primary/20 rounded-[2rem]">
               <CardHeader className="flex flex-row items-center gap-4">
-                <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center">
-                  <Brain className="w-6 h-6 text-primary" />
+                <div className="w-14 h-14 bg-primary/20 rounded-2xl flex items-center justify-center">
+                  <Brain className="w-8 h-8 text-primary" />
                 </div>
                 <div>
-                  <CardTitle className="text-xl">Overall Performance Summary</CardTitle>
-                  <CardDescription>Based on your recent activity</CardDescription>
+                  <CardTitle className="text-2xl font-bold">Performance Summary</CardTitle>
+                  <CardDescription>Generated by Viswam AI Advisor</CardDescription>
                 </div>
               </CardHeader>
               <CardContent>
-                <p className="text-lg leading-relaxed text-foreground/90 italic">
+                <p className="text-xl leading-relaxed text-foreground/90 italic font-medium">
                   "{report.overallSummary}"
                 </p>
               </CardContent>
             </Card>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="bg-accent/5 border-accent/20">
-                <CardHeader className="pb-3 flex flex-row items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-accent" />
-                  <CardTitle className="text-lg">Key Strengths</CardTitle>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <Card className="bg-accent/10 border-accent/30 rounded-[2rem]">
+                <CardHeader className="pb-4 flex flex-row items-center gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-accent" />
+                  <CardTitle className="text-xl">Key Strengths</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-3">
+                  <ul className="space-y-4">
                     {report.strengths.map((s, idx) => (
-                      <li key={idx} className="flex gap-2 text-sm">
-                        <span className="text-accent">•</span> {s}
+                      <li key={idx} className="flex gap-3 text-base font-medium">
+                        <span className="text-accent shrink-0 font-bold">•</span> {s}
                       </li>
                     ))}
                   </ul>
                 </CardContent>
               </Card>
 
-              <Card className="bg-tertiary/5 border-tertiary/20">
-                <CardHeader className="pb-3 flex flex-row items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-tertiary" />
-                  <CardTitle className="text-lg">Areas for Growth</CardTitle>
+              <Card className="bg-tertiary/10 border-tertiary/30 rounded-[2rem]">
+                <CardHeader className="pb-4 flex flex-row items-center gap-3">
+                  <AlertTriangle className="w-6 h-6 text-tertiary" />
+                  <CardTitle className="text-xl">Areas for Growth</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-3">
+                  <ul className="space-y-4">
                     {report.weaknesses.map((w, idx) => (
-                      <li key={idx} className="flex gap-2 text-sm">
-                        <span className="text-tertiary">•</span> {w}
+                      <li key={idx} className="flex gap-3 text-base font-medium">
+                        <span className="text-tertiary shrink-0 font-bold">•</span> {w}
                       </li>
                     ))}
                   </ul>
@@ -116,30 +127,29 @@ export default function AIReportPage() {
               </Card>
             </div>
 
-            <Card className="border-primary/20 shadow-xl shadow-primary/5">
-              <CardHeader className="bg-primary/5 pb-6">
-                <div className="flex items-center gap-3">
-                  <Target className="w-6 h-6 text-primary" />
-                  <CardTitle className="text-xl">Actionable Recommendations</CardTitle>
+            <Card className="border-primary/30 rounded-[2.5rem] shadow-2xl shadow-primary/5 overflow-hidden">
+              <CardHeader className="bg-primary/10 py-8 px-10">
+                <div className="flex items-center gap-4">
+                  <Target className="w-8 h-8 text-primary" />
+                  <CardTitle className="text-2xl font-bold">Actionable Strategy</CardTitle>
                 </div>
               </CardHeader>
-              <CardContent className="p-6">
-                <div className="space-y-4">
-                  {report.personalizedRecommendations.map((rec, idx) => (
-                    <div key={idx} className="flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/5">
-                      <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold shrink-0">
-                        {idx + 1}
-                      </div>
-                      <p className="text-sm pt-1.5">{rec}</p>
+              <CardContent className="p-10 space-y-6">
+                {report.personalizedRecommendations.map((rec, idx) => (
+                  <div key={idx} className="flex items-start gap-6 p-6 rounded-3xl bg-white/5 border border-white/10 group hover:border-primary/50 transition-colors">
+                    <div className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold shrink-0 text-lg">
+                      {idx + 1}
                     </div>
-                  ))}
-                </div>
+                    <p className="text-lg font-medium leading-relaxed">{rec}</p>
+                  </div>
+                ))}
               </CardContent>
             </Card>
 
-            <div className="flex justify-center pt-4">
-              <Button variant="outline" className="rounded-xl" onClick={() => setReport(null)}>
-                Generate New Report
+            <div className="flex justify-center pt-8">
+              <Button variant="outline" className="h-14 px-8 rounded-2xl border-white/20 hover:bg-white/5" onClick={() => setReport(null)}>
+                <History className="w-5 h-5 mr-2" />
+                Regenerate Analysis
               </Button>
             </div>
           </div>

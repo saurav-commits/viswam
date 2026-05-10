@@ -3,8 +3,8 @@
 
 import { useMemo, useState } from 'react';
 import { TopNav } from '@/components/Navigation';
-import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection } from '@/firebase';
+import { collection, query, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
@@ -14,14 +14,19 @@ import {
   Clock,
   Target,
   Trophy,
-  Loader2
+  Loader2,
+  CheckCircle
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
 export default function TestsLibrary() {
+  const { user } = useUser();
   const db = useFirestore();
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
+  const [takingTestId, setTakingTestId] = useState<string | null>(null);
 
   const testsQuery = useMemo(() => {
     if (!db) return null;
@@ -37,6 +42,37 @@ export default function TestsLibrary() {
       t.topics?.some((topic: string) => topic.toLowerCase().includes(searchQuery.toLowerCase()))
     );
   }, [tests, searchQuery]);
+
+  // Simulate persistent test result tracking
+  const handleSimulateTest = async (test: any) => {
+    if (!db || !user?.uid) return;
+    setTakingTestId(test.id);
+    
+    // Simulate some work...
+    await new Promise(r => setTimeout(r, 1500));
+
+    const resultData = {
+      userId: user.uid,
+      testId: test.id,
+      testName: test.title,
+      score: Math.floor(Math.random() * test.totalScore),
+      totalScore: test.totalScore,
+      topics: test.topics || [],
+      date: new Date().toISOString()
+    };
+
+    try {
+      await addDoc(collection(db, 'testResults'), resultData);
+      toast({
+        title: "Test Completed!",
+        description: `Persistent record created for ${test.title}.`,
+      });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setTakingTestId(null);
+    }
+  };
 
   return (
     <>
@@ -60,7 +96,7 @@ export default function TestsLibrary() {
         </div>
 
         <section className="space-y-6">
-          <h2 className="text-xs font-black uppercase tracking-[0.3em] text-primary/80">Tests Uploaded by Admin</h2>
+          <h2 className="text-xs font-black uppercase tracking-[0.3em] text-primary/80">Available Tests</h2>
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[1, 2, 3, 4, 5, 6].map(i => (
@@ -75,7 +111,7 @@ export default function TestsLibrary() {
               <p className="text-xl font-bold text-white">No tests found matching your search.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredTests.map((test, idx) => (
                 <Card 
                   key={test.id} 
@@ -90,7 +126,7 @@ export default function TestsLibrary() {
                         <FileText className="w-7 h-7 text-slate-900" />
                       </div>
                       <div className="bg-slate-900/10 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-slate-900">
-                        Admin Uploaded
+                        OFFICIAL
                       </div>
                     </div>
 
@@ -122,9 +158,13 @@ export default function TestsLibrary() {
                       </div>
                     </div>
 
-                    <Button className="w-full h-14 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 transition-all font-bold shadow-lg shadow-black/10">
-                      Start Test
-                      <ChevronRight className="w-4 h-4 ml-2" />
+                    <Button 
+                      onClick={() => handleSimulateTest(test)}
+                      disabled={takingTestId === test.id}
+                      className="w-full h-14 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 transition-all font-bold shadow-lg shadow-black/10"
+                    >
+                      {takingTestId === test.id ? <Loader2 className="animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+                      {takingTestId === test.id ? 'Simulating...' : 'Start Test'}
                     </Button>
                   </CardContent>
                 </Card>

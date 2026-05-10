@@ -16,7 +16,8 @@ import {
   ShieldCheck,
   Loader2,
   FileText,
-  AlertCircle
+  AlertCircle,
+  Megaphone
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { collection, addDoc, deleteDoc, doc, query, orderBy, limit, getDocs, where, Timestamp } from 'firebase/firestore';
+import { Textarea } from '@/components/ui/textarea';
+import { collection, addDoc, deleteDoc, doc, query, orderBy, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -47,13 +49,14 @@ export default function SuperuserDashboard() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isCourseOpen, setIsCourseOpen] = useState(false);
   const [isTestOpen, setIsTestOpen] = useState(false);
+  const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
   
   const [newSession, setNewSession] = useState({ title: '', url: '' });
   const [newCourse, setNewCourse] = useState({ title: '', targetExam: 'NEET', description: '' });
   const [newTest, setNewTest] = useState({ title: '', topics: '', totalScore: 100 });
+  const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [cleanupStatus, setCleanupStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -64,10 +67,8 @@ export default function SuperuserDashboard() {
     const hasAccess = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
     if (hasAccess) {
       setIsAuthorized(true);
-      console.log(`[Admin] Authorized: ${user.email}`);
     } else {
       setIsAuthorized(false);
-      console.log(`[Admin] Denied: ${user.email}. Redirecting to Student Dashboard.`);
       router.replace('/dashboard');
     }
   }, [user, authLoading, router]);
@@ -87,44 +88,15 @@ export default function SuperuserDashboard() {
     return query(collection(db, 'tests'), orderBy('date', 'desc'));
   }, [db]);
 
+  const announcementsQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'announcements'), orderBy('date', 'desc'), limit(10));
+  }, [db]);
+
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
   const { data: courses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
   const { data: tests, loading: testsLoading } = useCollection(db ? testsQuery : null);
-
-  useEffect(() => {
-    if (!db || !isAuthorized) return;
-
-    const performCleanup = async () => {
-      setCleanupStatus("Checking for inactive accounts...");
-      const threeMonthsAgo = new Date();
-      threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
-      
-      try {
-        const usersRef = collection(db, 'users');
-        const q = query(usersRef, where('lastLoginAt', '<', Timestamp.fromDate(threeMonthsAgo)));
-        const snapshot = await getDocs(q);
-        
-        let deletedCount = 0;
-        snapshot.forEach((uDoc) => {
-          const email = uDoc.data().email;
-          if (email && ADMIN_EMAILS.includes(email.toLowerCase())) return;
-          deleteDoc(doc(db, 'users', uDoc.id));
-          deletedCount++;
-        });
-
-        if (deletedCount > 0) {
-          setCleanupStatus(`Maintenance: ${deletedCount} inactive accounts removed.`);
-        } else {
-          setCleanupStatus("Platform maintenance complete.");
-        }
-      } catch (err) {
-        console.error("Cleanup error:", err);
-        setCleanupStatus(null);
-      }
-    };
-
-    performCleanup();
-  }, [db, isAuthorized]);
+  const { data: announcements, loading: announcementsLoading } = useCollection(db ? announcementsQuery : null);
 
   const handleAddSession = () => {
     if (!db || !newSession.title || !newSession.url) return;
@@ -178,6 +150,22 @@ export default function SuperuserDashboard() {
     setIsSubmitting(false);
   };
 
+  const handleAddAnnouncement = () => {
+    if (!db || !newAnnouncement.title) return;
+    setIsSubmitting(true);
+    const announcementData = {
+      ...newAnnouncement,
+      date: new Date().toISOString()
+    };
+    addDoc(collection(db, 'announcements'), announcementData).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'announcements', operation: 'create', requestResourceData: announcementData }));
+    });
+    toast({ title: "Posted", description: "Announcement live." });
+    setIsAnnouncementOpen(false);
+    setNewAnnouncement({ title: '', content: '' });
+    setIsSubmitting(false);
+  };
+
   const handleDelete = (col: string, id: string) => {
     if (!db) return;
     const docRef = doc(db, col, id);
@@ -220,13 +208,6 @@ export default function SuperuserDashboard() {
           </div>
         </header>
 
-        {cleanupStatus && (
-          <div className="bg-cyan-500/10 border border-cyan-500/20 p-4 rounded-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-500">
-            <AlertCircle className="w-5 h-5 text-cyan-400" />
-            <p className="text-sm font-medium text-cyan-400">{cleanupStatus}</p>
-          </div>
-        )}
-
         <section className="space-y-6">
           <div className="flex items-center gap-3">
             <Activity className="w-5 h-5 text-cyan-400" />
@@ -242,10 +223,11 @@ export default function SuperuserDashboard() {
 
         <section className="space-y-6">
           <h2 className="text-xs font-black uppercase tracking-[0.3em] text-cyan-400/80">Quick Actions</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <ActionTrigger icon={<Upload />} title="Upload Session" desc="Add new lectures" onClick={() => setIsUploadOpen(true)} />
-            <ActionTrigger icon={<BookMarked />} title="Create Course" desc="Design new tracks" onClick={() => setIsCourseOpen(true)} />
-            <ActionTrigger icon={<FileText />} title="Upload Test" desc="Add mock exams" onClick={() => setIsTestOpen(true)} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <ActionTrigger icon={<Upload />} title="Session" desc="Add lectures" onClick={() => setIsUploadOpen(true)} />
+            <ActionTrigger icon={<BookMarked />} title="Course" desc="Design tracks" onClick={() => setIsCourseOpen(true)} />
+            <ActionTrigger icon={<FileText />} title="Test" desc="Add exams" onClick={() => setIsTestOpen(true)} />
+            <ActionTrigger icon={<Megaphone />} title="News" desc="Broadcast news" onClick={() => setIsAnnouncementOpen(true)} />
           </div>
         </section>
 
@@ -254,6 +236,7 @@ export default function SuperuserDashboard() {
           <div className="space-y-12">
             <ManagementList title="Active Courses" items={courses} loading={coursesLoading} onDelete={(id) => handleDelete('courses', id)} />
             <ManagementList title="Uploaded Tests" items={tests} loading={testsLoading} onDelete={(id) => handleDelete('tests', id)} />
+            <ManagementList title="Latest Announcements" items={announcements} loading={announcementsLoading} onDelete={(id) => handleDelete('announcements', id)} />
           </div>
         </div>
       </div>
@@ -297,6 +280,17 @@ export default function SuperuserDashboard() {
           <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddTest} disabled={isSubmitting}>Upload Test</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={isAnnouncementOpen} onOpenChange={setIsAnnouncementOpen}>
+        <DialogContent className="bg-[#0A0E17] border-white/10 text-white rounded-[2rem] max-w-lg p-6 md:p-8">
+          <DialogHeader><DialogTitle className="text-2xl font-bold">Post Announcement</DialogTitle></DialogHeader>
+          <div className="space-y-6 py-6">
+            <div className="space-y-2"><Label>Headline</Label><Input placeholder="Platform Update" className="h-14 bg-white/5" value={newAnnouncement.title} onChange={(e) => setNewAnnouncement({...newAnnouncement, title: e.target.value})} /></div>
+            <div className="space-y-2"><Label>Message</Label><Textarea placeholder="New features added..." className="min-h-[120px] bg-white/5" value={newAnnouncement.content} onChange={(e) => setNewAnnouncement({...newAnnouncement, content: e.target.value})} /></div>
+          </div>
+          <DialogFooter><Button className="w-full h-14 rounded-2xl" onClick={handleAddAnnouncement} disabled={isSubmitting}>Broadcast</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -329,13 +323,13 @@ function ManagementList({ title, items, loading, onDelete }: { title: string, it
   return (
     <section className="space-y-6">
       <h2 className="text-xs font-black uppercase tracking-[0.3em] text-cyan-400/80">{title}</h2>
-      {loading ? <div className="p-8 flex justify-center"><Loader2 className="animate-spin" /></div> : (
+      {loading ? <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-cyan-400" /></div> : (
         <div className="space-y-4">
           {items?.map((item: any) => (
             <div key={item.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10 group">
               <div className="min-w-0 pr-4">
                 <h4 className="font-bold truncate text-sm md:text-base">{item.title}</h4>
-                <p className="text-[10px] text-muted-foreground uppercase">{item.targetExam || item.tutor || 'Test'}</p>
+                <p className="text-[10px] text-muted-foreground uppercase">{item.targetExam || item.tutor || 'Platform Info'}</p>
               </div>
               <Button variant="ghost" size="icon" onClick={() => onDelete(item.id)} className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-4 h-4" /></Button>
             </div>
