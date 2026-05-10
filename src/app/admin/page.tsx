@@ -71,8 +71,10 @@ export default function SuperuserDashboard() {
     }
     const hasAccess = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
     if (hasAccess) {
+      console.log(`[Admin] Access granted to ${user.email}`);
       setIsAuthorized(true);
     } else {
+      console.warn(`[Admin] Access denied to ${user.email}. Redirecting to student dashboard.`);
       setIsAuthorized(false);
       router.replace('/dashboard');
     }
@@ -149,7 +151,6 @@ export default function SuperuserDashboard() {
 
   return (
     <div className="min-h-screen bg-[#F0F2F5] text-slate-900 font-body pb-24">
-      {/* Background UI matching the image */}
       <div className="max-w-2xl mx-auto pt-12 px-6 space-y-12">
         <header className="flex items-start justify-between">
           <div className="flex items-start gap-4">
@@ -199,11 +200,20 @@ export default function SuperuserDashboard() {
               <span className="text-base font-black text-white">Notify people</span>
               <Megaphone className="w-5 h-5 text-white/80" />
             </button>
+            <button 
+              onClick={() => {
+                console.log(`[Admin] Entering student mode...`);
+                router.push('/dashboard');
+              }} 
+              className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-white border-2 border-[#E2E6ED] hover:bg-[#F0F2F5] transition-all group mt-6"
+            >
+              <span className="text-base font-black text-slate-700">View student dashboard</span>
+              <LayoutGrid className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition-colors" />
+            </button>
           </div>
         </section>
       </div>
 
-      {/* Notify People Dialog Implementation */}
       <Dialog open={isNotifyOpen} onOpenChange={setIsNotifyOpen}>
         <DialogContent className="bg-white border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-8 shadow-2xl ring-1 ring-black/5">
           <div className="flex justify-between items-start">
@@ -268,7 +278,6 @@ export default function SuperuserDashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Session Upload Dialog */}
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
         <DialogContent className="bg-white border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-6">
           <DialogHeader>
