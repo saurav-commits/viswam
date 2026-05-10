@@ -132,13 +132,13 @@ export default function CourseDetailPage(props: {
         <div className="bg-slate-900/10 backdrop-blur-3xl border border-white/30 rounded-[2.5rem] p-4 flex items-center justify-between shadow-[0_25px_60px_-15px_rgba(0,0,0,0.15)] ring-1 ring-black/5">
           <div className="pl-6">
             <p className="text-slate-900 font-black text-2xl leading-none">
-              [₹{course.price || '2,500'}]
+              [{course.price || '₹2,500'}]
             </p>
             <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1.5 opacity-60">per month</p>
           </div>
           <Button 
             className="rounded-full bg-blue-600 hover:bg-blue-700 text-white font-black px-10 h-16 text-sm uppercase tracking-widest shadow-2xl shadow-blue-500/20 transition-all active:scale-95"
-            onClick={() => router.push('/dashboard/donate')}
+            onClick={() => router.push(`/dashboard/courses/${courseId}/purchase`)}
           >
             BUY NOW
           </Button>
