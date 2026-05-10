@@ -6,8 +6,8 @@
  * - parseExamContent - Extracts structured questions, options, and answers from study material.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { ai, generateWithFailover } from '@/ai/genkit';
+import { z } from 'genkit';
 
 const QuestionSchema = z.object({
   text: z.string().describe('The question text.'),
@@ -33,28 +33,6 @@ export async function parseExamContent(input: z.infer<typeof ExamParserInputSche
   return examParserFlow(input);
 }
 
-const parserPrompt = ai.definePrompt({
-  name: 'examParserPrompt',
-  input: { schema: ExamParserInputSchema },
-  output: { schema: ExamParserOutputSchema },
-  prompt: `You are an expert academic assistant for a physics platform. 
-Your task is to analyze the provided study material and extract structured test questions.
-
-If an image is provided, perform OCR to read all text accurately. 
-Identify questions, possible multiple-choice options, and determine the correct answers based on physics principles.
-
-Rules:
-1. For MCQs, ensure there are exactly 4 logical options if possible.
-2. If the source only has 2 options, treat it as True/False.
-3. Clean up any OCR noise or formatting errors.
-4. Generate a suitable academic title for this set of questions.
-
-Content: {{{content}}}
-{{#if imageUri}}
-Photo: {{media url=imageUri}}
-{{/if}}`,
-});
-
 const examParserFlow = ai.defineFlow(
   {
     name: 'examParserFlow',
@@ -62,7 +40,25 @@ const examParserFlow = ai.defineFlow(
     outputSchema: ExamParserOutputSchema,
   },
   async (input) => {
-    const { output } = await parserPrompt(input);
-    return output!;
+    // Using failover logic for the prompt execution
+    const result = await generateWithFailover({
+      prompt: `You are an expert academic assistant. 
+Your task is to analyze the provided study material and extract structured test questions.
+
+If an image is provided, perform OCR to read all text accurately. 
+Identify questions, possible multiple-choice options, and determine the correct answers.
+
+Rules:
+1. For MCQs, ensure there are exactly 4 logical options if possible.
+2. If the source only has 2 options, treat it as True/False.
+3. Clean up any noise or formatting errors.
+4. Generate a suitable academic title for this set of questions.
+
+Content: ${input.content || ''}
+${input.imageUri ? `Photo: ${input.imageUri}` : ''}`,
+      output: { schema: ExamParserOutputSchema }
+    });
+    
+    return result.output!;
   }
 );
