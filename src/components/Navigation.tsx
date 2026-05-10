@@ -32,7 +32,6 @@ const navItems = [
   { name: 'Sessions', href: '/dashboard/sessions', icon: Video },
   { name: 'Tests', href: '/dashboard/tests', icon: FileText },
   { name: 'AI Report', href: '/dashboard/report', icon: Sparkles },
-  { name: 'Support', href: '/support', icon: LifeBuoy },
 ];
 
 export function SidebarNav() {
@@ -80,6 +79,19 @@ export function SidebarNav() {
             {item.name}
           </Link>
         ))}
+
+        <Link
+          href="/support"
+          className={cn(
+            "flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors group",
+            pathname === '/support' 
+              ? "bg-primary text-white" 
+              : "text-muted-foreground hover:text-white hover:bg-white/5"
+          )}
+        >
+          <LifeBuoy className={cn("w-5 h-5", pathname === '/support' ? "" : "text-muted-foreground group-hover:text-primary")} />
+          Support
+        </Link>
 
         {isAdmin && (
           <Link
@@ -147,10 +159,11 @@ export function MobileNav() {
   const { data: profile } = useDoc(profileRef);
 
   const firstName = (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Profile';
+  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
   
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-sidebar/80 backdrop-blur-xl border-t border-sidebar-border z-50 px-4 flex items-center justify-around">
-      {navItems.slice(0, 4).map((item) => (
+      {navItems.map((item) => (
         <Link 
           key={item.href} 
           href={item.href} 
@@ -163,16 +176,29 @@ export function MobileNav() {
           <span className="text-[10px] font-medium">{item.name}</span>
         </Link>
       ))}
-      <Link 
-        href="/dashboard/profile" 
-        className={cn(
-          "flex flex-col items-center gap-1",
-          pathname === '/dashboard/profile' ? "text-primary" : "text-muted-foreground"
-        )}
-      >
-        <User className="w-6 h-6" />
-        <span className="text-[10px] font-medium">{firstName}</span>
-      </Link>
+      {isAdmin ? (
+        <Link 
+          href="/admin" 
+          className={cn(
+            "flex flex-col items-center gap-1",
+            pathname === '/admin' ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          <ShieldCheck className="w-6 h-6" />
+          <span className="text-[10px] font-medium">Admin</span>
+        </Link>
+      ) : (
+        <Link 
+          href="/dashboard/profile" 
+          className={cn(
+            "flex flex-col items-center gap-1",
+            pathname === '/dashboard/profile' ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          <User className="w-6 h-6" />
+          <span className="text-[10px] font-medium">{firstName}</span>
+        </Link>
+      )}
     </div>
   );
 }
