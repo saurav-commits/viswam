@@ -65,10 +65,6 @@ export default function StudentDashboard() {
   const { data: dbCourses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
   const { data: dbTests, loading: testsLoading } = useCollection(db ? testsQuery : null);
 
-  const handleOpenVideo = (sessionId: string) => {
-    router.push(`/dashboard/sessions/${sessionId}`);
-  };
-
   if (authLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -165,22 +161,23 @@ export default function StudentDashboard() {
                     <Card key={session.id} className={cn("min-w-[320px] md:min-w-[380px] border-none rounded-[2.5rem] overflow-hidden group transition-all duration-500", idx % 3 === 0 ? "bg-[#8AC7FF]" : idx % 3 === 1 ? "bg-[#EE8B60]" : "bg-[#C7D2FE]")}>
                       <CardContent className="p-0">
                         <div className="p-6 space-y-5">
-                          <div 
-                            className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg cursor-pointer"
-                            onClick={() => handleOpenVideo(session.id)}
-                          >
-                            {session.thumbnailUrl ? (
-                               <Image src={session.thumbnailUrl} alt={session.title} fill className="object-cover transition-transform duration-700 group-hover:scale-110" unoptimized />
-                            ) : (
-                               <Play className="w-12 h-12 text-slate-900 fill-slate-900" />
-                            )}
-                          </div>
+                          <Link href={`/dashboard/sessions/${session.id}`} className="block">
+                            <div className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg cursor-pointer">
+                              {session.thumbnailUrl ? (
+                                <Image src={session.thumbnailUrl} alt={session.title} fill className="object-cover transition-transform duration-700 group-hover:scale-110" unoptimized />
+                              ) : (
+                                <Play className="w-12 h-12 text-slate-900 fill-slate-900" />
+                              )}
+                            </div>
+                          </Link>
                           <div className="space-y-1 px-2">
                             <h4 className="font-bold text-slate-900 text-xl leading-tight truncate">{session.title}</h4>
                             <p className="text-slate-800 text-sm font-semibold opacity-70">By {session.tutor}</p>
                           </div>
-                          <Button onClick={() => handleOpenVideo(session.id)} className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 font-bold shadow-sm">
-                            {session.status === 'live' ? 'Join Now' : 'Start Watching'}
+                          <Button asChild className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 font-bold shadow-sm">
+                            <Link href={`/dashboard/sessions/${session.id}`}>
+                              {session.status === 'live' ? 'Join Now' : 'Start Watching'}
+                            </Link>
                           </Button>
                         </div>
                       </CardContent>
@@ -242,8 +239,10 @@ export default function StudentDashboard() {
                             <p className="text-slate-800 text-[10px] font-bold uppercase tracking-wider opacity-60">Score: {test.totalScore}</p>
                           </div>
                         </div>
-                        <Button size="icon" className="bg-slate-900/10 hover:bg-slate-900/20 text-slate-900 rounded-full shrink-0">
-                          <ChevronRight className="w-4 h-4" />
+                        <Button asChild size="icon" className="bg-slate-900/10 hover:bg-slate-900/20 text-slate-900 rounded-full shrink-0">
+                          <Link href="/dashboard/tests">
+                            <ChevronRight className="w-4 h-4" />
+                          </Link>
                         </Button>
                       </CardContent>
                     </Card>

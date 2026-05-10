@@ -1,9 +1,10 @@
+
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { TopNav } from '@/components/Navigation';
-import { useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,16 +14,26 @@ import {
   Clock, 
   Video, 
   Search, 
-  Radio
+  Radio,
+  Loader2
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export default function SessionsLibrary() {
+  const { user, loading: authLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Safety redirect
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace('/auth');
+    }
+  }, [user, authLoading, router]);
 
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
@@ -43,16 +54,21 @@ export default function SessionsLibrary() {
   const recordedSessions = filteredSessions.filter(s => s.status === 'recorded');
   const upcomingSessions = filteredSessions.filter(s => s.status === 'upcoming');
 
-  const handleOpenVideo = (sessionId: string) => {
-    router.push(`/dashboard/sessions/${sessionId}`);
-  };
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) return null;
 
   return (
     <>
       <TopNav title="Sessions Library" />
       <div className="p-4 md:p-8 space-y-12 max-w-7xl mx-auto w-full pb-32 animate-in fade-in duration-700">
         
-        {/* Search & Header */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="space-y-2">
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-headline font-bold text-white tracking-tight">Learning Hub</h1>
@@ -86,16 +102,16 @@ export default function SessionsLibrary() {
           ) : (
             <>
               <TabsContent value="all" className="mt-0">
-                <SessionGrid sessions={filteredSessions} onPlay={handleOpenVideo} />
+                <SessionGrid sessions={filteredSessions} />
               </TabsContent>
               <TabsContent value="live" className="mt-0">
-                <SessionGrid sessions={liveSessions} onPlay={handleOpenVideo} emptyMessage="No sessions are currently live." />
+                <SessionGrid sessions={liveSessions} emptyMessage="No sessions are currently live." />
               </TabsContent>
               <TabsContent value="recorded" className="mt-0">
-                <SessionGrid sessions={recordedSessions} onPlay={handleOpenVideo} emptyMessage="No recorded sessions found." />
+                <SessionGrid sessions={recordedSessions} emptyMessage="No recorded sessions found." />
               </TabsContent>
               <TabsContent value="upcoming" className="mt-0">
-                <SessionGrid sessions={upcomingSessions} onPlay={handleOpenVideo} emptyMessage="No upcoming sessions scheduled." />
+                <SessionGrid sessions={upcomingSessions} emptyMessage="No upcoming sessions scheduled." />
               </TabsContent>
             </>
           )}
@@ -105,7 +121,7 @@ export default function SessionsLibrary() {
   );
 }
 
-function SessionGrid({ sessions, onPlay, emptyMessage = "No sessions found matching your search." }: { sessions: any[], onPlay: (id: string) => void, emptyMessage?: string }) {
+function SessionGrid({ sessions, emptyMessage = "No sessions found matching your search." }: { sessions: any[], emptyMessage?: string }) {
   if (sessions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-32 text-center space-y-6">
@@ -132,37 +148,36 @@ function SessionGrid({ sessions, onPlay, emptyMessage = "No sessions found match
         >
           <CardContent className="p-0 flex flex-col h-full">
             <div className="p-6 space-y-5 flex flex-col h-full">
-              <div 
-                className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-2xl transition-all cursor-pointer"
-                onClick={() => onPlay(session.id)}
-              >
-                {session.thumbnailUrl ? (
-                   <Image 
-                    src={session.thumbnailUrl} 
-                    alt={session.title} 
-                    fill 
-                    className="object-cover transition-transform duration-700 group-hover:scale-110"
-                    unoptimized
-                  />
-                ) : (
-                   <Play className="w-12 h-12 text-slate-900 fill-slate-900" />
-                )}
-                
-                <div className="absolute top-4 left-4 flex gap-2">
-                  {session.status === 'live' && (
-                    <div className="flex items-center gap-1.5 bg-destructive px-3 py-1 rounded-full shadow-lg">
-                      <Radio className="w-3 h-3 text-white animate-pulse" />
-                      <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live now</span>
-                    </div>
+              <Link href={`/dashboard/sessions/${session.id}`} className="block">
+                <div className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-2xl transition-all cursor-pointer">
+                  {session.thumbnailUrl ? (
+                    <Image 
+                      src={session.thumbnailUrl} 
+                      alt={session.title} 
+                      fill 
+                      className="object-cover transition-transform duration-700 group-hover:scale-110"
+                      unoptimized
+                    />
+                  ) : (
+                    <Play className="w-12 h-12 text-slate-900 fill-slate-900" />
                   )}
-                </div>
+                  
+                  <div className="absolute top-4 left-4 flex gap-2">
+                    {session.status === 'live' && (
+                      <div className="flex items-center gap-1.5 bg-destructive px-3 py-1 rounded-full shadow-lg">
+                        <Radio className="w-3 h-3 text-white animate-pulse" />
+                        <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live now</span>
+                      </div>
+                    )}
+                  </div>
 
-                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <div className="w-14 h-14 rounded-full bg-white/95 flex items-center justify-center translate-y-4 group-hover:translate-y-0 transition-all duration-500">
-                    <Play className="w-6 h-6 text-slate-900 fill-slate-900 ml-1" />
+                  <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <div className="w-14 h-14 rounded-full bg-white/95 flex items-center justify-center translate-y-4 group-hover:translate-y-0 transition-all duration-500">
+                      <Play className="w-6 h-6 text-slate-900 fill-slate-900 ml-1" />
+                    </div>
                   </div>
                 </div>
-              </div>
+              </Link>
               
               <div className="space-y-2 px-2 flex-grow">
                 <h4 className="font-bold text-slate-900 text-2xl leading-tight line-clamp-2">{session.title}</h4>
@@ -171,11 +186,10 @@ function SessionGrid({ sessions, onPlay, emptyMessage = "No sessions found match
                 </p>
               </div>
 
-              <Button 
-                onClick={() => onPlay(session.id)}
-                className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-2xl h-14 text-sm font-bold shadow-sm transition-all mt-4"
-              >
-                {session.status === 'live' ? 'Join Now' : 'Watch Session'}
+              <Button asChild className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-2xl h-14 text-sm font-bold shadow-sm transition-all mt-4">
+                <Link href={`/dashboard/sessions/${session.id}`}>
+                  {session.status === 'live' ? 'Join Now' : 'Watch Session'}
+                </Link>
               </Button>
             </div>
           </CardContent>
