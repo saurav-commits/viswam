@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { 
@@ -9,16 +9,13 @@ import {
   Activity, 
   Video, 
   Upload, 
-  Settings, 
   Trash2,
   Eye,
   BookMarked,
   LayoutGrid,
   ShieldCheck,
   Loader2,
-  FileText,
-  Plus,
-  ArrowLeft
+  FileText
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -37,7 +34,6 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import Link from 'next/link';
 
-const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
 export default function SuperuserDashboard() {
@@ -51,8 +47,8 @@ export default function SuperuserDashboard() {
   const [isCourseOpen, setIsCourseOpen] = useState(false);
   const [isTestOpen, setIsTestOpen] = useState(false);
   
-  const [newSession, setNewSession] = useState({ title: '', url: '', type: 'youtube' });
-  const [newCourse, setNewCourse] = useState({ title: '', targetExam: 'NEET', description: '', thumbnailUrl: '' });
+  const [newSession, setNewSession] = useState({ title: '', url: '' });
+  const [newCourse, setNewCourse] = useState({ title: '', targetExam: 'NEET', description: '' });
   const [newTest, setNewTest] = useState({ title: '', topics: '', totalScore: 100 });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -82,7 +78,7 @@ export default function SuperuserDashboard() {
       router.replace('/auth');
       return;
     }
-    const hasAccess = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
+    const hasAccess = user.email && ADMIN_EMAILS.includes(user.email);
     if (hasAccess) {
       setIsAuthorized(true);
     } else {
@@ -108,12 +104,12 @@ export default function SuperuserDashboard() {
     });
     toast({ title: "Success", description: "Session added." });
     setIsUploadOpen(false);
-    setNewSession({ title: '', url: '', type: 'youtube' });
+    setNewSession({ title: '', url: '' });
     setIsSubmitting(false);
   };
 
   const handleAddCourse = () => {
-    if (!db || !newCourse.title || !newCourse.targetExam) return;
+    if (!db || !newCourse.title) return;
     setIsSubmitting(true);
     const courseData = { ...newCourse, color: '#8AC7FF', createdAt: new Date().toISOString() };
     addDoc(collection(db, 'courses'), courseData).catch(async () => {
@@ -121,7 +117,7 @@ export default function SuperuserDashboard() {
     });
     toast({ title: "Success", description: "Course added." });
     setIsCourseOpen(false);
-    setNewCourse({ title: '', targetExam: 'NEET', description: '', thumbnailUrl: '' });
+    setNewCourse({ title: '', targetExam: 'NEET', description: '' });
     setIsSubmitting(false);
   };
 
@@ -188,7 +184,7 @@ export default function SuperuserDashboard() {
             <h2 className="text-xs font-black uppercase tracking-[0.3em] text-cyan-400/80">Statistics</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <AnalyticsCard icon={<Users className="w-6 h-6 text-cyan-400" />} label="Students" value="1,248" />
+            <AnalyticsCard icon={<Users className="w-6 h-6 text-cyan-400" />} label="Students" value="Active" />
             <AnalyticsCard icon={<Video className="w-6 h-6 text-cyan-400" />} label="Sessions" value={sessions?.length || 0} />
             <AnalyticsCard icon={<BookMarked className="w-6 h-6 text-cyan-400" />} label="Courses" value={courses?.length || 0} />
             <AnalyticsCard icon={<LayoutGrid className="w-6 h-6 text-cyan-400" />} label="Tests" value={tests?.length || 0} />

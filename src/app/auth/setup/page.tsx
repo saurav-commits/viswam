@@ -5,7 +5,7 @@ import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,20 +16,16 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { Loader2, ArrowRight, User, Globe } from 'lucide-react';
+import { Loader2, ArrowRight, User, Globe, Mail } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile } from 'firebase/auth';
 
-const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
 export default function ProfileSetupPage(props: { 
   params: Promise<any>, 
   searchParams: Promise<any> 
 }) {
-  const params = use(props.params);
-  const searchParams = use(props.searchParams);
-  
   const { user, loading: userLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
@@ -51,7 +47,7 @@ export default function ProfileSetupPage(props: {
         const data = docSnap.data();
         
         if (data?.displayName && data?.nationality) {
-          const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
+          const isAdmin = user.email && ADMIN_EMAILS.includes(user.email);
           router.replace(isAdmin ? '/admin' : '/dashboard');
         } else {
           setCheckingProfile(false);
@@ -75,13 +71,12 @@ export default function ProfileSetupPage(props: {
 
     setIsSubmitting(true);
     try {
-      const isAdmin = user.phoneNumber === ADMIN_PHONE || (user.email && ADMIN_EMAILS.includes(user.email));
+      const isAdmin = user.email && ADMIN_EMAILS.includes(user.email);
       
       const updatePromise = setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         email: user.email || '',
         displayName: displayName,
-        phoneNumber: user.phoneNumber || '',
         nationality: nationality,
         role: isAdmin ? 'superuser' : 'student',
         updatedAt: serverTimestamp()
@@ -135,13 +130,15 @@ export default function ProfileSetupPage(props: {
         {step === 'name' ? (
           <div className="space-y-6">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Contact Number</Label>
-              <Input 
-                value={user?.phoneNumber || ""}
-                placeholder="e.g. 81234 56789" 
-                disabled 
-                className="h-14 bg-white/5 border-white/10 rounded-2xl text-white/50 cursor-not-allowed"
-              />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Account Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 w-5 h-5" />
+                <Input 
+                  value={user?.email || ""}
+                  disabled 
+                  className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-white/50 cursor-not-allowed"
+                />
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Name</Label>

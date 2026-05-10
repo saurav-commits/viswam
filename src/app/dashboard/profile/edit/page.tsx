@@ -3,13 +3,12 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useAuth } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
-import { ArrowLeft, Check, Loader2, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, Mail, User, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { 
   Select, 
   SelectContent, 
@@ -28,7 +27,6 @@ export default function EditProfilePage() {
   
   const [formData, setFormData] = useState({
     displayName: '',
-    phoneNumber: '',
     email: '',
     nationality: ''
   });
@@ -38,9 +36,8 @@ export default function EditProfilePage() {
     if (user) {
       setFormData({
         displayName: user.displayName || '',
-        phoneNumber: user.phoneNumber || '',
         email: user.email || '',
-        nationality: 'Indian' // Default placeholder
+        nationality: 'Indian'
       });
     }
   }, [user]);
@@ -50,15 +47,11 @@ export default function EditProfilePage() {
 
     setIsSubmitting(true);
     try {
-      // Update Auth Profile
       await updateProfile(user, { displayName: formData.displayName });
 
-      // Update Firestore Document
       const userRef = doc(db, 'users', user.uid);
       await updateDoc(userRef, {
         displayName: formData.displayName,
-        phoneNumber: formData.phoneNumber,
-        email: formData.email,
         nationality: formData.nationality
       });
 
@@ -88,7 +81,6 @@ export default function EditProfilePage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground animate-in fade-in duration-500 pb-12">
-      {/* Header */}
       <header className="flex items-center px-4 py-6 border-b border-border bg-background sticky top-0 z-50">
         <Link href="/dashboard/profile" className="p-2 -ml-2 hover:bg-white/5 rounded-full transition-colors">
           <ArrowLeft className="w-6 h-6" />
@@ -101,71 +93,59 @@ export default function EditProfilePage() {
           <h2 className="text-2xl font-bold tracking-tight">Your information</h2>
           
           <div className="space-y-6">
-            {/* Display Name Input */}
             <div className="relative">
               <label className="absolute -top-2.5 left-3 bg-background px-1.5 text-[11px] font-medium text-muted-foreground z-10">
-                Your Name
+                Account Email
               </label>
-              <Input 
-                value={formData.displayName}
-                onChange={(e) => setFormData({...formData, displayName: e.target.value})}
-                placeholder="[Display Name]"
-                className="h-14 bg-transparent border-input rounded-xl text-base focus-visible:ring-1 focus-visible:ring-primary"
-              />
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
+                <Input 
+                  value={formData.email}
+                  disabled
+                  className="h-14 pl-12 bg-muted/50 border-input rounded-xl text-base cursor-not-allowed"
+                />
+              </div>
             </div>
 
-            {/* Phone Number Input */}
             <div className="relative">
               <label className="absolute -top-2.5 left-3 bg-background px-1.5 text-[11px] font-medium text-muted-foreground z-10">
-                Phone Number
+                Full Name
               </label>
-              <Input 
-                value={formData.phoneNumber}
-                onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})}
-                placeholder="[Phone Number]"
-                className="h-14 bg-transparent border-input rounded-xl text-base focus-visible:ring-1 focus-visible:ring-primary"
-              />
+              <div className="relative">
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
+                <Input 
+                  value={formData.displayName}
+                  onChange={(e) => setFormData({...formData, displayName: e.target.value})}
+                  placeholder="Your Name"
+                  className="h-14 pl-12 bg-transparent border-input rounded-xl text-base focus-visible:ring-1 focus-visible:ring-primary"
+                />
+              </div>
             </div>
 
-            {/* Email Input */}
-            <div className="relative">
-              <label className="absolute -top-2.5 left-3 bg-background px-1.5 text-[11px] font-medium text-muted-foreground z-10">
-                Email
-              </label>
-              <Input 
-                value={formData.email}
-                onChange={(e) => setFormData({...formData, email: e.target.value})}
-                placeholder="[Email]"
-                className="h-14 bg-transparent border-input rounded-xl text-base focus-visible:ring-1 focus-visible:ring-primary"
-              />
+            <div className="space-y-2">
+              <label className="text-[11px] font-medium text-muted-foreground ml-3">Nationality</label>
+              <Select 
+                value={formData.nationality} 
+                onValueChange={(v) => setFormData({...formData, nationality: v})}
+              >
+                <SelectTrigger className="h-14 rounded-xl border-input bg-transparent text-base">
+                  <Globe className="w-5 h-5 mr-2 text-muted-foreground" />
+                  <SelectValue placeholder="Select nationality" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Indian">Indian</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-
-            {/* Nationality Select */}
-            <Select 
-              value={formData.nationality} 
-              onValueChange={(v) => setFormData({...formData, nationality: v})}
-            >
-              <SelectTrigger className="h-14 rounded-xl border-input bg-transparent text-base">
-                <SelectValue placeholder="Modify nationality..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Indian">Indian</SelectItem>
-                <SelectItem value="Other">Other</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
 
-          {/* Action Button */}
           <Button 
             onClick={handleSave}
             disabled={isSubmitting}
-            className="w-full h-14 rounded-2xl bg-[#0052FF] hover:bg-[#0047e0] text-white font-bold text-lg shadow-xl shadow-blue-500/20 transition-all active:scale-[0.98]"
+            className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold text-lg shadow-xl shadow-primary/20 transition-all active:scale-[0.98]"
           >
-            {isSubmitting ? (
-              <Loader2 className="w-5 h-5 animate-spin mr-2" />
-            ) : (
-              <Check className="w-6 h-6 mr-2" />
-            )}
+            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Check className="w-6 h-6 mr-2" />}
             Save Changes
           </Button>
         </section>

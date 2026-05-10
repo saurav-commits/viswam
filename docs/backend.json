@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -6,9 +7,9 @@
       "type": "object",
       "properties": {
         "uid": { "type": "string" },
-        "phoneNumber": { "type": "string" },
         "email": { "type": "string" },
         "displayName": { "type": "string" },
+        "nationality": { "type": "string" },
         "role": { "type": "string", "enum": ["student", "superuser"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -58,7 +59,7 @@
     }
   },
   "auth": {
-    "providers": ["phone", "password"]
+    "providers": ["password"]
   },
   "firestore": {
     "/users/{userId}": {

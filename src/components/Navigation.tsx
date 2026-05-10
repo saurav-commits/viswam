@@ -25,7 +25,6 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from 
 import { useMemo } from 'react';
 import { doc } from 'firebase/firestore';
 
-const ADMIN_PHONE = "+918638366294";
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
 const navItems = [
@@ -106,7 +105,7 @@ export function SidebarNav() {
               <span className={cn("text-sm font-medium truncate", pathname === '/dashboard/profile' && "text-primary")}>
                 {displayName}
               </span>
-              <span className="text-xs text-muted-foreground truncate">{user?.phoneNumber || user?.email || 'Member'}</span>
+              <span className="text-xs text-muted-foreground truncate">{user?.email || 'Member'}</span>
             </div>
           </Link>
           <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-3 py-2 mt-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
@@ -166,7 +165,7 @@ export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
   const pathname = usePathname();
   
-  const isAdmin = user?.phoneNumber === ADMIN_PHONE || (user?.email && ADMIN_EMAILS.includes(user.email));
+  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email);
 
   return (
     <div className="h-16 flex items-center justify-between px-4 md:px-6 border-b border-border sticky top-0 bg-background/50 backdrop-blur-md z-40">
