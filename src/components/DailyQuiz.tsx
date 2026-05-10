@@ -21,6 +21,8 @@ import { Slider } from '@/components/ui/slider';
 import { Progress } from '@/components/ui/progress';
 import { useUser, useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 import { cn } from '@/lib/utils';
 
 export function DailyQuiz() {
@@ -36,10 +38,11 @@ export function DailyQuiz() {
 
   useEffect(() => {
     // Check if user already took the quiz today
-    const lastTaken = localStorage.getItem(`daily_quiz_${user?.uid}`);
+    if (!user) return;
+    const lastTaken = localStorage.getItem(`daily_quiz_${user.uid}`);
     const today = new Date().toDateString();
     
-    if (lastTaken !== today && user) {
+    if (lastTaken !== today) {
       setIsOpen(true);
     }
   }, [user]);
@@ -52,7 +55,7 @@ export function DailyQuiz() {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (!db || !user) return;
     setIsSubmitting(true);
     
@@ -64,15 +67,21 @@ export function DailyQuiz() {
       date: new Date().toDateString()
     };
 
-    try {
-      await addDoc(collection(db, 'dailyCheckins'), quizData);
-      localStorage.setItem(`daily_quiz_${user.uid}`, new Date().toDateString());
-      setIsFinished(true);
-    } catch (e) {
-      console.error("Error saving daily quiz:", e);
-    } finally {
-      setIsSubmitting(false);
-    }
+    // Trigger the write and move on immediately for instant relief
+    addDoc(collection(db, 'dailyCheckins'), quizData)
+      .catch(async () => {
+        const permissionError = new FirestorePermissionError({
+          path: 'dailyCheckins',
+          operation: 'create',
+          requestResourceData: quizData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+
+    // Immediate UI updates
+    localStorage.setItem(`daily_quiz_${user.uid}`, new Date().toDateString());
+    setIsFinished(true);
+    setIsSubmitting(false);
   };
 
   return (
@@ -151,19 +160,18 @@ export function DailyQuiz() {
                     <p className="text-slate-400 font-medium">Are you prepared to tackle today's physics challenges?</p>
                   </div>
                   <div className="flex gap-4">
-                    <Button 
-                      variant="outline" 
-                      className="flex-1 h-16 rounded-2xl border-2 border-slate-200 text-slate-600 font-black uppercase tracking-widest hover:bg-slate-50"
+                    <button 
+                      className="flex-1 h-16 rounded-2xl border-2 border-slate-200 text-slate-600 font-black uppercase tracking-widest hover:bg-slate-50 transition-colors"
                       onClick={() => setIsOpen(false)}
                     >
                       Maybe
-                    </Button>
-                    <Button 
-                      className="flex-1 h-16 rounded-2xl bg-primary text-white font-black uppercase tracking-widest"
+                    </button>
+                    <button 
+                      className="flex-1 h-16 rounded-2xl bg-primary text-white font-black uppercase tracking-widest hover:bg-primary/90 transition-colors"
                       onClick={handleNext}
                     >
                       Yes!
-                    </Button>
+                    </button>
                   </div>
                 </div>
               )}
