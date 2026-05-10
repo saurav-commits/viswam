@@ -3,6 +3,8 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { ThemeProvider } from '@/components/theme-provider';
+import { TimeTracker } from '@/components/TimeTracker';
+import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
   title: 'Viswam Physics',
@@ -29,7 +31,9 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
+            <TimeTracker />
             {children}
+            <Toaster />
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>

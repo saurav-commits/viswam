@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { TopNav } from '@/components/Navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,8 @@ export default function StudentDashboard() {
   const searchParams = useSearchParams();
   const isPreview = searchParams.get('preview') === 'true';
 
+  const [liveTodayTime, setLiveTodayTime] = useState<number>(0);
+
   const isAdmin = useMemo(() => {
     return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
   }, [user?.email]);
@@ -45,9 +48,7 @@ export default function StudentDashboard() {
       return;
     }
     
-    // Redirect admin to supervisor dashboard immediately UNLESS they are explicitly previewing the dashboard
     if (isAdmin && !isPreview) {
-      console.log(`[Dashboard] Redirecting Admin: ${user.email} to Supervisor Portal (Not in preview mode)`);
       router.replace('/admin');
     }
   }, [user, authLoading, router, isAdmin, isPreview]);
@@ -57,14 +58,27 @@ export default function StudentDashboard() {
     return doc(db, 'users', user.uid);
   }, [db, user?.uid]);
 
-  const { data: profile, loading: profileLoading } = useDoc(profileRef);
+  const { data: profile } = useDoc(profileRef);
+
+  // Synchronize local timer with Firestore and start ticking
+  useEffect(() => {
+    if (profile && (profile as any).dailyTimeSeconds !== undefined) {
+      setLiveTodayTime((profile as any).dailyTimeSeconds);
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setLiveTodayTime(prev => prev + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const firstName = useMemo(() => {
     if (isAdmin) return "Admin";
     return (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Student';
   }, [isAdmin, profile, user?.displayName]);
 
-  // Format seconds into 00h 00m 00s
   const formatTime = (totalSeconds: number) => {
     const h = Math.floor(totalSeconds / 3600);
     const m = Math.floor((totalSeconds % 3600) / 60);
@@ -72,7 +86,6 @@ export default function StudentDashboard() {
     return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
-  const todayTime = (profile as any)?.dailyTimeSeconds || 0;
   const totalTime = (profile as any)?.totalTimeSeconds || 0;
   const activeDays = (profile as any)?.activeDaysCount || 1;
   const averageTime = totalTime / activeDays;
@@ -172,7 +185,7 @@ export default function StudentDashboard() {
                    </div>
                    <div>
                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Today's Activity</p>
-                     <h4 className="text-white font-bold text-xl">{formatTime(todayTime)}</h4>
+                     <h4 className="text-white font-bold text-xl">{formatTime(liveTodayTime)}</h4>
                      <p className="text-[9px] text-muted-foreground mt-0.5 font-medium">Avg: {formatTime(averageTime)}/day</p>
                    </div>
                 </Card>
