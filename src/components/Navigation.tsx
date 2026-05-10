@@ -16,7 +16,8 @@ import {
   User,
   Heart,
   ShieldCheck,
-  Menu
+  Menu,
+  GraduationCap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth, useFirestore, useDoc } from '@/firebase';
@@ -29,8 +30,9 @@ const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "em
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'Exams', href: '/dashboard/exams', icon: FileText },
   { name: 'Sessions', href: '/dashboard/sessions', icon: Video },
-  { name: 'Tests', href: '/dashboard/tests', icon: FileText },
+  { name: 'Courses', href: '/dashboard/courses', icon: GraduationCap },
   { name: 'AI Report', href: '/dashboard/report', icon: Sparkles },
 ];
 
@@ -287,9 +289,6 @@ export function TopNav({ title }: { title: string }) {
             </Button>
           </Link>
         )}
-        <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-white hidden xs:flex">
-          <Bell className="w-5 h-5" />
-        </Button>
         <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-white">
           <Settings className="w-5 h-5" />
         </Button>

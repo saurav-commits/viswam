@@ -31,17 +31,46 @@
       },
       "required": ["title", "tutor", "startTime", "status"]
     },
-    "Test": {
-      "title": "Test",
-      "description": "Details about educational tests and mock exams.",
+    "Exam": {
+      "title": "Exam",
+      "description": "A structured academic test generated from notes or uploaded papers.",
       "type": "object",
       "properties": {
         "title": { "type": "string" },
-        "topics": { "type": "array", "items": { "type": "string" } },
-        "totalScore": { "type": "number" },
-        "date": { "type": "string", "format": "date-time" }
+        "durationMinutes": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": { "type": "string" },
+              "type": { "type": "string", "enum": ["mcq", "true_false", "short_answer"] },
+              "options": { "type": "array", "items": { "type": "string" } },
+              "correctAnswer": { "type": "string" },
+              "explanation": { "type": "string" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["title", "totalScore"]
+      "required": ["title", "questions"]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "A student's specific attempt at an exam.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "examId": { "type": "string" },
+        "score": { "type": "number" },
+        "status": { "type": "string", "enum": ["started", "completed"] },
+        "answers": { "type": "object" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "examId", "status"]
     },
     "Course": {
       "title": "Course",
@@ -71,9 +100,13 @@
       "schema": "Session",
       "description": "List of all physics sessions."
     },
-    "/tests/{testId}": {
-      "schema": "Test",
-      "description": "Available tests and mock exams."
+    "/exams/{examId}": {
+      "schema": "Exam",
+      "description": "Generated quizzes and exams."
+    },
+    "/examAttempts/{attemptId}": {
+      "schema": "ExamAttempt",
+      "description": "Records of student test attempts."
     },
     "/courses/{courseId}": {
       "schema": "Course",

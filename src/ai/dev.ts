@@ -1,4 +1,6 @@
+
 import { config } from 'dotenv';
 config();
 
 import '@/ai/flows/student-ai-report.ts';
+import '@/ai/flows/exam-parser-flow.ts';
