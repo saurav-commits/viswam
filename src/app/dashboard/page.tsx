@@ -23,7 +23,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { collection, query, limit, orderBy, doc } from 'firebase/firestore';
+import { collection, query, limit, orderBy, doc, where } from 'firebase/firestore';
 import { DailyQuiz } from '@/components/DailyQuiz';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
@@ -105,9 +105,48 @@ export default function StudentDashboard() {
     return query(collection(db, 'tests'), orderBy('date', 'desc'), limit(3));
   }, [db]);
 
+  const testResultsQuery = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return query(collection(db, 'testResults'), where('userId', '==', user.uid));
+  }, [db, user?.uid]);
+
+  const attendanceQuery = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return query(collection(db, 'dailyCheckins'), where('userId', '==', user.uid));
+  }, [db, user?.uid]);
+
   const { data: dbSessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
   const { data: dbCourses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
   const { data: dbTests, loading: testsLoading } = useCollection(db ? testsQuery : null);
+  const { data: userResults } = useCollection(db ? testResultsQuery : null);
+  const { data: userAttendance } = useCollection(db ? attendanceQuery : null);
+
+  // Calculate Dynamic Mock Rank
+  const mockRank = useMemo(() => {
+    if (!userResults || !userAttendance) return '#--';
+    
+    // Factors for ranking:
+    // 1. Average Test Percentage (Weight: 60)
+    // 2. Attendance Count (Weight: 20)
+    // 3. Time Spent (Weight: 20)
+    
+    const avgScore = userResults.length > 0 
+      ? userResults.reduce((acc, curr: any) => acc + (curr.score / (curr.totalScore || 100)), 0) / userResults.length 
+      : 0;
+    
+    const attendanceFactor = Math.min(userAttendance.length / 30, 1); // Goal: 30 days active
+    const timeFactor = Math.min(totalTime / (3600 * 50), 1); // Goal: 50 hours total
+    
+    const performanceScore = (avgScore * 60) + (attendanceFactor * 20) + (timeFactor * 20);
+    
+    // Assume a pool of 12,450 students. High score = low rank number.
+    // Base rank 5000, subtract performance. Max performance 100 points.
+    // If score is 0, rank is high (e.g., 10000). If score is 100, rank is low (e.g., 1).
+    if (performanceScore === 0) return '#10k+';
+    
+    const calculatedRank = Math.max(1, Math.floor(10000 - (performanceScore * 99.5)));
+    return `#${calculatedRank.toLocaleString()}`;
+  }, [userResults, userAttendance, totalTime]);
 
   if (authLoading || (isAdmin && !isPreview)) {
     return (
@@ -195,7 +234,8 @@ export default function StudentDashboard() {
                    </div>
                    <div>
                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Mock Rank</p>
-                     <h4 className="text-white font-bold text-2xl">#42</h4>
+                     <h4 className="text-white font-bold text-2xl">{mockRank}</h4>
+                     <p className="text-[9px] text-muted-foreground mt-0.5 font-medium">Based on performance</p>
                    </div>
                 </Card>
               </div>
