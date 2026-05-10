@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef } from 'react';
@@ -113,11 +112,30 @@ export default function ExamForgePage() {
     if (!db) return;
     setIsSaving(true);
     
+    // Sanitize questions to remove undefined properties (Firestore requirement)
+    const sanitizedQuestions = questions.map(q => {
+      const cleaned: any = {
+        text: q.text || 'Untitled Question',
+        type: q.type,
+        correctAnswer: q.correctAnswer || 'A'
+      };
+
+      if (q.options && q.options.length > 0) {
+        cleaned.options = q.options.map(opt => opt || '');
+      }
+
+      if (q.explanation) {
+        cleaned.explanation = q.explanation;
+      }
+
+      return cleaned;
+    });
+
     const examData = {
-      title,
-      questions,
-      durationMinutes: parseInt(duration),
-      totalMarks: questions.length * 4,
+      title: title || 'Untitled Exam',
+      questions: sanitizedQuestions,
+      durationMinutes: parseInt(duration) || 60,
+      totalMarks: sanitizedQuestions.length * 4,
       status: 'published',
       createdAt: new Date().toISOString()
     };
