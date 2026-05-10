@@ -95,7 +95,7 @@ export default function ProfilePage() {
               label="Batches" 
             />
             <ProfileLink 
-              href="#" 
+              href="/dashboard/profile/courses" 
               icon={<Archive className="w-6 h-6" />} 
               label="Courses & Payments" 
             />
