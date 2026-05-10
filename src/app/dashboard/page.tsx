@@ -42,12 +42,6 @@ export default function StudentDashboard() {
       router.replace('/auth');
       return;
     }
-    
-    // We only redirect admins back to /admin if they land here accidentally
-    // However, we allow them to stay if they clicked "View Student Mode"
-    // To keep it simple and fulfill "Admin email -> Supervisor Dashboard" directly:
-    // we already handle this in /auth and landing page.
-    console.log(`[Dashboard] View Check - Email: ${user.email}, IsAdmin: ${isAdmin}`);
   }, [user, authLoading, router, isAdmin]);
 
   const profileRef = useMemo(() => {
@@ -228,15 +222,15 @@ export default function StudentDashboard() {
                   [1, 2].map(i => <div key={i} className="h-48 bg-white/5 rounded-[2.5rem] animate-pulse" />)
                 ) : (
                   dbCourses?.slice(0, 2).map((course: any) => (
-                    <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-10 relative overflow-hidden group min-h-[220px] transition-all" style={{ backgroundColor: course.color || '#8AC7FF' }}>
+                    <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-10 relative overflow-hidden group min-h-[220px] transition-all shadow-xl shadow-slate-200" style={{ backgroundColor: course.color || '#8AC7FF' }}>
                       <div className="relative z-10 space-y-2">
                         <div className="bg-slate-900/10 backdrop-blur-md px-4 py-1.5 rounded-full inline-block">
                            <h4 className="font-black text-slate-900 text-2xl tracking-tighter italic uppercase">{course.targetExam}</h4>
                         </div>
                         <p className="text-slate-900 text-lg font-bold truncate leading-tight">{course.title}</p>
                       </div>
-                      <Button asChild className="w-full bg-slate-900 text-white rounded-2xl h-14 font-bold relative z-10">
-                        <Link href="/dashboard">View Course</Link>
+                      <Button asChild className="w-full bg-slate-900 text-white rounded-2xl h-14 font-bold relative z-10 hover:bg-slate-800">
+                        <Link href={`/dashboard/courses/${course.id}`}>View Course</Link>
                       </Button>
                     </Card>
                   ))
