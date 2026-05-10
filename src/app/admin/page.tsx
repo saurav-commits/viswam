@@ -162,7 +162,7 @@ export default function SuperuserDashboard() {
               <p className="text-sm text-slate-400 font-bold uppercase tracking-wider">Administrative controls.</p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={() => router.push('/dashboard')} className="rounded-full hover:bg-white/50">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/dashboard?preview=true')} className="rounded-full hover:bg-white/50">
             <ArrowLeft className="w-6 h-6" />
           </Button>
         </header>
@@ -203,7 +203,7 @@ export default function SuperuserDashboard() {
             <button 
               onClick={() => {
                 console.log(`[Admin] Entering student mode...`);
-                router.push('/dashboard');
+                router.push('/dashboard?preview=true');
               }} 
               className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-white border-2 border-[#E2E6ED] hover:bg-[#F0F2F5] transition-all group mt-6"
             >

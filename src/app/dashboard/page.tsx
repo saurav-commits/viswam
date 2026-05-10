@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useEffect } from 'react';
@@ -19,7 +20,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, query, limit, orderBy, doc } from 'firebase/firestore';
@@ -31,6 +32,8 @@ export default function StudentDashboard() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isPreview = searchParams.get('preview') === 'true';
 
   const isAdmin = useMemo(() => {
     return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
@@ -43,12 +46,12 @@ export default function StudentDashboard() {
       return;
     }
     
-    // Redirect admin to supervisor dashboard immediately
-    if (isAdmin) {
-      console.log(`[Dashboard] Redirecting Admin: ${user.email} to Supervisor Portal`);
+    // Redirect admin to supervisor dashboard immediately UNLESS they are explicitly previewing the dashboard
+    if (isAdmin && !isPreview) {
+      console.log(`[Dashboard] Redirecting Admin: ${user.email} to Supervisor Portal (Not in preview mode)`);
       router.replace('/admin');
     }
-  }, [user, authLoading, router, isAdmin]);
+  }, [user, authLoading, router, isAdmin, isPreview]);
 
   const profileRef = useMemo(() => {
     if (!db || !user?.uid) return null;
@@ -81,7 +84,8 @@ export default function StudentDashboard() {
   const { data: dbCourses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
   const { data: dbTests, loading: testsLoading } = useCollection(db ? testsQuery : null);
 
-  if (authLoading || isAdmin) {
+  // If loading or if admin and NOT in preview mode (meaning they should be redirected), show loader
+  if (authLoading || (isAdmin && !isPreview)) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -93,7 +97,7 @@ export default function StudentDashboard() {
 
   return (
     <>
-      <TopNav title="Dashboard" />
+      <TopNav title={isPreview ? "Dashboard Preview" : "Dashboard"} />
       <DailyQuiz />
       <div className="p-4 md:p-8 space-y-12 overflow-y-auto max-w-7xl mx-auto w-full pb-24 animate-in fade-in duration-700">
         
@@ -102,7 +106,9 @@ export default function StudentDashboard() {
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-headline font-bold text-white tracking-tight">
               Hello, {firstName}! 👋
             </h1>
-            <p className="text-muted-foreground text-base md:text-lg font-medium max-w-md">You've completed 85% of this week's goals. Keep it up!</p>
+            <p className="text-muted-foreground text-base md:text-lg font-medium max-w-md">
+              {isPreview ? "Viewing dashboard exactly as a student sees it." : "You've completed 85% of this week's goals. Keep it up!"}
+            </p>
           </div>
           
           <div className="flex flex-col sm:flex-row gap-4 lg:w-auto w-full">
@@ -117,7 +123,7 @@ export default function StudentDashboard() {
               <Button asChild size="lg" variant="outline" className="h-16 px-8 rounded-2xl border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 font-bold text-lg shadow-xl shadow-cyan-500/10 hover:scale-[1.02] active:scale-[0.98] transition-all group flex-1 lg:flex-none">
                 <Link href="/admin">
                   <ShieldCheck className="w-5 h-5 mr-3" />
-                  Supervisor Portal
+                  Exit Preview
                 </Link>
               </Button>
             )}
