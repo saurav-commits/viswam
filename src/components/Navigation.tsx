@@ -55,6 +55,7 @@ export function SidebarNav() {
   };
 
   const displayName = (profile as any)?.displayName || user?.displayName || 'Student';
+  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
 
   return (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-64 p-4 shrink-0 hidden md:flex">
@@ -79,6 +80,21 @@ export function SidebarNav() {
             {item.name}
           </Link>
         ))}
+
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className={cn(
+              "flex items-center gap-3 px-3 py-2 mt-4 rounded-xl text-sm font-bold transition-all group border border-cyan-500/20",
+              pathname === '/admin' 
+                ? "bg-cyan-500/20 text-cyan-400" 
+                : "text-cyan-400/70 hover:text-cyan-400 hover:bg-cyan-500/10"
+            )}
+          >
+            <ShieldCheck className="w-5 h-5" />
+            Supervisor Portal
+          </Link>
+        )}
       </nav>
 
       <div className="mt-auto space-y-4">
@@ -200,6 +216,22 @@ export function TopNav({ title }: { title: string }) {
                     {item.name}
                   </Link>
                 ))}
+
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 mt-4 rounded-xl text-sm font-bold transition-all border border-cyan-500/20",
+                      pathname === '/admin' 
+                        ? "bg-cyan-500/20 text-cyan-400" 
+                        : "text-cyan-400 hover:bg-cyan-500/10"
+                    )}
+                  >
+                    <ShieldCheck className="w-5 h-5" />
+                    Supervisor Portal
+                  </Link>
+                )}
+
                 <Link
                   href="/dashboard/profile"
                   className={cn(
