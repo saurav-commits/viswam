@@ -18,13 +18,15 @@
     },
     "Exam": {
       "title": "Exam",
-      "description": "A structured academic test generated from notes or uploaded papers.",
+      "description": "An academic test which can be an interactive quiz or a PDF document with an answer key.",
       "type": "object",
       "properties": {
         "title": { "type": "string" },
         "durationMinutes": { "type": "number" },
         "totalMarks": { "type": "number" },
         "status": { "type": "string", "enum": ["draft", "published"] },
+        "pdfData": { "type": "string", "description": "Base64 or URL of the exam PDF." },
+        "answerKey": { "type": "string", "description": "The correct answers for students to review." },
         "questions": {
           "type": "array",
           "items": {
@@ -33,14 +35,13 @@
               "text": { "type": "string" },
               "type": { "type": "string", "enum": ["mcq", "true_false", "short_answer"] },
               "options": { "type": "array", "items": { "type": "string" } },
-              "correctAnswer": { "type": "string" },
-              "explanation": { "type": "string" }
+              "correctAnswer": { "type": "string" }
             }
           }
         },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["title", "questions"]
+      "required": ["title"]
     },
     "ExamAttempt": {
       "title": "ExamAttempt",
@@ -53,6 +54,7 @@
         "totalMarks": { "type": "number" },
         "status": { "type": "string", "enum": ["started", "completed"] },
         "answers": { "type": "object" },
+        "selfReportedMarks": { "type": "number" },
         "startedAt": { "type": "string", "format": "date-time" },
         "completedAt": { "type": "string", "format": "date-time" }
       },
