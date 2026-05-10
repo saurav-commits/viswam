@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useEffect } from 'react';
@@ -65,6 +64,19 @@ export default function StudentDashboard() {
     return (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Student';
   }, [isAdmin, profile, user?.displayName]);
 
+  // Format seconds into 00h 00m 00s
+  const formatTime = (totalSeconds: number) => {
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = Math.floor(totalSeconds % 60);
+    return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+  };
+
+  const todayTime = (profile as any)?.dailyTimeSeconds || 0;
+  const totalTime = (profile as any)?.totalTimeSeconds || 0;
+  const activeDays = (profile as any)?.activeDaysCount || 1;
+  const averageTime = totalTime / activeDays;
+
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(10));
@@ -84,7 +96,6 @@ export default function StudentDashboard() {
   const { data: dbCourses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
   const { data: dbTests, loading: testsLoading } = useCollection(db ? testsQuery : null);
 
-  // If loading or if admin and NOT in preview mode (meaning they should be redirected), show loader
   if (authLoading || (isAdmin && !isPreview)) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -160,8 +171,9 @@ export default function StudentDashboard() {
                      <MonitorPlay className="w-6 h-6 text-primary" />
                    </div>
                    <div>
-                     <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Watch Time</p>
-                     <h4 className="text-white font-bold text-2xl">12.4h</h4>
+                     <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Today's Activity</p>
+                     <h4 className="text-white font-bold text-xl">{formatTime(todayTime)}</h4>
+                     <p className="text-[9px] text-muted-foreground mt-0.5 font-medium">Avg: {formatTime(averageTime)}/day</p>
                    </div>
                 </Card>
                 <Card className="bg-[#1A1F2C] border-none rounded-3xl p-6 flex items-center gap-5">
