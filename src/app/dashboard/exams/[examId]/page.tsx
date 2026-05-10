@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect, use } from 'react';
@@ -48,7 +49,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
 
   useEffect(() => {
     if (exam && timeLeft === null && phase === 'test') {
-      setTimeLeft(exam.durationMinutes * 60);
+      setTimeLeft((exam.durationMinutes || 60) * 60);
     }
   }, [exam, timeLeft, phase]);
 
@@ -83,7 +84,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
       userId: user.uid,
       examId: examId,
       score: marksValue,
-      totalMarks: exam.totalMarks,
+      totalMarks: exam.totalMarks || 100,
       selfReportedMarks: marksValue,
       status: 'completed',
       completedAt: timestamp,
@@ -93,14 +94,14 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
     const performanceData = {
       userId: user.uid,
       testId: examId,
-      testName: exam.title,
+      testName: exam.title || 'Untitled Exam',
       score: marksValue,
-      totalScore: exam.totalMarks,
+      totalScore: exam.totalMarks || 100,
       date: timestamp,
       topics: ['Paper-based Exam']
     };
 
-    // Non-blocking write for Exam Attempt
+    // Non-blocking writes with guaranteed values
     addDoc(collection(db, 'examAttempts'), attemptData)
       .catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -110,7 +111,6 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
         }));
       });
 
-    // Non-blocking write for Performance Result (to ensure it shows in reports instantly)
     addDoc(collection(db, 'testResults'), performanceData)
       .catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -120,7 +120,6 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
         }));
       });
 
-    // Instant UI transition
     setPhase('results');
     setIsSubmitting(false);
   };
@@ -144,7 +143,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
           </div>
           <div className="bg-secondary rounded-[2rem] p-8 flex flex-col items-center justify-center gap-2">
              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Your Reported Score</span>
-             <h3 className="text-6xl font-black text-foreground">{selfReportedMarks}<span className="text-2xl text-muted-foreground">/{exam.totalMarks}</span></h3>
+             <h3 className="text-6xl font-black text-foreground">{selfReportedMarks}<span className="text-2xl text-muted-foreground">/{exam.totalMarks || 100}</span></h3>
           </div>
           <Button 
             onClick={() => router.push('/dashboard/report')}
@@ -271,7 +270,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
                       className="h-20 text-4xl font-black text-center bg-secondary border-none rounded-[2rem] focus-visible:ring-primary/20"
                     />
                     <div className="absolute right-6 top-1/2 -translate-y-1/2 text-muted-foreground font-black text-xl">
-                      / {exam.totalMarks}
+                      / {exam.totalMarks || 100}
                     </div>
                   </div>
                 </div>

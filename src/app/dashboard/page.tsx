@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useEffect, useState } from 'react';
+import { useMemo, useEffect, useState, Suspense } from 'react';
 import { TopNav } from '@/components/Navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,7 @@ import { DailyQuiz } from '@/components/DailyQuiz';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
-export default function StudentDashboard() {
+function DashboardContent() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
@@ -60,7 +60,6 @@ export default function StudentDashboard() {
 
   const { data: profile } = useDoc(profileRef);
 
-  // Synchronize local timer with Firestore and start ticking
   useEffect(() => {
     if (profile && (profile as any).dailyTimeSeconds !== undefined) {
       setLiveTodayTime((profile as any).dailyTimeSeconds);
@@ -121,27 +120,15 @@ export default function StudentDashboard() {
   const { data: userResults } = useCollection(db ? testResultsQuery : null);
   const { data: userAttendance } = useCollection(db ? attendanceQuery : null);
 
-  // Calculate Dynamic Mock Rank
   const mockRank = useMemo(() => {
     if (!userResults || !userAttendance) return '#--';
-    
-    // Factors for ranking:
-    // 1. Average Test Percentage (Weight: 60)
-    // 2. Attendance Count (Weight: 20)
-    // 3. Time Spent (Weight: 20)
-    
     const avgScore = userResults.length > 0 
       ? userResults.reduce((acc, curr: any) => acc + (curr.score / (curr.totalScore || 100)), 0) / userResults.length 
       : 0;
-    
-    const attendanceFactor = Math.min(userAttendance.length / 30, 1); // Goal: 30 days active
-    const timeFactor = Math.min(totalTime / (3600 * 50), 1); // Goal: 50 hours total
-    
+    const attendanceFactor = Math.min(userAttendance.length / 30, 1);
+    const timeFactor = Math.min(totalTime / (3600 * 50), 1);
     const performanceScore = (avgScore * 60) + (attendanceFactor * 20) + (timeFactor * 20);
-    
-    // Assume a pool of 12,450 students. High score = low rank number.
     if (performanceScore === 0) return '#10k+';
-    
     const calculatedRank = Math.max(1, Math.floor(10000 - (performanceScore * 99.5)));
     return `#${calculatedRank.toLocaleString()}`;
   }, [userResults, userAttendance, totalTime]);
@@ -164,7 +151,7 @@ export default function StudentDashboard() {
         
         <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pt-4">
           <div className="space-y-2">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-headline font-bold text-white tracking-tight">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-headline font-bold text-foreground tracking-tight">
               Hello, {firstName}! 👋
             </h1>
             <p className="text-muted-foreground text-base md:text-lg font-medium max-w-md">
@@ -199,12 +186,12 @@ export default function StudentDashboard() {
                 <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Personalized Insights</h2>
               </div>
               
-              <Card className="bg-[#1A1F2C] border-none rounded-[2rem] overflow-hidden shadow-2xl relative">
-                <div className="absolute top-0 right-0 w-48 h-48 bg-primary/10 blur-[60px] rounded-full -mr-24 -mt-24" />
+              <Card className="bg-card border border-border rounded-[2rem] overflow-hidden shadow-sm relative">
+                <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 blur-[60px] rounded-full -mr-24 -mt-24" />
                 <CardContent className="p-8 space-y-6 relative z-10">
-                  <div className="bg-white/5 p-6 md:p-8 rounded-[1.5rem] border border-white/5 backdrop-blur-sm">
-                    <p className="text-base md:text-lg text-foreground/90 leading-relaxed font-medium">
-                      "Based on your recent tests, you're excelling in <span className="text-primary">Ray Optics</span>. We suggest focusing on <span className="text-accent">Fluids</span> to maintain your rank."
+                  <div className="bg-secondary p-6 md:p-8 rounded-[1.5rem] border border-border">
+                    <p className="text-base md:text-lg text-foreground leading-relaxed font-medium">
+                      "Based on your recent tests, you're excelling in <span className="text-primary">Ray Optics</span>. We suggest focusing on <span className="text-primary/70">Fluids</span> to maintain your rank."
                     </p>
                   </div>
                   <Button asChild variant="link" className="p-0 h-auto text-primary text-sm font-bold hover:no-underline group">
@@ -216,23 +203,23 @@ export default function StudentDashboard() {
               </Card>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Card className="bg-[#1A1F2C] border-none rounded-3xl p-6 flex items-center gap-5">
+                <Card className="bg-card border border-border rounded-3xl p-6 flex items-center gap-5">
                    <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
                      <MonitorPlay className="w-6 h-6 text-primary" />
                    </div>
                    <div>
                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Today's Activity</p>
-                     <h4 className="text-white font-bold text-xl">{formatTime(liveTodayTime)}</h4>
+                     <h4 className="text-foreground font-bold text-xl">{formatTime(liveTodayTime)}</h4>
                      <p className="text-[9px] text-muted-foreground mt-0.5 font-medium">Avg: {formatTime(averageTime)}/day</p>
                    </div>
                 </Card>
-                <Card className="bg-[#1A1F2C] border-none rounded-3xl p-6 flex items-center gap-5">
-                   <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center shrink-0">
-                     <Activity className="w-6 h-6 text-accent" />
+                <Card className="bg-card border border-border rounded-3xl p-6 flex items-center gap-5">
+                   <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+                     <Activity className="w-6 h-6 text-primary" />
                    </div>
                    <div>
                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Mock Rank</p>
-                     <h4 className="text-white font-bold text-2xl">{mockRank}</h4>
+                     <h4 className="text-foreground font-bold text-2xl">{mockRank}</h4>
                      <p className="text-[9px] text-muted-foreground mt-0.5 font-medium">Based on performance</p>
                    </div>
                 </Card>
@@ -245,21 +232,21 @@ export default function StudentDashboard() {
                   <Video className="w-4 h-4 text-primary" />
                   <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Recent Sessions</h2>
                 </div>
-                <Link href="/dashboard/sessions" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-white transition-colors">Library</Link>
+                <Link href="/dashboard/sessions" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-foreground transition-colors">Library</Link>
               </div>
               
               <div className="flex gap-6 overflow-x-auto pb-4 no-scrollbar">
                 {sessionsLoading ? (
                   [1, 2, 3].map((i) => (
-                    <div key={i} className="min-w-[320px] h-[360px] bg-white/5 rounded-[2.5rem] animate-pulse" />
+                    <div key={i} className="min-w-[320px] h-[360px] bg-secondary rounded-[2.5rem] animate-pulse" />
                   ))
                 ) : (
                   dbSessions?.map((session: any, idx) => (
-                    <Card key={session.id} className={cn("min-w-[320px] md:min-w-[380px] border-none rounded-[2.5rem] overflow-hidden group transition-all duration-500", idx % 3 === 0 ? "bg-[#8AC7FF]" : idx % 3 === 1 ? "bg-[#EE8B60]" : "bg-[#C7D2FE]")}>
+                    <Card key={session.id} className={cn("min-w-[320px] md:min-w-[380px] border-none rounded-[2.5rem] overflow-hidden group transition-all duration-500 shadow-sm", idx % 3 === 0 ? "bg-[#C7D2FE]" : idx % 3 === 1 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]")}>
                       <CardContent className="p-0">
                         <div className="p-6 space-y-5">
                           <Link href={`/dashboard/sessions/${session.id}`} className="block">
-                            <div className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg cursor-pointer">
+                            <div className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-md cursor-pointer">
                               {session.thumbnailUrl ? (
                                 <Image src={session.thumbnailUrl} alt={session.title} fill className="object-cover transition-transform duration-700 group-hover:scale-110" unoptimized />
                               ) : (
@@ -295,10 +282,10 @@ export default function StudentDashboard() {
               </div>
               <div className="grid grid-cols-1 gap-6">
                 {coursesLoading ? (
-                  [1, 2].map(i => <div key={i} className="h-48 bg-white/5 rounded-[2.5rem] animate-pulse" />)
+                  [1, 2].map(i => <div key={i} className="h-48 bg-secondary rounded-[2.5rem] animate-pulse" />)
                 ) : (
                   dbCourses?.slice(0, 2).map((course: any) => (
-                    <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-10 relative overflow-hidden group min-h-[220px] transition-all shadow-xl shadow-slate-200" style={{ backgroundColor: course.color || '#8AC7FF' }}>
+                    <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-10 relative overflow-hidden group min-h-[220px] transition-all shadow-sm" style={{ backgroundColor: course.color || '#C7D2FE' }}>
                       <div className="relative z-10 space-y-2">
                         <div className="bg-slate-900/10 backdrop-blur-md px-4 py-1.5 rounded-full inline-block">
                            <h4 className="font-black text-slate-900 text-2xl tracking-tighter italic uppercase">{course.targetExam}</h4>
@@ -320,14 +307,14 @@ export default function StudentDashboard() {
                   <FileText className="w-4 h-4 text-primary" />
                   <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Recent Tests</h2>
                 </div>
-                <Link href="/dashboard/tests" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-white">Library</Link>
+                <Link href="/dashboard/exams" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-foreground">Library</Link>
               </div>
               <div className="space-y-4">
                 {testsLoading ? (
-                  [1, 2].map(i => <div key={i} className="h-24 bg-white/5 rounded-3xl animate-pulse" />)
+                  [1, 2].map(i => <div key={i} className="h-24 bg-secondary rounded-3xl animate-pulse" />)
                 ) : (
                   dbTests?.map((test: any, idx) => (
-                    <Card key={test.id} className={cn("border-none rounded-[2.2rem] overflow-hidden transition-all", idx % 2 === 0 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]")}>
+                    <Card key={test.id} className={cn("border-none rounded-[2.2rem] overflow-hidden transition-all shadow-sm", idx % 2 === 0 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]")}>
                       <CardContent className="p-6 flex items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                           <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
@@ -335,11 +322,11 @@ export default function StudentDashboard() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="font-bold text-slate-900 text-base leading-tight truncate">{test.title}</h4>
-                            <p className="text-slate-800 text-[10px] font-bold uppercase tracking-wider opacity-60">Score: {test.totalScore}</p>
+                            <p className="text-slate-800 text-[10px] font-bold uppercase tracking-wider opacity-60">Score: {test.totalScore || 100}</p>
                           </div>
                         </div>
                         <Button asChild size="icon" className="bg-slate-900/10 hover:bg-slate-900/20 text-slate-900 rounded-full shrink-0">
-                          <Link href="/dashboard/tests">
+                          <Link href="/dashboard/exams">
                             <ChevronRight className="w-4 h-4" />
                           </Link>
                         </Button>
@@ -353,5 +340,13 @@ export default function StudentDashboard() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function StudentDashboard() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-8 h-8 text-primary animate-spin" /></div>}>
+      <DashboardContent />
+    </Suspense>
   );
 }
