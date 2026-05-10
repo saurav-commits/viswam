@@ -78,35 +78,35 @@ export default function ExamForgePage() {
       createdAt: new Date().toISOString()
     };
 
+    // Initiate write without awaiting to ensure "instant" feel
     addDoc(collection(db, 'exams'), examData)
-      .then(() => {
-        toast({ title: 'Exam Published', description: 'Students can now take this test.' });
-        router.push('/admin');
-      })
       .catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: 'exams',
           operation: 'create',
           requestResourceData: examData
         }));
-      })
-      .finally(() => setIsSaving(false));
+      });
+
+    // Instant feedback and redirect
+    toast({ title: 'Exam Published', description: 'Test is now live for students.' });
+    router.push('/admin');
   };
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-4xl mx-auto pt-12 px-6 flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-card shadow-sm">
+        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary shadow-sm">
           <ArrowLeft className="w-6 h-6" />
         </Button>
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-black text-foreground">Exam Forge</h1>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">Exam Forge</h1>
           <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Document-Based Test Creator</p>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-6 mt-12 space-y-8">
-        <Card className="bg-card border-none rounded-[2.5rem] p-8 shadow-xl space-y-8">
+        <Card className="bg-card border border-border rounded-[2.5rem] p-8 shadow-sm space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-6">
               <div className="space-y-2">
@@ -115,7 +115,7 @@ export default function ExamForgePage() {
                   placeholder="e.g. Physics Final Mock"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="h-14 bg-secondary border-none rounded-2xl font-bold"
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -125,7 +125,7 @@ export default function ExamForgePage() {
                     type="number"
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
-                    className="h-14 bg-secondary border-none rounded-2xl font-bold"
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
                   />
                 </div>
                 <div className="space-y-2">
@@ -134,7 +134,7 @@ export default function ExamForgePage() {
                     type="number"
                     value={totalMarks}
                     onChange={(e) => setTotalMarks(e.target.value)}
-                    className="h-14 bg-secondary border-none rounded-2xl font-bold"
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
                   />
                 </div>
               </div>
@@ -147,14 +147,14 @@ export default function ExamForgePage() {
                   onClick={() => pdfInputRef.current?.click()}
                   className={cn(
                     "h-32 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 cursor-pointer transition-all",
-                    pdfData ? "border-green-500/50 bg-green-500/10" : "border-border bg-secondary hover:bg-card hover:border-primary/50"
+                    pdfData ? "border-green-500/50 bg-green-500/5" : "border-border bg-secondary hover:bg-card hover:border-primary/50"
                   )}
                 >
                   <input type="file" ref={pdfInputRef} onChange={(e) => handleFileUpload(e, 'paper')} accept="application/pdf" className="hidden" />
                   {pdfData ? (
                     <div className="flex flex-col items-center gap-1">
                       <Check className="w-6 h-6 text-green-500" />
-                      <span className="text-[10px] font-bold text-green-500 max-w-[150px] truncate">{pdfName}</span>
+                      <span className="text-[10px] font-bold text-green-600 max-w-[150px] truncate">{pdfName}</span>
                       <button onClick={(e) => { e.stopPropagation(); setPdfData(null); }} className="text-[9px] text-destructive font-black uppercase mt-1">Change</button>
                     </div>
                   ) : (
@@ -172,14 +172,14 @@ export default function ExamForgePage() {
                   onClick={() => keyInputRef.current?.click()}
                   className={cn(
                     "h-32 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 cursor-pointer transition-all",
-                    keyPdfData ? "border-green-500/50 bg-green-500/10" : "border-border bg-secondary hover:bg-card hover:border-primary/50"
+                    keyPdfData ? "border-green-500/50 bg-green-500/5" : "border-border bg-secondary hover:bg-card hover:border-primary/50"
                   )}
                 >
                   <input type="file" ref={keyInputRef} onChange={(e) => handleFileUpload(e, 'key')} accept="application/pdf" className="hidden" />
                   {keyPdfData ? (
                     <div className="flex flex-col items-center gap-1">
                       <Check className="w-6 h-6 text-green-500" />
-                      <span className="text-[10px] font-bold text-green-500 max-w-[150px] truncate">{keyPdfName}</span>
+                      <span className="text-[10px] font-bold text-green-600 max-w-[150px] truncate">{keyPdfName}</span>
                       <button onClick={(e) => { e.stopPropagation(); setKeyPdfData(null); }} className="text-[9px] text-destructive font-black uppercase mt-1">Change</button>
                     </div>
                   ) : (
@@ -193,7 +193,7 @@ export default function ExamForgePage() {
             </div>
           </div>
 
-          <div className="p-6 bg-secondary rounded-[2rem] flex items-center justify-between shadow-lg">
+          <div className="p-6 bg-secondary rounded-[2rem] flex items-center justify-between">
              <div className="space-y-1">
                <h4 className="text-foreground font-black text-lg">Ready to publish?</h4>
                <p className="text-muted-foreground text-xs font-medium">Students will see the Paper first, then the Key.</p>
@@ -201,7 +201,7 @@ export default function ExamForgePage() {
              <Button 
                onClick={handleSaveExam}
                disabled={isSaving || !pdfData || !keyPdfData || !title}
-               className="h-14 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-black px-10 shadow-xl"
+               className="h-14 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-black px-10 shadow-lg shadow-primary/20"
              >
                {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Check className="w-5 h-5 mr-2" />}
                PUBLISH TEST

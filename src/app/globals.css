@@ -71,7 +71,3 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-
-.frosted-glass {
-  @apply bg-white/5 backdrop-blur-lg border border-white/10;
-}
