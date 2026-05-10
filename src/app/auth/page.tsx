@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,17 +5,15 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card } from '@/components/ui/card';
 import { 
   ArrowLeft, 
   Loader2, 
   Mail, 
   Lock, 
-  ChevronRight, 
   UserPlus, 
   LogIn, 
   Sparkles,
-  KeyRound
+  Chrome
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useFirestore, useUser } from '@/firebase';
@@ -25,6 +22,8 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   updateProfile,
+  GoogleAuthProvider,
+  signInWithPopup,
   User as FirebaseUser
 } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
@@ -46,10 +45,13 @@ export default function AuthPage() {
   const { toast } = useToast();
   const { user: currentUser, loading: userLoading } = useUser();
 
-  const handleRedirect = (user: FirebaseUser) => {
-    const isAdmin = user.email && ADMIN_EMAILS.includes(user.email);
-    router.replace(isAdmin ? '/admin' : '/dashboard');
-  };
+  // Instant login check
+  useEffect(() => {
+    if (currentUser && !userLoading) {
+      const isAdmin = currentUser.email && ADMIN_EMAILS.includes(currentUser.email);
+      router.replace(isAdmin ? '/admin' : '/dashboard');
+    }
+  }, [currentUser, userLoading, router]);
 
   const syncUserProfile = async (user: FirebaseUser, name?: string) => {
     if (!db) return;
@@ -78,6 +80,20 @@ export default function AuthPage() {
     return existingData;
   };
 
+  const handleGoogleSignIn = async () => {
+    if (!auth || !db) return;
+    setIsLoading(true);
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      await syncUserProfile(result.user);
+      // Success will trigger the useEffect redirect
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
+      setIsLoading(false);
+    }
+  };
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth || !db) return;
@@ -86,19 +102,14 @@ export default function AuthPage() {
     try {
       if (authMode === 'login') {
         const result = await signInWithEmailAndPassword(auth, email, password);
-        const profileData = await syncUserProfile(result.user);
-        if (profileData?.displayName && profileData?.nationality) {
-          handleRedirect(result.user);
-        } else {
-          router.replace('/auth/setup');
-        }
+        await syncUserProfile(result.user);
       } else if (authMode === 'signup') {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         if (result.user && displayName) {
           await updateProfile(result.user, { displayName });
         }
         await syncUserProfile(result.user, displayName);
-        router.replace('/auth/setup');
+        router.push('/auth/setup');
       } else {
         await sendPasswordResetEmail(auth, email);
         toast({
@@ -135,10 +146,10 @@ export default function AuthPage() {
       
       <Link href="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-white transition-colors mb-12 relative z-10">
         <ArrowLeft className="w-5 h-5" />
-        <span className="font-medium">Back</span>
+        <span className="font-medium">Back to Home</span>
       </Link>
 
-      <div className="w-full max-w-md mx-auto space-y-10 relative z-10">
+      <div className="w-full max-w-md mx-auto space-y-8 relative z-10">
         <div className="space-y-6">
           <div className="flex bg-white/5 p-1 rounded-2xl border border-white/10">
             <button 
@@ -171,83 +182,101 @@ export default function AuthPage() {
           </div>
         </div>
 
-        <form onSubmit={handleAuth} className="space-y-6">
-          <div className="space-y-4">
-            {authMode === 'signup' && (
-              <div className="space-y-2">
-                <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
-                <div className="relative">
-                  <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
-                  <Input 
-                    placeholder="e.g. Rahul Sharma" 
-                    className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    required={authMode === 'signup'}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Email Address</Label>
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
-                <Input 
-                  type="email"
-                  placeholder="name@example.com" 
-                  className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            {authMode !== 'forgot' && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between px-1">
-                  <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em]">Password</Label>
-                  {authMode === 'login' && (
-                    <button 
-                      type="button" 
-                      onClick={() => setAuthMode('forgot')}
-                      className="text-[10px] font-bold text-primary hover:underline uppercase tracking-wider"
-                    >
-                      Forgot?
-                    </button>
-                  )}
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
-                  <Input 
-                    type="password"
-                    placeholder="••••••••" 
-                    className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required={authMode !== 'forgot'}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all" disabled={isLoading}>
-            {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : authMode === 'login' ? 'Login' : authMode === 'signup' ? 'Create Account' : 'Send Link'}
+        <div className="space-y-6">
+          <Button 
+            onClick={handleGoogleSignIn}
+            disabled={isLoading}
+            variant="outline"
+            className="w-full h-14 rounded-2xl border-white/10 bg-white/5 text-white hover:bg-white/10 font-bold flex items-center justify-center gap-3 transition-all"
+          >
+            <Chrome className="w-5 h-5 text-primary" />
+            Continue with Google
           </Button>
 
-          {authMode === 'forgot' && (
-            <Button 
-              type="button" 
-              variant="ghost" 
-              className="w-full h-12 rounded-2xl text-muted-foreground"
-              onClick={() => setAuthMode('login')}
-            >
-              Back to Login
+          <div className="relative py-2 flex items-center">
+            <div className="flex-grow border-t border-white/10"></div>
+            <span className="flex-shrink mx-4 text-[10px] text-muted-foreground font-bold uppercase">or email</span>
+            <div className="flex-grow border-t border-white/10"></div>
+          </div>
+
+          <form onSubmit={handleAuth} className="space-y-6">
+            <div className="space-y-4">
+              {authMode === 'signup' && (
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
+                  <div className="relative">
+                    <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
+                    <Input 
+                      placeholder="e.g. Rahul Sharma" 
+                      className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      required={authMode === 'signup'}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Email Address</Label>
+                <div className="relative">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
+                  <Input 
+                    type="email"
+                    placeholder="name@example.com" 
+                    className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              {authMode !== 'forgot' && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between px-1">
+                    <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em]">Password</Label>
+                    {authMode === 'login' && (
+                      <button 
+                        type="button" 
+                        onClick={() => setAuthMode('forgot')}
+                        className="text-[10px] font-bold text-primary hover:underline uppercase tracking-wider"
+                      >
+                        Forgot?
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
+                    <Input 
+                      type="password"
+                      placeholder="••••••••" 
+                      className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required={authMode !== 'forgot'}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all" disabled={isLoading}>
+              {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : authMode === 'login' ? 'Login' : authMode === 'signup' ? 'Create Account' : 'Send Reset Link'}
             </Button>
-          )}
-        </form>
+
+            {authMode === 'forgot' && (
+              <Button 
+                type="button" 
+                variant="ghost" 
+                className="w-full h-12 rounded-2xl text-muted-foreground"
+                onClick={() => setAuthMode('login')}
+              >
+                Back to Login
+              </Button>
+            )}
+          </form>
+        </div>
       </div>
     </div>
   );
