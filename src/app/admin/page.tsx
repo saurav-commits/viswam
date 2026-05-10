@@ -24,7 +24,8 @@ import {
   Globe,
   Bell,
   ArrowUpRight,
-  Check
+  Check,
+  GraduationCap
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,9 +59,11 @@ export default function SuperuserDashboard() {
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [isNotifyOpen, setIsNotifyOpen] = useState(false);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [isCourseUploadOpen, setIsCourseUploadOpen] = useState(false);
   
   const [newSession, setNewSession] = useState({ title: '', url: '' });
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
+  const [newCourse, setNewCourse] = useState({ title: '', targetExam: '', price: '', description: '' });
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -89,7 +92,7 @@ export default function SuperuserDashboard() {
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'courses'), limit(5));
+    return query(collection(db, 'courses'), limit(10));
   }, [db]);
 
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
@@ -135,6 +138,24 @@ export default function SuperuserDashboard() {
     setIsSubmitting(false);
   };
 
+  const handleAddCourse = () => {
+    if (!db || !newCourse.title || !newCourse.targetExam) return;
+    setIsSubmitting(true);
+    const courseData = {
+      ...newCourse,
+      color: '#8AC7FF',
+      createdAt: new Date().toISOString(),
+      thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/600/400`
+    };
+    addDoc(collection(db, 'courses'), courseData).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create', requestResourceData: courseData }));
+    });
+    toast({ title: "Success", description: "Course uploaded successfully." });
+    setIsCourseUploadOpen(false);
+    setNewCourse({ title: '', targetExam: '', price: '', description: '' });
+    setIsSubmitting(false);
+  };
+
   const toggleCourseSelection = (id: string) => {
     setSelectedCourses(prev => 
       prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
@@ -160,7 +181,7 @@ export default function SuperuserDashboard() {
               <ShieldCheck className="w-7 h-7 text-white/90" />
             </div>
             <div className="space-y-0.5">
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight leading-none">Superuser Dashboard</h1>
+              <h1 className="text-2xl font-black text-slate-800 tracking-tight leading-none">Supervisor Portal</h1>
               <p className="text-sm text-slate-400 font-bold uppercase tracking-wider">Administrative controls.</p>
             </div>
           </div>
@@ -172,7 +193,6 @@ export default function SuperuserDashboard() {
         <section className="space-y-6">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Web & App Statistics</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Userbase Card */}
             <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm md:row-span-2">
               <div className="space-y-1">
                 <span className="text-sm font-black text-slate-700">Userbase</span>
@@ -187,7 +207,6 @@ export default function SuperuserDashboard() {
               </div>
             </Card>
 
-            {/* Activity Status Card */}
             <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm">
               <div className="space-y-1">
                 <span className="text-sm font-black text-slate-700">Activity Status</span>
@@ -197,32 +216,13 @@ export default function SuperuserDashboard() {
                 <span className="text-xs text-green-600 font-bold uppercase tracking-widest">Operational</span>
                 <div className="relative w-8 h-8">
                   <svg className="w-8 h-8 transform -rotate-90">
-                    <circle
-                      cx="16"
-                      cy="16"
-                      r="14"
-                      stroke="currentColor"
-                      strokeWidth="3.5"
-                      fill="transparent"
-                      className="text-slate-200"
-                    />
-                    <circle
-                      cx="16"
-                      cy="16"
-                      r="14"
-                      stroke="currentColor"
-                      strokeWidth="3.5"
-                      fill="transparent"
-                      strokeDasharray={88}
-                      strokeDashoffset={88 * 0.01}
-                      className="text-green-600"
-                    />
+                    <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="3.5" fill="transparent" className="text-slate-200" />
+                    <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="3.5" fill="transparent" strokeDasharray={88} strokeDashoffset={88 * 0.01} className="text-green-600" />
                   </svg>
                 </div>
               </div>
             </Card>
 
-            {/* Domain Status Card */}
             <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm">
               <div className="space-y-1">
                 <span className="text-sm font-black text-slate-700">Domain Status</span>
@@ -242,8 +242,12 @@ export default function SuperuserDashboard() {
         </section>
 
         <section className="space-y-6">
-          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Sessions</h2>
+          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Management & Actions</h2>
           <div className="space-y-3">
+            <button onClick={() => setIsCourseUploadOpen(true)} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-[#E2E6ED] hover:bg-[#D6DAE3] transition-all group">
+              <span className="text-base font-black text-slate-700">Upload courses</span>
+              <GraduationCap className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition-colors" />
+            </button>
             <button onClick={() => setIsUploadOpen(true)} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-[#E2E6ED] hover:bg-[#D6DAE3] transition-all group">
               <span className="text-base font-black text-slate-700">Schedule live sessions</span>
               <Upload className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition-colors" />
@@ -270,6 +274,7 @@ export default function SuperuserDashboard() {
         </section>
       </div>
 
+      {/* Notify Dialog */}
       <Dialog open={isNotifyOpen} onOpenChange={setIsNotifyOpen}>
         <DialogContent className="bg-white border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-8 shadow-2xl ring-1 ring-black/5">
           <div className="flex justify-between items-start">
@@ -283,24 +288,21 @@ export default function SuperuserDashboard() {
               </button>
             </DialogClose>
           </div>
-
           <div className="space-y-6">
             <div className="space-y-3">
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-300 ml-1">Notification Information</p>
               <Input 
                 placeholder="Title" 
-                className="h-16 bg-white border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-900 px-6 focus-visible:ring-0 focus-visible:border-blue-500/20 transition-all placeholder:text-slate-200"
+                className="h-16 bg-white border-2 border-slate-50 rounded-2xl text-lg font-bold px-6"
                 value={newAnnouncement.title}
                 onChange={(e) => setNewAnnouncement({...newAnnouncement, title: e.target.value})}
               />
               <Input 
                 placeholder="Body" 
-                className="h-16 bg-white border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-900 px-6 focus-visible:ring-0 focus-visible:border-blue-500/20 transition-all placeholder:text-slate-200"
+                className="h-16 bg-white border-2 border-slate-50 rounded-2xl text-lg font-bold px-6"
                 value={newAnnouncement.content}
                 onChange={(e) => setNewAnnouncement({...newAnnouncement, content: e.target.value})}
               />
             </div>
-
             <div className="space-y-3">
               <p className="text-[10px] font-black uppercase tracking-wider text-slate-300 ml-1">Course-specificity</p>
               <div className="flex flex-wrap gap-2">
@@ -310,51 +312,71 @@ export default function SuperuserDashboard() {
                     onClick={() => toggleCourseSelection(course.id)}
                     className={cn(
                       "px-5 py-2 rounded-xl text-xs font-bold transition-all border-2",
-                      selectedCourses.includes(course.id)
-                        ? "bg-blue-500 border-blue-500 text-white"
-                        : "bg-slate-50 border-slate-50 text-slate-400 hover:border-slate-100"
+                      selectedCourses.includes(course.id) ? "bg-blue-500 border-blue-500 text-white" : "bg-slate-50 border-slate-50 text-slate-400"
                     )}
                   >
                     {course.title.toLowerCase().replace(/\s+/g, '')}
                   </button>
-                )) || ['course1', 'course2', 'course3'].map(c => (
-                  <button key={c} className="px-5 py-2 rounded-xl bg-slate-50 border-2 border-slate-50 text-xs font-bold text-slate-400">{c}</button>
                 ))}
               </div>
             </div>
           </div>
-
-          <Button 
-            onClick={handleSendNotification}
-            disabled={isSubmitting}
-            className="w-full h-16 rounded-full bg-[#0052FF] hover:bg-[#0047e0] text-white font-black text-sm uppercase tracking-widest shadow-2xl shadow-blue-500/20 transition-all active:scale-[0.98]"
-          >
+          <Button onClick={handleSendNotification} disabled={isSubmitting} className="w-full h-16 rounded-full bg-[#0052FF] hover:bg-[#0047e0] text-white font-black uppercase tracking-widest shadow-2xl">
             {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Send out notification"}
           </Button>
         </DialogContent>
       </Dialog>
 
+      {/* Session Upload Dialog */}
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
         <DialogContent className="bg-white border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-black">Upload Session</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <Input 
-              placeholder="Session Title" 
-              className="h-14 bg-slate-50 border-none rounded-2xl" 
-              value={newSession.title} 
-              onChange={(e) => setNewSession({...newSession, title: e.target.value})} 
-            />
-            <Input 
-              placeholder="YouTube URL" 
-              className="h-14 bg-slate-50 border-none rounded-2xl" 
-              value={newSession.url} 
-              onChange={(e) => setNewSession({...newSession, url: e.target.value})} 
-            />
+            <Input placeholder="Session Title" className="h-14 bg-slate-50 border-none rounded-2xl" value={newSession.title} onChange={(e) => setNewSession({...newSession, title: e.target.value})} />
+            <Input placeholder="YouTube URL" className="h-14 bg-slate-50 border-none rounded-2xl" value={newSession.url} onChange={(e) => setNewSession({...newSession, url: e.target.value})} />
           </div>
           <Button onClick={handleAddSession} disabled={isSubmitting} className="h-14 rounded-2xl bg-slate-900 text-white font-bold">
             {isSubmitting ? "Uploading..." : "Add Session"}
+          </Button>
+        </DialogContent>
+      </Dialog>
+
+      {/* Course Upload Dialog */}
+      <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
+        <DialogContent className="bg-white border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-6 shadow-2xl">
+          <div className="flex justify-between items-start">
+            <div className="space-y-1">
+              <DialogTitle className="text-2xl font-black text-slate-900 leading-none">Upload Course</DialogTitle>
+              <p className="text-xs text-slate-400 font-bold">Define a new learning track for students.</p>
+            </div>
+            <DialogClose asChild>
+              <button className="w-10 h-10 rounded-xl bg-[#F0F2F5] flex items-center justify-center hover:bg-slate-200 transition-colors">
+                <X className="w-5 h-5 text-slate-500" />
+              </button>
+            </DialogClose>
+          </div>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Title</Label>
+              <Input placeholder="e.g. Advanced Thermodynamics" className="h-14 bg-slate-50 border-none rounded-2xl font-bold" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Target Exam</Label>
+              <Input placeholder="e.g. JEE Advanced" className="h-14 bg-slate-50 border-none rounded-2xl font-bold" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Monthly Price</Label>
+              <Input placeholder="e.g. ₹2,500" className="h-14 bg-slate-50 border-none rounded-2xl font-bold" value={newCourse.price} onChange={(e) => setNewCourse({...newCourse, price: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Description</Label>
+              <Textarea placeholder="Course objectives and curriculum overview..." className="min-h-[100px] bg-slate-50 border-none rounded-2xl font-medium" value={newCourse.description} onChange={(e) => setNewCourse({...newCourse, description: e.target.value})} />
+            </div>
+          </div>
+          <Button onClick={handleAddCourse} disabled={isSubmitting} className="w-full h-16 rounded-full bg-slate-900 text-white font-black uppercase tracking-widest shadow-xl transition-all active:scale-95">
+            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Upload Learning Track"}
           </Button>
         </DialogContent>
       </Dialog>
