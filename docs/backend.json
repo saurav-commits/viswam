@@ -16,21 +16,6 @@
       },
       "required": ["uid", "role"]
     },
-    "Session": {
-      "title": "Session",
-      "description": "Information about a live or recorded physics session.",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "tutor": { "type": "string" },
-        "startTime": { "type": "string", "format": "date-time" },
-        "duration": { "type": "number" },
-        "status": { "type": "string", "enum": ["live", "upcoming", "recorded"] },
-        "thumbnailUrl": { "type": "string" },
-        "videoUrl": { "type": "string" }
-      },
-      "required": ["title", "tutor", "startTime", "status"]
-    },
     "Exam": {
       "title": "Exam",
       "description": "A structured academic test generated from notes or uploaded papers.",
@@ -65,27 +50,13 @@
         "userId": { "type": "string" },
         "examId": { "type": "string" },
         "score": { "type": "number" },
+        "totalMarks": { "type": "number" },
         "status": { "type": "string", "enum": ["started", "completed"] },
         "answers": { "type": "object" },
         "startedAt": { "type": "string", "format": "date-time" },
         "completedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "examId", "status"]
-    },
-    "Course": {
-      "title": "Course",
-      "description": "Educational courses available for enrollment.",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "targetExam": { "type": "string" },
-        "price": { "type": "string" },
-        "color": { "type": "string" },
-        "thumbnailUrl": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["title", "targetExam"]
     }
   },
   "auth": {
@@ -96,10 +67,6 @@
       "schema": "UserProfile",
       "description": "User profiles and settings."
     },
-    "/sessions/{sessionId}": {
-      "schema": "Session",
-      "description": "List of all physics sessions."
-    },
     "/exams/{examId}": {
       "schema": "Exam",
       "description": "Generated quizzes and exams."
@@ -107,10 +74,6 @@
     "/examAttempts/{attemptId}": {
       "schema": "ExamAttempt",
       "description": "Records of student test attempts."
-    },
-    "/courses/{courseId}": {
-      "schema": "Course",
-      "description": "List of enrollment courses."
     }
   }
 }

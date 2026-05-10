@@ -3,31 +3,26 @@
 
 import { useMemo, useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useUser, useDoc, useCollection } from '@/firebase';
+import { useFirestore, useUser, useDoc } from '@/firebase';
 import { 
   doc, 
-  query, 
   collection, 
-  where, 
-  setDoc, 
-  addDoc, 
-  serverTimestamp 
+  addDoc 
 } from 'firebase/firestore';
 import { 
-  ArrowLeft, 
   Clock, 
   ChevronLeft, 
   ChevronRight, 
   CheckCircle2, 
   Loader2,
-  AlertCircle,
-  X,
-  Target
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function ExamPlayerPage(props: { params: Promise<{ examId: string }> }) {
   const router = useRouter();
@@ -48,14 +43,12 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
 
   const { data: exam, loading: examLoading } = useDoc(examRef);
 
-  // Initialize timer
   useEffect(() => {
     if (exam && timeLeft === null) {
       setTimeLeft(exam.durationMinutes * 60);
     }
-  }, [exam]);
+  }, [exam, timeLeft]);
 
-  // Timer countdown
   useEffect(() => {
     if (timeLeft === null || timeLeft <= 0 || showResults) return;
     const interval = setInterval(() => {
@@ -64,12 +57,11 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
     return () => clearInterval(interval);
   }, [timeLeft, showResults]);
 
-  // Auto-submit
   useEffect(() => {
     if (timeLeft === 0 && !showResults) {
       handleSubmit();
     }
-  }, [timeLeft]);
+  }, [timeLeft, showResults]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -92,7 +84,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
     return score;
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (!db || !user || !exam) return;
     setIsSubmitting(true);
     const finalScore = calculateScore();
@@ -104,27 +96,20 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
       totalMarks: exam.totalMarks,
       answers,
       status: 'completed',
-      completedAt: new Date().toISOString()
+      completedAt: new Date().toISOString(),
+      startedAt: new Date().toISOString() // Placeholder
     };
 
-    try {
-      await addDoc(collection(db, 'examAttempts'), attemptData);
-      // Also track in standard testResults for the dashboard rank
-      await addDoc(collection(db, 'testResults'), {
-        userId: user.uid,
-        testId: examId,
-        testName: exam.title,
-        score: finalScore,
-        totalScore: exam.totalMarks,
-        date: new Date().toISOString(),
-        topics: ['Competitive Mock']
-      });
-      setShowResults(true);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsSubmitting(false);
-    }
+    addDoc(collection(db, 'examAttempts'), attemptData)
+      .then(() => setShowResults(true))
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'examAttempts',
+          operation: 'create',
+          requestResourceData: attemptData
+        }));
+      })
+      .finally(() => setIsSubmitting(false));
   };
 
   if (examLoading) {
@@ -143,7 +128,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
           </div>
           <div className="space-y-2">
             <h2 className="text-3xl font-black text-slate-900">Exam Complete!</h2>
-            <p className="text-slate-500 font-medium">Results are calculated and synced to your mock rank profile.</p>
+            <p className="text-slate-500 font-medium">Your results have been saved successfully.</p>
           </div>
           <div className="bg-slate-50 rounded-[2rem] p-8 flex flex-col items-center justify-center gap-2">
              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Total Score</span>
@@ -165,7 +150,6 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-body flex flex-col">
-      {/* Header */}
       <header className="sticky top-0 bg-white border-b border-slate-100 z-50 p-4 md:px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -194,7 +178,6 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
       </header>
 
       <div className="flex-1 max-w-7xl mx-auto w-full p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Main Content */}
         <main className="lg:col-span-8 space-y-6">
           <div className="space-y-4">
             <div className="flex justify-between items-end">
@@ -264,7 +247,6 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
           </div>
         </main>
 
-        {/* Side Panel */}
         <aside className="lg:col-span-4 space-y-6">
           <Card className="bg-white border-none rounded-[2.5rem] p-8 shadow-sm space-y-8">
             <div className="space-y-1">
@@ -290,21 +272,6 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
                   </button>
                 );
               })}
-            </div>
-
-            <div className="pt-4 border-t border-slate-50 space-y-3">
-               <div className="flex items-center gap-3">
-                  <div className="w-3 h-3 rounded-full bg-blue-600" />
-                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Active</span>
-               </div>
-               <div className="flex items-center gap-3">
-                  <div className="w-3 h-3 rounded-full bg-green-500" />
-                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Answered</span>
-               </div>
-               <div className="flex items-center gap-3">
-                  <div className="w-3 h-3 rounded-full bg-slate-200" />
-                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Remaining</span>
-               </div>
             </div>
           </Card>
         </aside>
