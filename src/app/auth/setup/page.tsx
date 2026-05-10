@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -45,7 +44,6 @@ export default function ProfileSetupPage() {
         
         if (data?.displayName && data?.nationality) {
           const isAdmin = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
-          console.log(`[Setup] Profile exists. Redirecting to ${isAdmin ? 'admin' : 'dashboard'}`);
           router.replace(isAdmin ? '/admin' : '/dashboard');
         } else {
           setCheckingProfile(false);
@@ -53,6 +51,8 @@ export default function ProfileSetupPage() {
           else if (user.displayName) setDisplayName(user.displayName);
         }
       } catch (e) {
+        // If offline or error, don't block the UI, just show the setup form
+        console.warn("Could not fetch existing profile data during setup check:", e);
         setCheckingProfile(false);
         if (user.displayName) setDisplayName(user.displayName);
       }
@@ -89,7 +89,6 @@ export default function ProfileSetupPage() {
         description: `Welcome, ${displayName}!`,
       });
       
-      console.log(`[Setup] Complete. Redirecting to ${isAdmin ? 'admin' : 'dashboard'}`);
       router.replace(isAdmin ? '/admin' : '/dashboard');
     } catch (error: any) {
       toast({

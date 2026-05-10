@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -67,7 +66,7 @@ export default function AuthPage() {
       const userSnap = await getDoc(userRef);
       existingData = userSnap.data();
     } catch (e) {
-      console.warn("Could not fetch existing profile data.");
+      console.warn("Could not fetch existing profile data. Might be offline or new user.");
     }
 
     const finalName = name || existingData?.displayName || user.displayName || 'Student';
@@ -92,7 +91,6 @@ export default function AuthPage() {
       const result = await signInWithPopup(auth, provider);
       await syncUserProfile(result.user);
       const path = getRedirectPath(result.user.email);
-      console.log(`[Google Auth] Success: ${result.user.email}, Path: ${path}`);
       router.replace(path);
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
@@ -110,7 +108,6 @@ export default function AuthPage() {
         const result = await signInWithEmailAndPassword(auth, email, password);
         await syncUserProfile(result.user);
         const path = getRedirectPath(result.user.email);
-        console.log(`[Email Login] Success: ${result.user.email}, Path: ${path}`);
         router.replace(path);
       } else if (authMode === 'signup') {
         const result = await createUserWithEmailAndPassword(auth, email, password);
