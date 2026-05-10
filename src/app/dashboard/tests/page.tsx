@@ -72,52 +72,49 @@ export default function TestsLibrary() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0D14] text-white font-body pb-32">
+    <div className="min-h-screen bg-background text-foreground font-body pb-32">
       <TopNav title="Tests" />
       
       <main className="max-w-xl mx-auto px-6 pt-8 space-y-8">
-        {/* Page Header Icons (Mobile feel) */}
         <div className="flex items-center justify-between mb-2">
           <h1 className="text-3xl font-bold tracking-tight">Tests</h1>
-          <div className="flex items-center gap-4 text-slate-400">
-            <Search className="w-5 h-5 cursor-pointer hover:text-white transition-colors" />
-            <Filter className="w-5 h-5 cursor-pointer hover:text-white transition-colors" />
+          <div className="flex items-center gap-4 text-muted-foreground">
+            <Search className="w-5 h-5 cursor-pointer hover:text-foreground transition-colors" />
+            <Filter className="w-5 h-5 cursor-pointer hover:text-foreground transition-colors" />
           </div>
         </div>
 
-        {/* Custom Search Bar */}
         <div className="relative group">
           <div className="absolute left-5 top-1/2 -translate-y-1/2">
-            <Search className="w-5 h-5 text-slate-400" />
+            <Search className="w-5 h-5 text-muted-foreground" />
           </div>
           <Input 
             placeholder="Search files..." 
-            className="w-full h-16 pl-14 pr-16 bg-[#161B26] border-none rounded-full text-lg text-white placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-blue-500/50 transition-all"
+            className="w-full h-16 pl-14 pr-16 bg-secondary border-none rounded-full text-lg text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/50 transition-all"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {searchQuery && (
             <button 
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white hover:bg-blue-500 transition-colors shadow-lg"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white hover:bg-primary/90 transition-colors shadow-lg"
             >
               <X className="w-5 h-5" />
             </button>
           )}
         </div>
 
-        {/* Tabs */}
         <Tabs defaultValue="mcqs" className="w-full">
-          <TabsList className="w-full bg-transparent h-12 p-0 border-b border-white/5 rounded-none flex justify-start gap-8">
+          <TabsList className="w-full bg-transparent h-12 p-0 border-b border-border rounded-none flex justify-start gap-8">
             <TabsTrigger 
               value="mcqs" 
-              className="px-0 h-full rounded-none bg-transparent text-slate-500 font-bold data-[state=active]:text-white data-[state=active]:border-b-2 data-[state=active]:border-blue-500 transition-all text-base"
+              className="px-0 h-full rounded-none bg-transparent text-muted-foreground font-bold data-[state=active]:text-foreground data-[state=active]:border-b-2 data-[state=active]:border-primary transition-all text-base"
             >
               MCQs
             </TabsTrigger>
             <TabsTrigger 
               value="quizzes" 
-              className="px-0 h-full rounded-none bg-transparent text-slate-500 font-bold data-[state=active]:text-white data-[state=active]:border-b-2 data-[state=active]:border-blue-500 transition-all text-base"
+              className="px-0 h-full rounded-none bg-transparent text-muted-foreground font-bold data-[state=active]:text-foreground data-[state=active]:border-b-2 data-[state=active]:border-primary transition-all text-base"
             >
               Interactive Quizzes
             </TabsTrigger>
@@ -127,7 +124,7 @@ export default function TestsLibrary() {
             {loading ? (
               <div className="flex flex-col gap-4">
                 {[1, 2, 3, 4].map(i => (
-                  <div key={i} className="h-32 bg-[#161B26] rounded-[2rem] animate-pulse" />
+                  <div key={i} className="h-32 bg-secondary rounded-[2rem] animate-pulse" />
                 ))}
               </div>
             ) : filteredTests.length === 0 ? (
@@ -143,24 +140,24 @@ export default function TestsLibrary() {
                   disabled={takingTestId === test.id}
                   className="w-full text-left group"
                 >
-                  <Card className="bg-[#161B26] border-none rounded-[2rem] hover:bg-[#1C2331] transition-all duration-300 p-6 relative overflow-hidden active:scale-[0.98]">
+                  <Card className="bg-secondary border-none rounded-[2rem] hover:bg-accent transition-all duration-300 p-6 relative overflow-hidden active:scale-[0.98]">
                     <div className="flex items-start justify-between">
                       <div className="space-y-4">
-                        <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                          <FileText className="w-5 h-5 text-blue-500" />
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                          <FileText className="w-5 h-5 text-primary" />
                         </div>
                         <div className="space-y-1">
-                          <h3 className="text-xl font-bold text-white tracking-tight">
-                            {takingTestId === test.id ? 'Starting Test...' : `[${test.title}]`}
+                          <h3 className="text-xl font-bold text-foreground tracking-tight">
+                            {takingTestId === test.id ? 'Starting Test...' : test.title}
                           </h3>
-                          <p className="text-slate-500 text-sm font-medium">10 Questions</p>
+                          <p className="text-muted-foreground text-sm font-medium">10 Questions</p>
                         </div>
                       </div>
                       <div className="pt-1">
                         {takingTestId === test.id ? (
-                          <Loader2 className="w-5 h-5 text-blue-500 animate-spin" />
+                          <Loader2 className="w-5 h-5 text-primary animate-spin" />
                         ) : (
-                          <ExternalLink className="w-5 h-5 text-slate-500 group-hover:text-blue-500 transition-colors" />
+                          <ExternalLink className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
                         )}
                       </div>
                     </div>

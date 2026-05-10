@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -102,22 +103,22 @@ export default function ProfileSetupPage() {
 
   if (userLoading || checkingProfile) {
     return (
-      <div className="min-h-screen bg-[#0A0E17] flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0E17] flex flex-col items-center justify-center p-6 relative overflow-hidden">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 relative overflow-hidden">
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[120px]" />
       </div>
 
-      <Card className="w-full max-w-md bg-white/5 border-white/10 rounded-[2.5rem] p-8 md:p-12 space-y-8 relative z-10 backdrop-blur-xl">
+      <Card className="w-full max-w-md bg-card border border-border rounded-[2.5rem] p-8 md:p-12 space-y-8 relative z-10 backdrop-blur-xl shadow-2xl">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-headline font-bold text-white tracking-tight">
+          <h1 className="text-3xl font-headline font-bold text-foreground tracking-tight">
             {step === 'name' ? 'Tell us your name' : 'Almost there'}
           </h1>
           <p className="text-muted-foreground text-sm">
@@ -130,11 +131,11 @@ export default function ProfileSetupPage() {
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Account Email</Label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 w-5 h-5" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
                 <Input 
                   value={user?.email || ""}
                   disabled 
-                  className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-white/50 cursor-not-allowed"
+                  className="h-14 pl-12 bg-secondary/50 border-border rounded-2xl text-muted-foreground cursor-not-allowed"
                 />
               </div>
             </div>
@@ -147,7 +148,7 @@ export default function ProfileSetupPage() {
                   placeholder="e.g. Rahul Sharma" 
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg text-white focus:border-primary/50 transition-all"
+                  className="h-14 pl-12 bg-secondary border-border rounded-2xl text-lg text-foreground focus:border-primary/50 transition-all"
                 />
               </div>
             </div>
@@ -164,11 +165,11 @@ export default function ProfileSetupPage() {
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">What is your nationality?</Label>
               <Select value={nationality} onValueChange={setNationality}>
-                <SelectTrigger className="h-14 bg-white/5 border-white/10 rounded-2xl text-white">
+                <SelectTrigger className="h-14 bg-secondary border-border rounded-2xl text-foreground">
                   <Globe className="w-5 h-5 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Select nationality" />
                 </SelectTrigger>
-                <SelectContent className="bg-[#0A0E17] border-white/10 text-white">
+                <SelectContent className="bg-card border-border text-foreground">
                   <SelectItem value="Indian">Indian</SelectItem>
                   <SelectItem value="Other">Other</SelectItem>
                 </SelectContent>
@@ -184,7 +185,7 @@ export default function ProfileSetupPage() {
               </Button>
               <Button 
                 variant="ghost" 
-                className="text-muted-foreground hover:text-white"
+                className="text-muted-foreground hover:text-foreground"
                 onClick={() => setStep('name')}
                 disabled={isSubmitting}
               >

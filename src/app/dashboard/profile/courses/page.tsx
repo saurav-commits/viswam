@@ -34,8 +34,6 @@ export default function MyCoursesManagementPage() {
     if (!db) return;
     const docRef = doc(db, 'courses', courseId);
     
-    // In a real app, this would remove the enrollment, not the course itself.
-    // For this demonstration, we remove the doc to show interaction.
     deleteDoc(docRef).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ 
         path: docRef.path, 
@@ -50,13 +48,12 @@ export default function MyCoursesManagementPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0E17] text-white font-body pb-20">
-      {/* Header */}
-      <header className="flex items-center justify-between p-6 sticky top-0 bg-[#0A0E17]/80 backdrop-blur-md z-50">
+    <div className="min-h-screen bg-background text-foreground font-body pb-20">
+      <header className="flex items-center justify-between p-6 sticky top-0 bg-background/80 backdrop-blur-md z-50 border-b border-border">
         <h1 className="text-2xl font-bold tracking-tight">Courses & Payments</h1>
         <button 
           onClick={() => router.back()}
-          className="p-2 hover:bg-white/5 rounded-full transition-colors"
+          className="p-2 hover:bg-secondary rounded-full transition-colors"
         >
           <ArrowLeft className="w-6 h-6" />
         </button>
@@ -65,7 +62,7 @@ export default function MyCoursesManagementPage() {
       <main className="max-w-md mx-auto px-6 space-y-8 mt-4">
         <div className="space-y-1">
           <h2 className="text-xl font-bold">Your Courses</h2>
-          <p className="text-sm text-slate-500 font-medium">Below is/are the courses you own.</p>
+          <p className="text-sm text-muted-foreground font-medium">Below is/are the courses you own.</p>
         </div>
 
         {loading ? (
@@ -77,10 +74,10 @@ export default function MyCoursesManagementPage() {
             {courses?.map((course: any) => (
               <Card 
                 key={course.id} 
-                className="bg-white rounded-[2.5rem] border-none p-8 relative overflow-hidden flex flex-col gap-6 shadow-2xl transition-all hover:scale-[1.01]"
+                className="bg-card rounded-[2.5rem] border border-border p-8 relative overflow-hidden flex flex-col gap-6 shadow-xl transition-all hover:scale-[1.01]"
               >
                 <div className="flex items-center gap-6">
-                  <div className="w-20 h-20 rounded-full overflow-hidden flex-shrink-0 border-2 border-slate-50 flex items-center justify-center bg-white shadow-sm p-2">
+                  <div className="w-20 h-20 rounded-full overflow-hidden flex-shrink-0 border-2 border-secondary flex items-center justify-center bg-background shadow-sm p-2">
                     <Image 
                       src={course.thumbnailUrl || "https://i.ibb.co/JRknMTph/image.png"} 
                       alt="Course Icon" 
@@ -91,21 +88,21 @@ export default function MyCoursesManagementPage() {
                     />
                   </div>
                   <div className="space-y-0.5 min-w-0">
-                    <h3 className="text-slate-900 text-2xl font-bold leading-tight truncate">{course.title}</h3>
-                    <p className="text-slate-400 text-base font-bold uppercase tracking-tight">
+                    <h3 className="text-foreground text-2xl font-bold leading-tight truncate">{course.title}</h3>
+                    <p className="text-muted-foreground text-base font-bold uppercase tracking-tight">
                       {course.price || '₹2,500'}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-end justify-between mt-2">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-tighter max-w-[180px] leading-tight opacity-80">
+                  <p className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter max-w-[180px] leading-tight opacity-80">
                     recurring monthly for 1 year with AutoPay®
                   </p>
                   <Button 
                     size="icon" 
                     variant="destructive" 
-                    className="w-12 h-12 rounded-2xl bg-[#FF4B4B] hover:bg-[#E63E3E] transition-all active:scale-95 shadow-lg shadow-red-200"
+                    className="w-12 h-12 rounded-2xl bg-destructive hover:bg-destructive/90 transition-all active:scale-95 shadow-lg shadow-destructive/20"
                     onClick={() => handleRemove(course.id)}
                   >
                     <Trash2 className="w-6 h-6 text-white" />
@@ -115,7 +112,7 @@ export default function MyCoursesManagementPage() {
             ))}
 
             {(!courses || courses.length === 0) && (
-              <div className="text-center py-20 opacity-30 border-2 border-dashed border-white/10 rounded-[2.5rem]">
+              <div className="text-center py-20 opacity-30 border-2 border-dashed border-border rounded-[2.5rem]">
                 <p className="text-lg font-medium">No owned courses found.</p>
               </div>
             )}

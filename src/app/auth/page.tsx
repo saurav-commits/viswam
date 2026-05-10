@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -140,29 +141,29 @@ export default function AuthPage() {
 
   if (userLoading) {
     return (
-      <div className="min-h-screen bg-[#12151C] flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#12151C] flex flex-col p-6 md:p-16 relative overflow-hidden text-white font-body">
+    <div className="min-h-screen bg-background flex flex-col p-6 md:p-16 relative overflow-hidden text-foreground font-body">
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
       
-      <Link href="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-white transition-colors mb-12 relative z-10">
+      <Link href="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-12 relative z-10">
         <ArrowLeft className="w-5 h-5" />
         <span className="font-medium">Back to Home</span>
       </Link>
 
       <div className="w-full max-w-md mx-auto space-y-8 relative z-10">
         <div className="space-y-6">
-          <div className="flex bg-white/5 p-1 rounded-2xl border border-white/10">
+          <div className="flex bg-secondary p-1 rounded-2xl border border-border">
             <button 
               onClick={() => setAuthMode('login')}
               className={cn(
                 "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl transition-all font-bold text-sm",
-                authMode === 'login' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-white"
+                authMode === 'login' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <LogIn className="w-4 h-4" /> Login
@@ -171,7 +172,7 @@ export default function AuthPage() {
               onClick={() => setAuthMode('signup')}
               className={cn(
                 "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl transition-all font-bold text-sm",
-                authMode === 'signup' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-white"
+                authMode === 'signup' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <UserPlus className="w-4 h-4" /> Sign Up
@@ -179,7 +180,7 @@ export default function AuthPage() {
           </div>
 
           <div className="space-y-2 text-center md:text-left">
-            <h2 className="text-4xl md:text-5xl font-headline font-bold text-white tracking-tight">
+            <h2 className="text-4xl md:text-5xl font-headline font-bold text-foreground tracking-tight">
               {authMode === 'login' ? 'Welcome Back' : authMode === 'signup' ? 'Create Account' : 'Reset Password'}
             </h2>
             <p className="text-muted-foreground text-lg">
@@ -193,16 +194,16 @@ export default function AuthPage() {
             onClick={handleGoogleSignIn}
             disabled={isLoading}
             variant="outline"
-            className="w-full h-14 rounded-2xl border-white/10 bg-white/5 text-white hover:bg-white/10 font-bold flex items-center justify-center gap-3 transition-all"
+            className="w-full h-14 rounded-2xl border-border bg-card text-foreground hover:bg-accent font-bold flex items-center justify-center gap-3 transition-all"
           >
             <Chrome className="w-5 h-5 text-primary" />
             Continue with Google
           </Button>
 
           <div className="relative py-2 flex items-center">
-            <div className="flex-grow border-t border-white/10"></div>
+            <div className="flex-grow border-t border-border"></div>
             <span className="flex-shrink mx-4 text-[10px] text-muted-foreground font-bold uppercase">or email</span>
-            <div className="flex-grow border-t border-white/10"></div>
+            <div className="flex-grow border-t border-border"></div>
           </div>
 
           <form onSubmit={handleAuth} className="space-y-6">
@@ -214,7 +215,7 @@ export default function AuthPage() {
                     <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
                     <Input 
                       placeholder="e.g. Rahul Sharma" 
-                      className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all text-white"
+                      className="h-14 pl-12 bg-card border-border rounded-2xl text-lg focus:border-primary/50 transition-all"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       required={authMode === 'signup'}
@@ -230,7 +231,7 @@ export default function AuthPage() {
                   <Input 
                     type="email"
                     placeholder="name@example.com" 
-                    className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all text-white"
+                    className="h-14 pl-12 bg-card border-border rounded-2xl text-lg focus:border-primary/50 transition-all"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -257,7 +258,7 @@ export default function AuthPage() {
                     <Input 
                       type="password"
                       placeholder="••••••••" 
-                      className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl text-lg focus:border-primary/50 transition-all text-white"
+                      className="h-14 pl-12 bg-card border-border rounded-2xl text-lg focus:border-primary/50 transition-all"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required={authMode !== 'forgot'}

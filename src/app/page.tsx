@@ -58,15 +58,15 @@ export default function GreetPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0E17] flex flex-col items-center justify-center p-6 md:p-12 relative overflow-hidden text-white font-body">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 md:p-12 relative overflow-hidden text-foreground font-body">
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-500/10 rounded-full blur-[120px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-500/5 rounded-full blur-[120px]" />
       </div>
 
       <div className="relative z-10 w-full max-w-6xl flex flex-col items-center justify-center gap-12 text-center">
         <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-700">
-          <h1 className="text-4xl md:text-6xl font-headline font-bold leading-tight tracking-tight text-white">
+          <h1 className="text-4xl md:text-6xl font-headline font-bold leading-tight tracking-tight text-foreground">
             Welcome to <span className="text-primary">Viswam Physics</span>
           </h1>
           <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-lg mx-auto">
@@ -87,7 +87,8 @@ export default function GreetPage() {
         <div className="w-full max-w-sm space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
           <Button 
             onClick={handleGoogleSignIn}
-            className="w-full h-14 rounded-2xl bg-white/5 border border-white/10 text-white font-bold hover:bg-white/10 transition-all flex items-center justify-center gap-3 shadow-sm group"
+            variant="outline"
+            className="w-full h-14 rounded-2xl bg-card border border-border text-foreground font-bold hover:bg-accent transition-all flex items-center justify-center gap-3 shadow-sm group"
           >
             <Chrome className="w-6 h-6 text-primary" />
             Continue with Google
@@ -101,7 +102,7 @@ export default function GreetPage() {
           </Link>
           
           <p className="text-[10px] text-muted-foreground font-medium px-4">
-            By continuing, you agree to our <span className="text-white font-bold">Terms of Service</span>.
+            By continuing, you agree to our <span className="text-foreground font-bold">Terms of Service</span>.
           </p>
         </div>
       </div>
