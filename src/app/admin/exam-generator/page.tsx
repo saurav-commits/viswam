@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -9,7 +10,10 @@ import {
   Trash2,
   Plus,
   Type,
-  Search
+  FileUp,
+  FileText,
+  AlertCircle,
+  Brain
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { parseExamContent } from '@/ai/flows/exam-parser-flow';
 
 interface Question {
   text: string;
@@ -35,74 +40,62 @@ export default function ExamForgePage() {
   const router = useRouter();
   const db = useFirestore();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isParsing, setIsParsing] = useState(false);
   const [title, setTitle] = useState('Untitled Exam');
   const [duration, setDuration] = useState('60');
-  const [rawText, setRawText] = useState('');
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isReviewing, setIsReviewing] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
-  // SMART RULE-BASED PARSING ENGINE
-  const smartParseEngine = (text: string) => {
-    if (!text.trim()) return;
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    // Split text into question blocks based on common numbering patterns
-    const questionBlocks = text.split(/\n(?=\d+[\.\)]\s*|Q\d+[:\.]\s*|Question\s*\d+[:\.]?\s*)/i);
-    
-    const parsed: Question[] = questionBlocks
-      .filter(block => block.trim().length > 10)
-      .map(block => {
-        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-        
-        // Extract Question Text
-        let qText = lines[0].replace(/^\d+[\.\)]\s*|Q\d+[:\.]\s*|Question\s*\d+[:\.]?\s*/i, '').trim();
-        
-        // Extract Options (A, B, C, D patterns)
-        const optionsRegex = /^[A-E][\.\)]\s*(.*)/i;
-        const options: string[] = [];
-        let correctAnswer = 'A';
-        let explanation = '';
+    if (file.type !== 'application/pdf') {
+      toast({ variant: "destructive", title: "Invalid File", description: "Please upload a PDF document." });
+      return;
+    }
 
-        lines.forEach(line => {
-          const optMatch = line.match(optionsRegex);
-          if (optMatch) {
-            options.push(optMatch[1].trim());
+    setIsParsing(true);
+    setUploadProgress(10);
+
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUri = reader.result as string;
+        setUploadProgress(30);
+
+        try {
+          const result = await parseExamContent({ pdfUri: dataUri });
+          
+          if (result && result.questions) {
+            setTitle(result.title || 'Extracted Exam');
+            setQuestions(result.questions as any[]);
+            setIsReviewing(true);
+            setUploadProgress(100);
+            toast({ title: "Extraction Successful", description: `Detected ${result.questions.length} questions from the PDF.` });
+          } else {
+            throw new Error("No questions detected.");
           }
-
-          // Detect Correct Answer keywords
-          const ansMatch = line.match(/(?:Answer|Ans|Correct)\s*[:\-]?\s*([A-E])/i);
-          if (ansMatch) {
-            correctAnswer = ansMatch[1].toUpperCase();
-          }
-
-          // Detect Explanation
-          if (line.toLowerCase().includes('explanation:') || line.toLowerCase().includes('sol:')) {
-            explanation = line.replace(/explanation:|sol:/i, '').trim();
-          }
-        });
-
-        // Heuristic: If we have options, it's an MCQ.
-        let type: 'mcq' | 'true_false' | 'short_answer' = 'short_answer';
-        if (options.length > 0) {
-          type = options.length === 2 && options.some(o => /true|false/i.test(o)) ? 'true_false' : 'mcq';
+        } catch (err: any) {
+          toast({ variant: "destructive", title: "Analysis Failed", description: err.message || "Could not extract questions from this PDF." });
+        } finally {
+          setIsParsing(false);
+          setUploadProgress(0);
         }
+      };
 
-        return {
-          text: qText || "Detected Question",
-          type,
-          options: options.length > 0 ? options : undefined,
-          correctAnswer,
-          explanation: explanation || undefined
-        };
-      });
+      reader.onerror = () => {
+        toast({ variant: "destructive", title: "Read Error", description: "Failed to read the file." });
+        setIsParsing(false);
+      };
 
-    if (parsed.length > 0) {
-      setQuestions(parsed);
-      setIsReviewing(true);
-      toast({ title: "Rules Applied", description: `Smart logic detected ${parsed.length} questions.` });
-    } else {
-      toast({ variant: "destructive", title: "Parsing Failed", description: "No clear question patterns found." });
+      reader.readAsDataURL(file);
+    } catch (err) {
+      setIsParsing(false);
     }
   };
 
@@ -114,7 +107,7 @@ export default function ExamForgePage() {
       text: q.text || 'Untitled Question',
       type: q.type,
       correctAnswer: q.correctAnswer || 'A',
-      ...(q.options ? { options: q.options } : {}),
+      ...(q.options && q.options.length > 0 ? { options: q.options } : {}),
       ...(q.explanation ? { explanation: q.explanation } : {})
     }));
 
@@ -151,7 +144,7 @@ export default function ExamForgePage() {
           </Button>
           <div className="space-y-0.5">
             <h1 className="text-2xl font-black text-slate-800">Exam Forge</h1>
-            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Logic-Based Generator</p>
+            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">PDF Parser Mode</p>
           </div>
         </div>
       </header>
@@ -160,28 +153,65 @@ export default function ExamForgePage() {
         {!isReviewing ? (
           <Card className="bg-white border-none rounded-[2.5rem] p-10 space-y-8 shadow-xl">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center">
-                <Type className="w-6 h-6 text-blue-600" />
+              <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center">
+                <FileUp className="w-6 h-6 text-indigo-600" />
               </div>
               <div className="space-y-1">
-                <h2 className="text-2xl font-black text-slate-900 leading-none">Smart Extraction</h2>
-                <p className="text-slate-500 font-medium text-sm">Paste your questions and let the rule-engine format them.</p>
+                <h2 className="text-2xl font-black text-slate-900 leading-none">Automatic PDF Extraction</h2>
+                <p className="text-slate-500 font-medium text-sm">Upload an old exam paper or notes to generate a test.</p>
               </div>
             </div>
 
-            <div className="space-y-8">
-              <Textarea 
-                placeholder="Paste your questions here...&#10;1. What is Newton's First Law?&#10;A) Inertia&#10;B) Gravity&#10;Answer: A" 
-                className="min-h-[350px] rounded-[2rem] bg-slate-50 border-none p-8 text-lg font-medium resize-none focus-visible:ring-2 focus-visible:ring-blue-500/20"
-                value={rawText}
-                onChange={(e) => setRawText(e.target.value)}
+            <div 
+              onClick={() => fileInputRef.current?.click()}
+              className={cn(
+                "relative h-[350px] rounded-[2.5rem] border-4 border-dashed flex flex-col items-center justify-center gap-6 cursor-pointer transition-all overflow-hidden bg-slate-50 group",
+                isParsing ? "border-indigo-400 bg-white" : "border-slate-100 hover:border-indigo-200 hover:bg-white"
+              )}
+            >
+              <input 
+                type="file" 
+                ref={fileInputRef} 
+                onChange={handleFileUpload} 
+                accept="application/pdf" 
+                className="hidden" 
               />
-              <Button 
-                onClick={() => smartParseEngine(rawText)}
-                className="w-full h-16 rounded-full bg-slate-900 text-white font-black uppercase tracking-widest hover:scale-[1.01] transition-all"
-              >
-                Generate from Text
-              </Button>
+              
+              {!isParsing ? (
+                <>
+                  <div className="w-20 h-20 rounded-3xl bg-indigo-50 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <FileUp className="w-10 h-10 text-indigo-600" />
+                  </div>
+                  <div className="text-center space-y-2">
+                    <p className="text-xl font-black text-slate-800">Drop PDF Paper Here</p>
+                    <p className="text-slate-400 font-medium text-sm">Or click to browse your files</p>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col items-center gap-6 w-full max-w-xs animate-in zoom-in-95 duration-500">
+                  <div className="relative">
+                    <Loader2 className="w-24 h-24 text-indigo-600 animate-spin" strokeWidth={1} />
+                    <Brain className="w-10 h-10 text-indigo-600 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
+                  </div>
+                  <div className="text-center space-y-3 w-full">
+                    <p className="text-lg font-black text-slate-800">Analyzing Content...</p>
+                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-indigo-600 transition-all duration-300" 
+                        style={{ width: `${uploadProgress}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Applying rule-based logic</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="p-6 bg-amber-50 rounded-2xl flex gap-4 items-start border border-amber-100">
+               <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+               <p className="text-xs text-amber-800 font-medium leading-relaxed">
+                 For best results, ensure the PDF contains clear academic formatting. The "Old Exam" parser works best with standard numbered question patterns.
+               </p>
             </div>
           </Card>
         ) : (
@@ -190,7 +220,7 @@ export default function ExamForgePage() {
             <section className="bg-white rounded-[2.5rem] p-8 shadow-sm space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-blue-500 ml-1">Exam Title</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-indigo-500 ml-1">Exam Title</Label>
                   <Input 
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -198,7 +228,7 @@ export default function ExamForgePage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-blue-500 ml-1">Time Limit (Min)</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-indigo-500 ml-1">Time Limit (Min)</Label>
                   <Input 
                     type="number"
                     value={duration}
@@ -218,23 +248,33 @@ export default function ExamForgePage() {
                       <div className="bg-slate-900 text-white w-10 h-10 rounded-xl flex items-center justify-center font-black shrink-0">
                         {idx + 1}
                       </div>
-                      <Textarea 
-                        value={q.text} 
-                        onChange={(e) => {
-                          const newQs = [...questions];
-                          newQs[idx].text = e.target.value;
-                          setQuestions(newQs);
-                        }}
-                        className="flex-1 bg-transparent border-none font-bold text-lg min-h-[60px] resize-none focus-visible:ring-0"
-                      />
+                      <div className="flex-1 space-y-4">
+                        <Textarea 
+                          value={q.text} 
+                          onChange={(e) => {
+                            const newQs = [...questions];
+                            newQs[idx].text = e.target.value;
+                            setQuestions(newQs);
+                          }}
+                          className="w-full bg-transparent border-none font-bold text-lg min-h-[60px] resize-none focus-visible:ring-0 p-0"
+                        />
+                        <div className="flex gap-4">
+                           <div className="bg-indigo-50 px-3 py-1 rounded-lg text-[10px] font-bold text-indigo-600 uppercase tracking-wider">
+                             {q.type.replace('_', ' ')}
+                           </div>
+                           <div className="bg-green-50 px-3 py-1 rounded-lg text-[10px] font-bold text-green-600 uppercase tracking-wider">
+                             Answer: {q.correctAnswer}
+                           </div>
+                        </div>
+                      </div>
                       <Button variant="ghost" size="icon" className="text-slate-300 hover:text-red-500" onClick={() => setQuestions(questions.filter((_, i) => i !== idx))}>
                         <Trash2 className="w-5 h-5" />
                       </Button>
                     </div>
 
-                    {q.type === 'mcq' && (
+                    {q.type === 'mcq' && q.options && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pl-14">
-                        {q.options?.map((opt, oIdx) => (
+                        {q.options.map((opt, oIdx) => (
                           <div key={oIdx} className="relative">
                              <Input 
                                value={opt}
@@ -274,15 +314,15 @@ export default function ExamForgePage() {
                 className="flex-1 h-16 rounded-full border-2 border-slate-200 text-slate-600 font-black uppercase tracking-widest"
                 onClick={() => { setQuestions([]); setIsReviewing(false); }}
               >
-                Reset Editor
+                Cancel & Reset
               </Button>
               <Button 
-                className="flex-1 h-16 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-widest shadow-xl shadow-blue-200"
+                className="flex-1 h-16 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest shadow-xl shadow-indigo-200"
                 onClick={handleSaveExam}
                 disabled={isSaving || questions.length === 0}
               >
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Check className="w-5 h-5 mr-2" />}
-                Publish Test
+                Publish Exam
               </Button>
             </div>
           </div>

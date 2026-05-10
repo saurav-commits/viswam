@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -25,9 +26,10 @@ import {
   ArrowUpRight,
   Check,
   GraduationCap,
-  Image as ImageIcon,
+  ImageIcon,
   Brain,
-  Type
+  Type,
+  FileUp
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -241,9 +243,9 @@ export default function SuperuserDashboard() {
             <button onClick={() => router.push('/admin/exam-generator')} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-[#2D1B69] hover:bg-[#1f124a] transition-all group shadow-xl shadow-indigo-200">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center">
-                  <Type className="w-5 h-5 text-white" />
+                  <FileUp className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-base font-black text-white">Exam Forge (Text Parser)</span>
+                <span className="text-base font-black text-white">Exam Forge (PDF Parser)</span>
               </div>
               <ArrowRight className="w-5 h-5 text-white/50 group-hover:text-white transition-all" />
             </button>
