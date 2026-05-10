@@ -78,6 +78,8 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
     setIsSubmitting(true);
     
     const marksValue = parseInt(selfReportedMarks) || 0;
+    const timestamp = new Date().toISOString();
+
     const attemptData = {
       userId: user.uid,
       examId: examId,
@@ -85,20 +87,43 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
       totalMarks: exam.totalMarks,
       selfReportedMarks: marksValue,
       status: 'completed',
-      completedAt: new Date().toISOString(),
-      startedAt: new Date().toISOString()
+      completedAt: timestamp,
+      startedAt: timestamp
     };
 
+    const performanceData = {
+      userId: user.uid,
+      testId: examId,
+      testName: exam.title,
+      score: marksValue,
+      totalScore: exam.totalMarks,
+      date: timestamp,
+      topics: ['Paper-based Exam']
+    };
+
+    // Non-blocking write for Exam Attempt
     addDoc(collection(db, 'examAttempts'), attemptData)
-      .then(() => setPhase('results'))
       .catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: 'examAttempts',
           operation: 'create',
           requestResourceData: attemptData
         }));
-      })
-      .finally(() => setIsSubmitting(false));
+      });
+
+    // Non-blocking write for Performance Result (to ensure it shows in reports instantly)
+    addDoc(collection(db, 'testResults'), performanceData)
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'testResults',
+          operation: 'create',
+          requestResourceData: performanceData
+        }));
+      });
+
+    // Instant UI transition
+    setPhase('results');
+    setIsSubmitting(false);
   };
 
   if (examLoading) {
@@ -116,17 +141,17 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
           </div>
           <div className="space-y-2">
             <h2 className="text-3xl font-black text-foreground">Score Saved!</h2>
-            <p className="text-muted-foreground font-medium">Your reported score has been recorded in your performance profile.</p>
+            <p className="text-muted-foreground font-medium">Your reported score has been added to your performance profile.</p>
           </div>
           <div className="bg-secondary rounded-[2rem] p-8 flex flex-col items-center justify-center gap-2">
              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Your Reported Score</span>
              <h3 className="text-6xl font-black text-foreground">{selfReportedMarks}<span className="text-2xl text-muted-foreground">/{exam.totalMarks}</span></h3>
           </div>
           <Button 
-            onClick={() => router.push('/dashboard/exams')}
+            onClick={() => router.push('/dashboard/report')}
             className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl"
           >
-            Return to Library
+            View Full Performance
           </Button>
         </Card>
       </div>
@@ -180,7 +205,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
           <div className="h-[calc(100vh-180px)] w-full rounded-[2.5rem] overflow-hidden border-4 border-secondary bg-black shadow-2xl relative">
             <iframe 
               src={exam.pdfData} 
-              className="w-full h-full border-none invert brightness-90 grayscale"
+              className="w-full h-full border-none"
               title="Exam Paper"
             />
             <div className="absolute top-6 left-6 pointer-events-none">
@@ -215,7 +240,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
               <div className="h-[calc(100vh-250px)] w-full rounded-[2rem] overflow-hidden border-4 border-primary/20 bg-black shadow-inner">
                 <iframe 
                   src={exam.answerKeyPdf} 
-                  className="w-full h-full border-none invert brightness-90 grayscale"
+                  className="w-full h-full border-none"
                   title="Answer Key"
                 />
               </div>
