@@ -25,7 +25,8 @@ import {
   Bell,
   ArrowUpRight,
   Check,
-  GraduationCap
+  GraduationCap,
+  Image as ImageIcon
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -63,7 +64,7 @@ export default function SuperuserDashboard() {
   
   const [newSession, setNewSession] = useState({ title: '', url: '' });
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
-  const [newCourse, setNewCourse] = useState({ title: '', targetExam: '', price: '', description: '' });
+  const [newCourse, setNewCourse] = useState({ title: '', targetExam: '', price: '', description: '', thumbnailUrl: '' });
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -145,14 +146,14 @@ export default function SuperuserDashboard() {
       ...newCourse,
       color: '#8AC7FF',
       createdAt: new Date().toISOString(),
-      thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/600/400`
+      thumbnailUrl: newCourse.thumbnailUrl || `https://picsum.photos/seed/${Math.random()}/600/400`
     };
     addDoc(collection(db, 'courses'), courseData).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create', requestResourceData: courseData }));
     });
     toast({ title: "Success", description: "Course uploaded successfully." });
     setIsCourseUploadOpen(false);
-    setNewCourse({ title: '', targetExam: '', price: '', description: '' });
+    setNewCourse({ title: '', targetExam: '', price: '', description: '', thumbnailUrl: '' });
     setIsSubmitting(false);
   };
 
@@ -361,6 +362,13 @@ export default function SuperuserDashboard() {
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Title</Label>
               <Input placeholder="e.g. Advanced Thermodynamics" className="h-14 bg-slate-50 border-none rounded-2xl font-bold" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Thumbnail URL</Label>
+              <div className="relative">
+                <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Input placeholder="Direct image link (optional)" className="h-14 bg-slate-50 border-none rounded-2xl font-bold pl-12" value={newCourse.thumbnailUrl} onChange={(e) => setNewCourse({...newCourse, thumbnailUrl: e.target.value})} />
+              </div>
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Target Exam</Label>
