@@ -15,7 +15,8 @@ import {
   MonitorPlay, 
   Rocket, 
   BookMarked,
-  Loader2
+  Loader2,
+  ShieldCheck
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -23,6 +24,8 @@ import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, query, limit, orderBy, doc } from 'firebase/firestore';
+
+const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
 export default function StudentDashboard() {
   const { user, loading: authLoading } = useUser();
@@ -42,7 +45,14 @@ export default function StudentDashboard() {
 
   const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
-  const firstName = (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Student';
+  const isAdmin = useMemo(() => {
+    return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+  }, [user?.email]);
+
+  const firstName = useMemo(() => {
+    if (isAdmin) return "Admin";
+    return (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Student';
+  }, [isAdmin, profile, user?.displayName]);
 
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
@@ -86,12 +96,23 @@ export default function StudentDashboard() {
             <p className="text-muted-foreground text-base md:text-lg font-medium max-w-md">You've completed 85% of this week's goals. Keep it up!</p>
           </div>
           
-          <Button asChild size="lg" className="h-16 px-8 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all group lg:w-auto w-full">
-            <Link href="/dashboard/sessions">
-              <Rocket className="w-5 h-5 mr-3 group-hover:animate-bounce" />
-              Continue Learning
-            </Link>
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-4 lg:w-auto w-full">
+            <Button asChild size="lg" className="h-16 px-8 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all group flex-1 lg:flex-none">
+              <Link href="/dashboard/sessions">
+                <Rocket className="w-5 h-5 mr-3 group-hover:animate-bounce" />
+                Continue Learning
+              </Link>
+            </Button>
+            
+            {isAdmin && (
+              <Button asChild size="lg" variant="outline" className="h-16 px-8 rounded-2xl border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 font-bold text-lg shadow-xl shadow-cyan-500/10 hover:scale-[1.02] active:scale-[0.98] transition-all group flex-1 lg:flex-none">
+                <Link href="/admin">
+                  <ShieldCheck className="w-5 h-5 mr-3" />
+                  Supervisor Portal
+                </Link>
+              </Button>
+            )}
+          </div>
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
