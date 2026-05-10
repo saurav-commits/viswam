@@ -22,7 +22,9 @@ import {
   ArrowLeft,
   X,
   Globe,
-  Bell
+  Bell,
+  ArrowUpRight,
+  Check
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -170,17 +172,71 @@ export default function SuperuserDashboard() {
         <section className="space-y-6">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Web & App Statistics</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col gap-1 shadow-sm md:row-span-2">
-              <span className="text-sm font-black text-slate-700">Userbase</span>
-              <span className="text-xs text-slate-400 font-bold">[numcurrentusers]</span>
+            {/* Userbase Card */}
+            <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm md:row-span-2">
+              <div className="space-y-1">
+                <span className="text-sm font-black text-slate-700">Userbase</span>
+                <div className="text-5xl font-black text-slate-900 tracking-tighter">12,450</div>
+              </div>
+              <div className="flex items-center gap-2 mt-4">
+                <div className="flex items-center text-green-600 font-bold text-sm bg-green-50 px-2 py-1 rounded-lg">
+                  <ArrowUpRight className="w-4 h-4 mr-0.5" />
+                  (+1.2%)
+                </div>
+                <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Last 7 Days</span>
+              </div>
             </Card>
-            <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col gap-1 shadow-sm">
-              <span className="text-sm font-black text-slate-700">Activity Status</span>
-              <span className="text-xs text-slate-400 font-bold">[firebasecrashanayltics]</span>
+
+            {/* Activity Status Card */}
+            <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm">
+              <div className="space-y-1">
+                <span className="text-sm font-black text-slate-700">Activity Status</span>
+                <div className="text-2xl font-black text-slate-900">99.8%</div>
+              </div>
+              <div className="flex items-center justify-between mt-2">
+                <span className="text-xs text-green-600 font-bold uppercase tracking-widest">Operational</span>
+                <div className="relative w-8 h-8">
+                  <svg className="w-8 h-8 transform -rotate-90">
+                    <circle
+                      cx="16"
+                      cy="16"
+                      r="14"
+                      stroke="currentColor"
+                      strokeWidth="3.5"
+                      fill="transparent"
+                      className="text-slate-200"
+                    />
+                    <circle
+                      cx="16"
+                      cy="16"
+                      r="14"
+                      stroke="currentColor"
+                      strokeWidth="3.5"
+                      fill="transparent"
+                      strokeDasharray={88}
+                      strokeDashoffset={88 * 0.01}
+                      className="text-green-600"
+                    />
+                  </svg>
+                </div>
+              </div>
             </Card>
-            <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col gap-1 shadow-sm">
-              <span className="text-sm font-black text-slate-700">Domain Status</span>
-              <span className="text-xs text-slate-400 font-bold">[sslcertificatevalidity]</span>
+
+            {/* Domain Status Card */}
+            <Card className="bg-[#E2E6ED] border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm">
+              <div className="space-y-1">
+                <span className="text-sm font-black text-slate-700">Domain Status</span>
+                <div className="text-2xl font-black text-slate-900 italic">SECURE</div>
+              </div>
+              <div className="flex items-center justify-between mt-2">
+                <div className="space-y-0.5">
+                  <div className="text-[10px] text-slate-600 font-bold uppercase tracking-tighter">Valid for 312 days</div>
+                  <div className="text-[8px] text-slate-400 font-bold">Exp: Mar 15, 2027</div>
+                </div>
+                <div className="w-10 h-10 rounded-2xl bg-green-100 flex items-center justify-center shadow-inner">
+                  <ShieldCheck className="w-6 h-6 text-green-600" />
+                </div>
+              </div>
             </Card>
           </div>
         </section>
