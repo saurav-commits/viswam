@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useUser, useFirestore, useDoc } from '@/firebase';
+import { useUser, useFirestore, useDoc, useAuth } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useMemo, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -15,16 +15,19 @@ import {
   Shield, 
   Sun, 
   Moon, 
-  ChevronRight 
+  ChevronRight,
+  LogOut
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
+import { signOut } from 'firebase/auth';
 
 export default function ProfilePage() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
+  const auth = useAuth();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -41,6 +44,13 @@ export default function ProfilePage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const handleLogout = async () => {
+    if (auth) {
+      await signOut(auth);
+      router.push('/auth');
+    }
+  };
 
   if (authLoading || !mounted) {
     return (
@@ -148,6 +158,18 @@ export default function ProfilePage() {
               <span className="text-sm font-bold">Dark Mode</span>
             </button>
           </div>
+        </div>
+
+        {/* Logout Button */}
+        <div className="pt-6">
+          <Button 
+            onClick={handleLogout}
+            variant="destructive"
+            className="w-full h-14 rounded-2xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-destructive/20 transition-all active:scale-[0.98]"
+          >
+            <LogOut className="w-5 h-5" />
+            Sign Out
+          </Button>
         </div>
       </main>
     </div>
