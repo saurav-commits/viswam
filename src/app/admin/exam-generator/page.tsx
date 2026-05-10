@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -12,7 +12,10 @@ import {
   Plus,
   Settings,
   AlertCircle,
-  Hash
+  Hash,
+  Upload,
+  Type,
+  FileDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,6 +28,8 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { parseExamContent } from '@/ai/flows/exam-parser-flow';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface Question {
   text: string;
@@ -38,15 +43,18 @@ export default function ExamForgePage() {
   const router = useRouter();
   const db = useFirestore();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [isProcessing, setIsProcessing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [title, setTitle] = useState('Untitled Exam');
   const [duration, setDuration] = useState('60');
   const [rawText, setRawText] = useState('');
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isReviewing, setIsReviewing] = useState(false);
+  const [genMode, setGenMode] = useState<'text' | 'pdf'>('text');
 
-  // Rule-based parsing logic
+  // Rule-based parsing logic for plain text
   const parseManualText = () => {
     if (!rawText.trim()) return;
     
@@ -57,10 +65,7 @@ export default function ExamForgePage() {
       const lines = block.split('\n').filter(l => l.trim());
       const qText = lines[0].replace(/^\d+[\.\)]\s*|Q\d+[:\.]\s*|Question\s*\d+[:\.]\s*/i, '').trim();
       
-      // Look for MCQ patterns like A), B), C), D) or A., B., C., D.
       const options = lines.slice(1).filter(l => /^[A-E][\.\)]\s*/i.test(l)).map(l => l.replace(/^[A-E][\.\)]\s*/i, '').trim());
-      
-      // Look for Answer: pattern
       const answerLine = lines.find(l => /answer\s*[:\-]\s*/i.test(l));
       const correctAnswer = answerLine ? answerLine.replace(/answer\s*[:\-]\s*/i, '').trim().toUpperCase() : 'A';
 
@@ -74,15 +79,34 @@ export default function ExamForgePage() {
 
     setQuestions(parsed);
     setIsReviewing(true);
-    toast({ title: "Parsing Complete", description: `Detected ${parsed.length} potential questions.` });
+    toast({ title: "Parsing Complete", description: `Detected ${parsed.length} questions from text.` });
   };
 
-  const handleAddQuestion = () => {
-    setQuestions([...questions, { text: '', type: 'mcq', options: ['', '', '', ''], correctAnswer: 'A' }]);
-  };
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-  const handleRemoveQuestion = (idx: number) => {
-    setQuestions(questions.filter((_, i) => i !== idx));
+    setIsProcessing(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const base64 = event.target?.result as string;
+        try {
+          const result = await parseExamContent({ pdfUri: base64 });
+          setTitle(result.title || 'Extracted Exam');
+          setQuestions(result.questions as Question[]);
+          setIsReviewing(true);
+          toast({ title: "Success", description: "Questions extracted from PDF." });
+        } catch (err) {
+          toast({ variant: "destructive", title: "Parsing Failed", description: "Could not read this PDF. Try pasting text instead." });
+        } finally {
+          setIsProcessing(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (err) {
+      setIsProcessing(false);
+    }
   };
 
   const handleSaveExam = () => {
@@ -122,7 +146,7 @@ export default function ExamForgePage() {
           </Button>
           <div className="space-y-0.5">
             <h1 className="text-2xl font-black text-slate-800">Exam Forge</h1>
-            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Rule-Based Generator</p>
+            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Generator System</p>
           </div>
         </div>
       </header>
@@ -131,32 +155,63 @@ export default function ExamForgePage() {
         {!isReviewing ? (
           <Card className="bg-white border-none rounded-[2.5rem] p-10 space-y-8 shadow-xl">
             <div className="space-y-3">
-              <h2 className="text-3xl font-black text-slate-900">Import Material</h2>
-              <p className="text-slate-500 font-medium">Paste your questions or study notes below. Our engine will use pattern matching to extract questions automatically.</p>
+              <h2 className="text-3xl font-black text-slate-900">Select Mode</h2>
+              <p className="text-slate-500 font-medium">Choose how you want to generate the quiz.</p>
             </div>
-            
-            <Textarea 
-              placeholder="1. What is the unit of Force?&#10;A) Newton&#10;B) Pascal&#10;C) Joule&#10;D) Watt&#10;Answer: A" 
-              className="min-h-[300px] rounded-[2rem] bg-slate-50 border-none p-8 text-lg font-medium"
-              value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
-            />
 
-            <div className="flex gap-4">
-              <Button 
-                onClick={parseManualText}
-                className="flex-1 h-16 rounded-full bg-slate-900 text-white font-black uppercase tracking-widest"
-              >
-                Auto-Parse Text
-              </Button>
-              <Button 
-                variant="outline"
-                onClick={() => { setQuestions([]); setIsReviewing(true); }}
-                className="flex-1 h-16 rounded-full border-2 border-slate-200 font-black uppercase tracking-widest"
-              >
-                Manual Build
-              </Button>
-            </div>
+            <Tabs defaultValue="text" onValueChange={(v) => setGenMode(v as 'text' | 'pdf')}>
+              <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 w-full grid grid-cols-2">
+                <TabsTrigger value="text" className="rounded-xl font-black gap-2 data-[state=active]:bg-white shadow-none">
+                  <Type className="w-4 h-4" /> Text to Quiz
+                </TabsTrigger>
+                <TabsTrigger value="pdf" className="rounded-xl font-black gap-2 data-[state=active]:bg-white shadow-none">
+                  <FileDown className="w-4 h-4" /> Old Exam (PDF)
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="text" className="mt-8 space-y-8">
+                <Textarea 
+                  placeholder="Paste your questions here...&#10;1. Question?&#10;A) Option 1&#10;B) Option 2&#10;Answer: A" 
+                  className="min-h-[300px] rounded-[2rem] bg-slate-50 border-none p-8 text-lg font-medium"
+                  value={rawText}
+                  onChange={(e) => setRawText(e.target.value)}
+                />
+                <Button 
+                  onClick={parseManualText}
+                  className="w-full h-16 rounded-full bg-slate-900 text-white font-black uppercase tracking-widest"
+                >
+                  Convert Text to Quiz
+                </Button>
+              </TabsContent>
+
+              <TabsContent value="pdf" className="mt-8">
+                <div 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-[300px] border-4 border-dashed border-slate-100 rounded-[2.5rem] flex flex-col items-center justify-center gap-4 cursor-pointer hover:border-blue-200 hover:bg-blue-50/30 transition-all group"
+                >
+                  <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Upload className="w-10 h-10 text-blue-600" />
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xl font-black text-slate-900">Upload Old Exam PDF</p>
+                    <p className="text-slate-400 font-medium mt-1">Select a paper or notes to auto-extract</p>
+                  </div>
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    hidden 
+                    accept=".pdf,.docx" 
+                    onChange={handleFileUpload}
+                  />
+                </div>
+                {isProcessing && (
+                  <div className="flex items-center justify-center gap-3 mt-8 p-6 bg-blue-50 rounded-2xl animate-pulse">
+                    <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                    <span className="font-bold text-blue-800">Analyzing PDF Content...</span>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
           </Card>
         ) : (
           <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">
@@ -199,7 +254,7 @@ export default function ExamForgePage() {
                         }}
                         className="flex-1 bg-transparent border-none font-bold text-lg min-h-[60px] resize-none"
                       />
-                      <Button variant="ghost" size="icon" className="text-slate-300 hover:text-red-500" onClick={() => handleRemoveQuestion(idx)}>
+                      <Button variant="ghost" size="icon" className="text-slate-300 hover:text-red-500" onClick={() => setQuestions(questions.filter((_, i) => i !== idx))}>
                         <Trash2 className="w-5 h-5" />
                       </Button>
                     </div>
@@ -234,7 +289,7 @@ export default function ExamForgePage() {
               <Button 
                 variant="outline" 
                 className="w-full h-16 rounded-[2rem] border-2 border-dashed border-slate-200 text-slate-400 hover:text-slate-600 font-bold gap-2"
-                onClick={handleAddQuestion}
+                onClick={() => setQuestions([...questions, { text: '', type: 'mcq', options: ['', '', '', ''], correctAnswer: 'A' }])}
               >
                 <Plus className="w-5 h-5" /> Add Question Manually
               </Button>
@@ -244,7 +299,7 @@ export default function ExamForgePage() {
               <Button 
                 variant="outline" 
                 className="flex-1 h-16 rounded-full border-2 border-slate-200 text-slate-600 font-black uppercase tracking-widest"
-                onClick={() => setIsReviewing(false)}
+                onClick={() => { setQuestions([]); setIsReviewing(false); }}
               >
                 Discard & Reset
               </Button>

@@ -1,9 +1,7 @@
 
 'use server';
 /**
- * @fileOverview A Genkit flow that parses exam questions from uploaded images or text.
- *
- * - parseExamContent - Extracts structured questions, options, and answers from study material.
+ * @fileOverview A Genkit flow that parses exam questions from PDFs or text content.
  */
 
 import { ai, generateWithFailover } from '@/ai/genkit';
@@ -12,14 +10,14 @@ import { z } from 'genkit';
 const QuestionSchema = z.object({
   text: z.string().describe('The question text.'),
   type: z.enum(['mcq', 'true_false', 'short_answer']).describe('The type of question.'),
-  options: z.array(z.string()).optional().describe('List of options for MCQs.'),
-  correctAnswer: z.string().describe('The correct answer or indicator (e.g., A, B, or text).'),
-  explanation: z.string().optional().describe('Brief explanation of why this answer is correct.'),
+  options: z.array(z.string()).optional().describe('List of options for MCQs (exactly 4).'),
+  correctAnswer: z.string().describe('The correct answer (A, B, C, D for MCQs).'),
+  explanation: z.string().optional().describe('Brief explanation.'),
 });
 
 const ExamParserInputSchema = z.object({
   content: z.string().optional().describe('Text content to parse.'),
-  imageUri: z.string().optional().describe('Image data URI containing question paper or notes.'),
+  pdfUri: z.string().optional().describe('PDF data URI of the old exam paper.'),
 });
 
 const ExamParserOutputSchema = z.object({
@@ -40,22 +38,23 @@ const examParserFlow = ai.defineFlow(
     outputSchema: ExamParserOutputSchema,
   },
   async (input) => {
-    // Using failover logic for the prompt execution
     const result = await generateWithFailover({
-      prompt: `You are an expert academic assistant. 
-Your task is to analyze the provided study material and extract structured test questions.
-
-If an image is provided, perform OCR to read all text accurately. 
-Identify questions, possible multiple-choice options, and determine the correct answers.
-
-Rules:
-1. For MCQs, ensure there are exactly 4 logical options if possible.
-2. If the source only has 2 options, treat it as True/False.
-3. Clean up any noise or formatting errors.
-4. Generate a suitable academic title for this set of questions.
-
-Content: ${input.content || ''}
-${input.imageUri ? `Photo: ${input.imageUri}` : ''}`,
+      prompt: [
+        {
+          text: `You are an expert academic assistant. Your task is to analyze the provided study material and extract structured test questions.
+          
+          If a PDF is provided, process all pages.
+          
+          Rules:
+          1. For MCQs, ensure there are exactly 4 logical options.
+          2. If only 2 options exist, treat it as True/False.
+          3. Generate a clear academic title based on the content.
+          4. Ensure the output strictly matches the schema.
+          
+          Content to analyze: ${input.content || ''}`
+        },
+        input.pdfUri ? { media: { url: input.pdfUri, contentType: 'application/pdf' } } : null
+      ].filter(Boolean),
       output: { schema: ExamParserOutputSchema }
     });
     
