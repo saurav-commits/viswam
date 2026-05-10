@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef } from 'react';
@@ -152,9 +151,9 @@ export default function ExamForgePage() {
                 >
                   <input type="file" ref={pdfInputRef} onChange={(e) => handleFileUpload(e, 'paper')} accept="application/pdf" className="hidden" />
                   {pdfData ? (
-                    <div className="flex flex-col items-center gap-1">
+                    <div className="flex flex-col items-center gap-1 text-center px-4">
                       <Check className="w-6 h-6 text-green-500" />
-                      <span className="text-[10px] font-bold text-green-600 max-w-[150px] truncate">{pdfName}</span>
+                      <span className="text-[10px] font-bold text-green-600 truncate w-full">{pdfName}</span>
                       <button onClick={(e) => { e.stopPropagation(); setPdfData(null); }} className="text-[9px] text-destructive font-black uppercase mt-1">Change</button>
                     </div>
                   ) : (
@@ -177,9 +176,9 @@ export default function ExamForgePage() {
                 >
                   <input type="file" ref={keyInputRef} onChange={(e) => handleFileUpload(e, 'key')} accept="application/pdf" className="hidden" />
                   {keyPdfData ? (
-                    <div className="flex flex-col items-center gap-1">
+                    <div className="flex flex-col items-center gap-1 text-center px-4">
                       <Check className="w-6 h-6 text-green-500" />
-                      <span className="text-[10px] font-bold text-green-600 max-w-[150px] truncate">{keyPdfName}</span>
+                      <span className="text-[10px] font-bold text-green-600 truncate w-full">{keyPdfName}</span>
                       <button onClick={(e) => { e.stopPropagation(); setKeyPdfData(null); }} className="text-[9px] text-destructive font-black uppercase mt-1">Change</button>
                     </div>
                   ) : (
