@@ -140,8 +140,6 @@ export default function StudentDashboard() {
     const performanceScore = (avgScore * 60) + (attendanceFactor * 20) + (timeFactor * 20);
     
     // Assume a pool of 12,450 students. High score = low rank number.
-    // Base rank 5000, subtract performance. Max performance 100 points.
-    // If score is 0, rank is high (e.g., 10000). If score is 100, rank is low (e.g., 1).
     if (performanceScore === 0) return '#10k+';
     
     const calculatedRank = Math.max(1, Math.floor(10000 - (performanceScore * 99.5)));
@@ -198,7 +196,7 @@ export default function StudentDashboard() {
             <section className="space-y-4">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary" />
-                <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Personalized AI Insights</h2>
+                <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Personalized Insights</h2>
               </div>
               
               <Card className="bg-[#1A1F2C] border-none rounded-[2rem] overflow-hidden shadow-2xl relative">

@@ -144,7 +144,7 @@ export default function ExamForgePage() {
           </Button>
           <div className="space-y-0.5">
             <h1 className="text-2xl font-black text-slate-800">Exam Forge</h1>
-            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">PDF Parser Mode</p>
+            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Automatic PDF Parser</p>
           </div>
         </div>
       </header>
@@ -157,8 +157,8 @@ export default function ExamForgePage() {
                 <FileUp className="w-6 h-6 text-indigo-600" />
               </div>
               <div className="space-y-1">
-                <h2 className="text-2xl font-black text-slate-900 leading-none">Automatic PDF Extraction</h2>
-                <p className="text-slate-500 font-medium text-sm">Upload an old exam paper or notes to generate a test.</p>
+                <h2 className="text-2xl font-black text-slate-900 leading-none">Smart PDF Extraction</h2>
+                <p className="text-slate-500 font-medium text-sm">Upload an old exam paper or notes to generate a test automatically.</p>
               </div>
             </div>
 
@@ -201,7 +201,7 @@ export default function ExamForgePage() {
                         style={{ width: `${uploadProgress}%` }}
                       />
                     </div>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Applying rule-based logic</p>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Applying pattern logic</p>
                   </div>
                 </div>
               )}
@@ -210,13 +210,12 @@ export default function ExamForgePage() {
             <div className="p-6 bg-amber-50 rounded-2xl flex gap-4 items-start border border-amber-100">
                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                <p className="text-xs text-amber-800 font-medium leading-relaxed">
-                 For best results, ensure the PDF contains clear academic formatting. The "Old Exam" parser works best with standard numbered question patterns.
+                 For best results, ensure the PDF contains clear academic formatting. The automatic parser works best with standard numbered question patterns.
                </p>
             </div>
           </Card>
         ) : (
           <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">
-            {/* Metadata Editor */}
             <section className="bg-white rounded-[2.5rem] p-8 shadow-sm space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
@@ -239,7 +238,6 @@ export default function ExamForgePage() {
               </div>
             </section>
 
-            {/* Questions List */}
             <div className="space-y-6">
               {questions.map((q, idx) => (
                 <Card key={idx} className="bg-white border-none rounded-[2rem] overflow-hidden shadow-sm">

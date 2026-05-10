@@ -33,7 +33,7 @@ const navItems = [
   { name: 'Exams', href: '/dashboard/exams', icon: FileText },
   { name: 'Sessions', href: '/dashboard/sessions', icon: Video },
   { name: 'Courses', href: '/dashboard/courses', icon: GraduationCap },
-  { name: 'AI Report', href: '/dashboard/report', icon: Sparkles },
+  { name: 'Performance', href: '/dashboard/report', icon: Sparkles },
 ];
 
 export function SidebarNav() {

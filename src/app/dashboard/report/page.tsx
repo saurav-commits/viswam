@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
 import { TopNav } from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { 
   Target, 
   CheckCircle2, 
@@ -16,7 +17,6 @@ import {
 } from 'lucide-react';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import { cn } from '@/lib/utils';
 
 interface ReportOutput {
   overallSummary: string;
@@ -41,7 +41,6 @@ export default function PerformanceReportPage() {
     if (!testResults || testResults.length === 0) return;
 
     // RULE-BASED ANALYSIS ENGINE
-    // Group performance by topics
     const topicStats: Record<string, { total: number, score: number, count: number }> = {};
     
     testResults.forEach((r: any) => {
@@ -68,7 +67,6 @@ export default function PerformanceReportPage() {
       }
     });
 
-    // Default fallbacks if data is low
     if (strengths.length === 0) strengths.push("Building consistent test habits");
     if (weaknesses.length === 0 && testResults.length < 3) weaknesses.push("Need more data for accurate weak point detection");
     if (recommendations.length === 0) recommendations.push("Take a mock test every 3 days to maintain ranking.");
@@ -92,7 +90,7 @@ export default function PerformanceReportPage() {
             <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
               <Activity className="w-10 h-10 text-blue-600" />
             </div>
-            <h3 className="text-3xl font-black text-slate-900 mb-3 tracking-tight">Smart Report</h3>
+            <h3 className="text-3xl font-black text-slate-900 mb-3 tracking-tight">Analytics Report</h3>
             <p className="text-slate-500 mb-10 max-w-xs mx-auto font-medium">
               {testResults && testResults.length > 0 
                 ? `Analyze your ${testResults.length} test records using our rule-based logic engine.`
@@ -110,7 +108,6 @@ export default function PerformanceReportPage() {
           </Card>
         ) : (
           <div className="space-y-8 animate-in fade-in duration-500">
-            {/* Overall Header */}
             <Card className="bg-[#2D1B69] border-none rounded-[2.5rem] p-8 md:p-12 text-white shadow-xl">
               <div className="flex flex-col md:flex-row gap-8 items-start md:items-center">
                 <div className="w-20 h-20 bg-white/10 rounded-[2rem] flex items-center justify-center shrink-0">
