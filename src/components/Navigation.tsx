@@ -25,7 +25,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from 
 import { useMemo } from 'react';
 import { doc } from 'firebase/firestore';
 
-const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
+const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -165,7 +165,7 @@ export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
   const pathname = usePathname();
   
-  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email);
+  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
 
   return (
     <div className="h-16 flex items-center justify-between px-4 md:px-6 border-b border-border sticky top-0 bg-background/50 backdrop-blur-md z-40">

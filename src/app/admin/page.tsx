@@ -35,7 +35,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import Link from 'next/link';
 
-const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
+const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
@@ -80,7 +80,7 @@ export default function SuperuserDashboard() {
       router.replace('/auth');
       return;
     }
-    const hasAccess = user.email && ADMIN_EMAILS.includes(user.email);
+    const hasAccess = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
     if (hasAccess) {
       setIsAuthorized(true);
     } else {
@@ -104,15 +104,16 @@ export default function SuperuserDashboard() {
         
         let deletedCount = 0;
         snapshot.forEach((uDoc) => {
-          if (ADMIN_EMAILS.includes(uDoc.data().email)) return;
+          const email = uDoc.data().email;
+          if (email && ADMIN_EMAILS.includes(email.toLowerCase())) return;
           deleteDoc(doc(db, 'users', uDoc.id));
           deletedCount++;
         });
 
         if (deletedCount > 0) {
-          setCleanupStatus(`Automatic maintenance: ${deletedCount} inactive accounts removed.`);
+          setCleanupStatus(`Maintenance: ${deletedCount} inactive accounts removed.`);
         } else {
-          setCleanupStatus("Maintenance complete. All accounts active.");
+          setCleanupStatus("Platform maintenance complete.");
         }
       } catch (err) {
         console.error("Cleanup error:", err);

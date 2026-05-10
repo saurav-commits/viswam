@@ -31,7 +31,7 @@ import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
-const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
+const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
 export default function AuthPage() {
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'forgot'>('login');
@@ -48,14 +48,14 @@ export default function AuthPage() {
 
   useEffect(() => {
     if (currentUser && !userLoading) {
-      const isAdmin = currentUser.email && ADMIN_EMAILS.includes(currentUser.email);
+      const isAdmin = currentUser.email && ADMIN_EMAILS.includes(currentUser.email.toLowerCase());
       router.replace(isAdmin ? '/admin' : '/dashboard');
     }
   }, [currentUser, userLoading, router]);
 
   const syncUserProfile = async (user: FirebaseUser, name?: string) => {
     if (!db) return;
-    const isAdmin = user.email && ADMIN_EMAILS.includes(user.email);
+    const isAdmin = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
     const userRef = doc(db, 'users', user.uid);
     let existingData = null;
     
@@ -102,7 +102,7 @@ export default function AuthPage() {
       if (authMode === 'login') {
         const result = await signInWithEmailAndPassword(auth, email, password);
         await syncUserProfile(result.user);
-        const isAdmin = result.user.email && ADMIN_EMAILS.includes(result.user.email);
+        const isAdmin = result.user.email && ADMIN_EMAILS.includes(result.user.email.toLowerCase());
         router.replace(isAdmin ? '/admin' : '/dashboard');
       } else if (authMode === 'signup') {
         const result = await createUserWithEmailAndPassword(auth, email, password);
