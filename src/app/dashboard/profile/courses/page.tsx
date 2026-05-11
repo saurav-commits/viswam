@@ -1,124 +1,166 @@
-
 "use client";
 
-import { useMemo } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, deleteDoc, doc } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { 
   ArrowLeft, 
-  Trash2,
-  Loader2
+  BookOpen, 
+  TrendingUp, 
+  Clock, 
+  ChevronRight,
+  Loader2,
+  GraduationCap,
+  Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
+import { Card, CardContent } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
-export default function MyCoursesManagementPage() {
+export default function MyLearningTracksPage() {
   const { user } = useUser();
   const db = useFirestore();
   const router = useRouter();
-  const { toast } = useToast();
+  const [mounted, setMounted] = useState(false);
 
-  const coursesQuery = useMemo(() => {
-    if (!db) return null;
-    return query(collection(db, 'courses'));
-  }, [db]);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  const { data: courses, loading } = useCollection(db ? coursesQuery : null);
+  // 1. Get successful purchases for this user
+  const enrollmentQuery = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return query(
+      collection(db, 'purchases'), 
+      where('userId', '==', user.uid),
+      where('status', '==', 'success'),
+      orderBy('timestamp', 'desc')
+    );
+  }, [db, user?.uid]);
 
-  const handleRemove = (courseId: string) => {
-    if (!db) return;
-    const docRef = doc(db, 'courses', courseId);
-    
-    deleteDoc(docRef).catch(async () => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ 
-        path: docRef.path, 
-        operation: 'delete' 
-      }));
-    });
-    
-    toast({ 
-      title: "Course Removed", 
-      description: "This course has been removed from your owned list." 
-    });
-  };
+  const { data: enrollments, loading: enrollmentsLoading } = useCollection(db ? enrollmentQuery : null);
+
+  if (!mounted) return null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body pb-20">
-      <header className="flex items-center justify-between p-6 sticky top-0 bg-background/80 backdrop-blur-md z-50 border-b border-border">
-        <h1 className="text-2xl font-bold tracking-tight">Courses & Payments</h1>
-        <button 
-          onClick={() => router.back()}
-          className="p-2 hover:bg-secondary rounded-full transition-colors"
-        >
-          <ArrowLeft className="w-6 h-6" />
-        </button>
+    <div className="min-h-screen bg-background text-foreground font-body pb-32">
+      <header className="max-w-7xl mx-auto pt-12 px-6 flex items-center justify-between">
+        <div className="flex items-center gap-6">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => router.back()} 
+            className="rounded-full bg-secondary h-12 w-12 hover:bg-muted"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="space-y-1">
+            <h1 className="text-3xl md:text-5xl font-black text-foreground tracking-tighter leading-none italic uppercase">My Tracks</h1>
+            <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Enrolled Curriculum</p>
+          </div>
+        </div>
       </header>
 
-      <main className="max-w-md mx-auto px-6 space-y-8 mt-4">
-        <div className="space-y-1">
-          <h2 className="text-xl font-bold">Your Courses</h2>
-          <p className="text-sm text-muted-foreground font-medium">Below is/are the courses you own.</p>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {courses?.map((course: any) => (
-              <Card 
-                key={course.id} 
-                className="bg-card rounded-[2.5rem] border border-border p-8 relative overflow-hidden flex flex-col gap-6 shadow-xl transition-all hover:scale-[1.01]"
-              >
-                <div className="flex items-center gap-6">
-                  <div className="w-20 h-20 rounded-full overflow-hidden flex-shrink-0 border-2 border-secondary flex items-center justify-center bg-background shadow-sm p-2">
-                    <Image 
-                      src={course.thumbnailUrl || "https://i.ibb.co/JRknMTph/image.png"} 
-                      alt="Course Icon" 
-                      width={80} 
-                      height={80} 
-                      className="object-contain"
-                      unoptimized
-                    />
-                  </div>
-                  <div className="space-y-0.5 min-w-0">
-                    <h3 className="text-foreground text-2xl font-bold leading-tight truncate">{course.title}</h3>
-                    <p className="text-muted-foreground text-base font-bold uppercase tracking-tight">
-                      {course.price || '₹2,500'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-end justify-between mt-2">
-                  <p className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter max-w-[180px] leading-tight opacity-80">
-                    recurring monthly for 1 year with AutoPay®
-                  </p>
-                  <Button 
-                    size="icon" 
-                    variant="destructive" 
-                    className="w-12 h-12 rounded-2xl bg-destructive hover:bg-destructive/90 transition-all active:scale-95 shadow-lg shadow-destructive/20"
-                    onClick={() => handleRemove(course.id)}
-                  >
-                    <Trash2 className="w-6 h-6 text-white" />
-                  </Button>
-                </div>
-              </Card>
-            ))}
-
-            {(!courses || courses.length === 0) && (
-              <div className="text-center py-20 opacity-30 border-2 border-dashed border-border rounded-[2.5rem]">
-                <p className="text-lg font-medium">No owned courses found.</p>
+      <main className="max-w-7xl mx-auto px-6 mt-16 space-y-12">
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+          {enrollmentsLoading ? (
+            [1, 2, 3].map(i => <div key={i} className="h-[400px] bg-secondary rounded-[3.5rem] animate-pulse" />)
+          ) : !enrollments || enrollments.length === 0 ? (
+            <div className="col-span-full py-40 text-center opacity-30 flex flex-col items-center gap-6">
+              <div className="w-24 h-24 bg-secondary rounded-full flex items-center justify-center">
+                <GraduationCap className="w-12 h-12" />
               </div>
-            )}
-          </div>
-        )}
+              <div className="space-y-2">
+                <p className="text-2xl font-black italic uppercase tracking-tighter">No Active Tracks</p>
+                <p className="text-sm font-bold uppercase tracking-widest max-w-xs mx-auto">
+                  You haven't enrolled in any specialized physics modules yet.
+                </p>
+                <Button 
+                  onClick={() => router.push('/dashboard/courses')}
+                  className="mt-6 h-14 px-8 rounded-full bg-primary text-white font-black"
+                >
+                  DISCOVER COURSES
+                </Button>
+              </div>
+            </div>
+          ) : (
+            enrollments.map((track: any, idx) => (
+              <EnrolledTrackCard key={track.id} track={track} index={idx} />
+            ))
+          )}
+        </section>
       </main>
     </div>
+  );
+}
+
+function EnrolledTrackCard({ track, index }: { track: any, index: number }) {
+  const router = useRouter();
+  
+  // Simulated progress for demonstration, in production this would be calculated from lessons
+  const progress = useMemo(() => Math.floor(Math.random() * 40) + 10, []);
+
+  return (
+    <Card 
+      className={cn(
+        "border-none rounded-[3.5rem] overflow-hidden group transition-all duration-700 hover:-translate-y-4 flex flex-col h-full shadow-[0_40px_80px_-20px_rgba(0,0,0,0.05)] hover:shadow-2xl",
+        index % 3 === 0 ? "bg-[#C7D2FE]" : index % 3 === 1 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]"
+      )}
+    >
+      <CardContent className="p-10 flex flex-col h-full space-y-10">
+        <div className="flex justify-between items-start">
+          <div className="w-16 h-16 bg-white/30 rounded-[1.5rem] flex items-center justify-center shrink-0 shadow-inner group-hover:rotate-12 transition-transform duration-500">
+            <BookOpen className="w-8 h-8 text-slate-900" />
+          </div>
+          <div className="bg-slate-900 text-white font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] flex items-center gap-1.5">
+            <Sparkles className="w-3 h-3 text-primary" /> Active
+          </div>
+        </div>
+
+        <div className="space-y-4 flex-grow">
+          <h3 className="text-3xl font-black text-slate-900 leading-tight italic uppercase tracking-tighter line-clamp-2">
+            {track.courseTitle}
+          </h3>
+          
+          <div className="space-y-3 pt-4">
+             <div className="flex justify-between items-end text-[10px] font-black uppercase text-slate-900/60">
+               <span>Curriculum Progress</span>
+               <span className="text-slate-900">{progress}%</span>
+             </div>
+             <Progress value={progress} className="h-2.5 bg-slate-900/10" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-6 pt-8 border-t border-slate-900/10">
+           <div className="space-y-1">
+              <div className="flex items-center gap-2 text-slate-900/40">
+                 <Clock className="w-3 h-3" />
+                 <p className="text-[9px] font-black uppercase tracking-widest">Enrolled On</p>
+              </div>
+              <p className="text-xs font-black text-slate-900 uppercase">
+                {new Date(track.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              </p>
+           </div>
+           <div className="space-y-1">
+              <div className="flex items-center gap-2 text-slate-900/40">
+                 <TrendingUp className="w-3 h-3" />
+                 <p className="text-[9px] font-black uppercase tracking-widest">Status</p>
+              </div>
+              <p className="text-xs font-black text-slate-900 uppercase">On Schedule</p>
+           </div>
+        </div>
+
+        <Button 
+          onClick={() => router.push(`/dashboard/courses/${track.courseId}`)}
+          className="w-full h-16 rounded-[1.5rem] bg-slate-900 text-white hover:bg-slate-800 font-black uppercase tracking-widest text-[10px] shadow-xl group/btn transition-all active:scale-95"
+        >
+          RESUME TRACK <ChevronRight className="w-4 h-4 ml-2 group-hover/btn:translate-x-1 transition-transform" />
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
