@@ -39,6 +39,12 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'dm-data.1024tera.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
   async headers() {

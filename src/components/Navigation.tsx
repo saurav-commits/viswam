@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { 
@@ -27,6 +28,8 @@ import { doc } from 'firebase/firestore';
 import { NotificationCenter } from './NotificationCenter';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
+
+const LOGO_URL = "https://dm-data.1024tera.com/thumbnail/ba784cf6f1413185867abf4ffab83d22?fid=81366603786490-250528-141327765438173&time=1778508000&rt=sh&sign=FDTAER-DCb740ccc5511e5e8fedcff06b081203-h3tLBEFUaksjPelt6TUZcBX1QH8%3D&expires=8h&chkv=0&chkbd=0&chkpc=&dp-logid=8801799115482282920&dp-callid=0&size=c850_u580&quality=100&vuk=-&ft=video";
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -61,7 +64,15 @@ export function SidebarNav() {
   return (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-72 p-6 shrink-0 hidden md:flex sticky top-0">
       <div className="mb-12 px-2 flex items-center gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center font-headline font-black text-2xl text-white shadow-xl shadow-primary/30">V</div>
+        <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl shadow-primary/30 relative shrink-0">
+          <Image 
+            src={LOGO_URL} 
+            alt="Viswam Logo" 
+            fill 
+            className="object-cover"
+            unoptimized
+          />
+        </div>
         <div className="flex flex-col">
           <span className="font-headline font-black text-xl tracking-tight leading-none text-white italic">VISWAM</span>
           <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Academy</span>
@@ -224,7 +235,15 @@ export function TopNav({ title }: { title: string }) {
             <SheetDescription className="sr-only">Navigation for Viswam Physics.</SheetDescription>
             <div className="p-10 h-full flex flex-col">
               <div className="mb-12 flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center font-headline font-black text-2xl text-white shadow-xl shadow-primary/30">V</div>
+                <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl shadow-primary/30 relative shrink-0">
+                  <Image 
+                    src={LOGO_URL} 
+                    alt="Viswam Logo" 
+                    fill 
+                    className="object-cover"
+                    unoptimized
+                  />
+                </div>
                 <span className="font-headline font-black text-2xl text-white tracking-tight italic">VISWAM</span>
               </div>
               <nav className="flex-1 space-y-3">
