@@ -4,7 +4,7 @@
 import { useMemo, use, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser } from '@/firebase';
-import { doc, collection, setDoc, serverTimestamp, DocumentReference } from 'firebase/firestore';
+import { doc, collection, setDoc, addDoc, serverTimestamp, DocumentReference } from 'firebase/firestore';
 import { 
   ArrowLeft, 
   Share2, 
@@ -65,11 +65,9 @@ export default function CoursePurchasePage(props: {
     };
   }, [course]);
 
-  // Track abandonment: Create a pending purchase on mount
   useEffect(() => {
     if (!db || !user || !course || !pricing || purchaseRef.current) return;
 
-    // Create a new purchase document reference
     const newPurchaseRef = doc(collection(db, 'purchases'));
     purchaseRef.current = newPurchaseRef;
 
@@ -81,11 +79,10 @@ export default function CoursePurchasePage(props: {
       amount: pricing.total,
       currency: 'INR',
       timestamp: new Date().toISOString(),
-      status: 'pending', // Marks as abandoned until successful
+      status: 'pending',
       paymentStage: 'checkout_opened'
     };
 
-    // Non-blocking write to track intent
     setDoc(newPurchaseRef, initialData).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: newPurchaseRef.path,
@@ -105,8 +102,20 @@ export default function CoursePurchasePage(props: {
       completedAt: new Date().toISOString()
     };
 
-    // Finalize the purchase
-    setDoc(purchaseRef.current, successData, { merge: true })
+    const notificationData = {
+      userId: user.uid,
+      title: 'Course Purchased!',
+      message: `Welcome to ${ (course as any).title }. Your learning journey starts now!`,
+      type: 'success',
+      status: 'unread',
+      timestamp: new Date().toISOString()
+    };
+
+    // Finalize the purchase and send notification
+    Promise.all([
+      setDoc(purchaseRef.current, successData, { merge: true }),
+      addDoc(collection(db, 'notifications'), notificationData)
+    ])
       .then(() => {
         toast({
           title: "Purchase Successful",

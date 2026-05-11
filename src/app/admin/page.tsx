@@ -120,7 +120,6 @@ export default function SuperuserDashboard() {
   }, [purchases, leads, users]);
 
   const chartData = useMemo(() => {
-    // Simulated chart data based on overall activity
     return [
       { name: 'Mon', views: 400, sales: 240, abandoned: 45 },
       { name: 'Tue', views: 300, sales: 139, abandoned: 20 },
@@ -135,13 +134,16 @@ export default function SuperuserDashboard() {
   const handleSendNotification = () => {
     if (!db || !newAnnouncement.title || !newAnnouncement.content) return;
     setIsSubmitting(true);
-    const announcementData = {
+    const notificationData = {
+      userId: 'all',
       title: newAnnouncement.title,
-      content: newAnnouncement.content,
-      date: new Date().toISOString()
+      message: newAnnouncement.content,
+      type: 'announcement',
+      status: 'unread',
+      timestamp: new Date().toISOString()
     };
-    addDoc(collection(db, 'announcements'), announcementData).catch(async () => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'announcements', operation: 'create', requestResourceData: announcementData }));
+    addDoc(collection(db, 'notifications'), notificationData).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'notifications', operation: 'create', requestResourceData: notificationData }));
     });
     toast({ title: "Broadcast Sent" });
     setIsNotifyOpen(false);
@@ -314,12 +316,12 @@ export default function SuperuserDashboard() {
                 </p>
               </div>
 
-              <Button 
+              <button 
                 onClick={() => router.push('/admin/leads')}
-                className="w-full h-14 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-widest text-xs"
+                className="w-full h-14 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-widest text-xs flex items-center justify-center"
               >
                 Go to Recovery Center <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
+              </button>
             </Card>
           </div>
         </section>
@@ -340,7 +342,7 @@ export default function SuperuserDashboard() {
       </div>
 
       <Dialog open={isNotifyOpen} onOpenChange={setIsNotifyOpen}>
-        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl">
+        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
           <div className="space-y-2">
             <DialogTitle className="text-2xl font-black">Broadcast</DialogTitle>
             <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Send alert to all students</p>
@@ -356,7 +358,7 @@ export default function SuperuserDashboard() {
       </Dialog>
 
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl">
+        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
           <DialogTitle className="text-2xl font-black">Add Session</DialogTitle>
           <div className="space-y-4">
             <Input placeholder="Title" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newSession.title} onChange={(e) => setNewSession({...newSession, title: e.target.value})} />
@@ -369,7 +371,7 @@ export default function SuperuserDashboard() {
       </Dialog>
 
       <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
-        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl">
+        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
           <DialogTitle className="text-2xl font-black">New Course</DialogTitle>
           <div className="space-y-4">
             <Input placeholder="Course Title" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />

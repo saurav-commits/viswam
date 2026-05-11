@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -25,6 +26,20 @@
         "lastLoginAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "role"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app alerts for users.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Recipient user ID or 'all' for broadcasts." },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["info", "success", "warning", "announcement"] },
+        "status": { "type": "string", "enum": ["unread", "read"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "status"]
     },
     "Exam": {
       "title": "Exam",
@@ -98,6 +113,10 @@
     "/users/{userId}": {
       "schema": "UserProfile",
       "description": "User profiles and settings."
+    },
+    "/notifications/{notifId}": {
+      "schema": "Notification",
+      "description": "In-app user notifications."
     },
     "/exams/{examId}": {
       "schema": "Exam",

@@ -25,6 +25,7 @@ import { signOut } from 'firebase/auth';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { useMemo } from 'react';
 import { doc } from 'firebase/firestore';
+import { NotificationCenter } from './NotificationCenter';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -264,6 +265,7 @@ export function TopNav({ title }: { title: string }) {
             </Button>
           </Link>
         )}
+        <NotificationCenter />
         <Button variant="ghost" size="icon" className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-11 w-11">
           <Settings className="w-5 h-5" />
         </Button>
