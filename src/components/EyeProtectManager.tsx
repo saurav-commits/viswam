@@ -5,8 +5,8 @@ import { useUser, useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 /**
- * @fileOverview Injected at the root to handle the application of the global 'eye-protect' CSS class.
- * This component listens for the user's preference and applies it to the document element.
+ * @fileOverview Injected at the root to handle the application of global styling modes.
+ * This component listens for user preferences and applies them to the document element.
  */
 export function EyeProtectManager() {
   const { user } = useUser();
@@ -18,12 +18,20 @@ export function EyeProtectManager() {
   useEffect(() => {
     if (!profile) return;
 
-    const isEyeProtectEnabled = (profile as any)?.settings?.eyeProtect === true;
+    const s = (profile as any)?.settings || {};
     
-    if (isEyeProtectEnabled) {
+    // Eye Protect Mode
+    if (s.eyeProtect === true) {
       document.documentElement.classList.add('eye-protect');
     } else {
       document.documentElement.classList.remove('eye-protect');
+    }
+
+    // High Contrast Mode
+    if (s.highContrast === true) {
+      document.documentElement.classList.add('high-contrast');
+    } else {
+      document.documentElement.classList.remove('high-contrast');
     }
   }, [profile]);
 

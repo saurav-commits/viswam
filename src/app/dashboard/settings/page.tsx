@@ -7,7 +7,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { signOut, sendPasswordResetEmail } from 'firebase/auth';
 import { 
   ArrowLeft, 
-  Settings, 
+  Settings as SettingsIcon, 
   Bell, 
   Shield, 
   Lock, 
@@ -33,7 +33,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
 
-  const profileRef = useMemoFirebase(() => {
+  const profileRef = useMemo(() => {
     if (!db || !user?.uid) return null;
     return doc(db, 'users', user.uid);
   }, [db, user?.uid]);
@@ -54,10 +54,10 @@ export default function SettingsPage() {
     if (profile) {
       const userData = profile as any;
       if (userData.settings) {
-        setSettings({
-          ...settings,
+        setSettings((prev) => ({
+          ...prev,
           ...userData.settings
-        });
+        }));
       }
     }
   }, [profile]);
@@ -129,7 +129,7 @@ export default function SettingsPage() {
 
         <section className="space-y-4">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Security</h2>
-          <Card className="bg-card border-border rounded-3xl overflow-hidden divide-y divide-border">
+          <Card className="bg-card border-border rounded-3xl overflow-hidden divide-y divide-border shadow-sm">
             <button 
               onClick={handlePasswordReset}
               className="w-full flex items-center justify-between p-5 hover:bg-secondary/50 transition-colors group"
@@ -175,36 +175,36 @@ export default function SettingsPage() {
 
         <section className="space-y-4">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Appearance</h2>
-          <Card className="bg-card border-border rounded-3xl overflow-hidden divide-y divide-border">
-            <div className="p-5 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Eye className="w-5 h-5 text-muted-foreground" />
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold">Eye Protect Mode</span>
-                  <span className="text-[10px] text-muted-foreground font-medium">Softer tones for reduced strain</span>
-                </div>
-              </div>
-              <Switch 
-                checked={settings.eyeProtect} 
-                onCheckedChange={(v) => updateSettings({...settings, eyeProtect: v})}
-              />
+          
+          <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between shadow-sm">
+            <div className="flex items-center gap-4">
+              <Palette className="w-5 h-5 text-muted-foreground" />
+              <span className="text-sm font-semibold">High Contrast Mode</span>
             </div>
-            <div className="p-5 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Palette className="w-5 h-5 text-muted-foreground" />
-                <span className="text-sm font-semibold">High Contrast Mode</span>
+            <Switch 
+              checked={settings.highContrast} 
+              onCheckedChange={(v) => updateSettings({...settings, highContrast: v})}
+            />
+          </Card>
+
+          <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between shadow-sm">
+            <div className="flex items-center gap-4">
+              <Eye className="w-5 h-5 text-muted-foreground" />
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold">Eye Protect Mode</span>
+                <span className="text-[10px] text-muted-foreground font-medium">Warm tones for focus</span>
               </div>
-              <Switch 
-                checked={settings.highContrast} 
-                onCheckedChange={(v) => updateSettings({...settings, highContrast: v})}
-              />
             </div>
+            <Switch 
+              checked={settings.eyeProtect} 
+              onCheckedChange={(v) => updateSettings({...settings, eyeProtect: v})}
+            />
           </Card>
         </section>
 
         <section className="space-y-4">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Notifications</h2>
-          <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between">
+          <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-4">
               <Bell className="w-5 h-5 text-muted-foreground" />
               <div className="flex flex-col">
@@ -229,15 +229,10 @@ export default function SettingsPage() {
             Sign Out
           </Button>
           <p className="text-[10px] text-center text-muted-foreground font-medium uppercase tracking-widest">
-            Viswam Physics v1.0.5 • Build 883
+            Viswam Physics v1.1.2 • Build 1042
           </p>
         </div>
       </main>
     </div>
   );
-}
-
-// Utility to memoize Firebase references safely
-function useMemoFirebase<T>(factory: () => T, deps: any[]): T {
-  return useMemo(factory, deps);
 }
