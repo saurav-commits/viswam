@@ -15,6 +15,7 @@ import {
   LogOut, 
   Palette,
   Loader2,
+  Eye,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -42,7 +43,8 @@ export default function SettingsPage() {
     notifications: true,
     privacy: 'public',
     theme: 'light',
-    highContrast: false
+    highContrast: false,
+    eyeProtect: false
   });
   const [isSaving, setIsSaving] = useState(false);
 
@@ -159,6 +161,35 @@ export default function SettingsPage() {
         </section>
 
         <section className="space-y-4">
+          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Appearance</h2>
+          <Card className="bg-card border-border rounded-3xl overflow-hidden divide-y divide-border">
+            <div className="p-5 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Eye className="w-5 h-5 text-muted-foreground" />
+                <div className="flex flex-col">
+                  <span className="text-sm font-semibold">Eye Protect Mode</span>
+                  <span className="text-[10px] text-muted-foreground font-medium">Softer tones for reduced strain</span>
+                </div>
+              </div>
+              <Switch 
+                checked={settings.eyeProtect} 
+                onCheckedChange={(v) => updateSettings({...settings, eyeProtect: v})}
+              />
+            </div>
+            <div className="p-5 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Palette className="w-5 h-5 text-muted-foreground" />
+                <span className="text-sm font-semibold">High Contrast Mode</span>
+              </div>
+              <Switch 
+                checked={settings.highContrast} 
+                onCheckedChange={(v) => updateSettings({...settings, highContrast: v})}
+              />
+            </div>
+          </Card>
+        </section>
+
+        <section className="space-y-4">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Notifications</h2>
           <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -171,20 +202,6 @@ export default function SettingsPage() {
             <Switch 
               checked={settings.notifications} 
               onCheckedChange={(v) => updateSettings({...settings, notifications: v})}
-            />
-          </Card>
-        </section>
-
-        <section className="space-y-4">
-          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Appearance</h2>
-          <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Palette className="w-5 h-5 text-muted-foreground" />
-              <span className="text-sm font-semibold">High Contrast Mode</span>
-            </div>
-            <Switch 
-              checked={settings.highContrast} 
-              onCheckedChange={(v) => updateSettings({...settings, highContrast: v})}
             />
           </Card>
         </section>

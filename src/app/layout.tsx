@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { TimeTracker } from '@/components/TimeTracker';
 import { Toaster } from '@/components/ui/toaster';
 import { NetworkStatus } from '@/components/NetworkStatus';
+import { EyeProtectManager } from '@/components/EyeProtectManager';
 
 export const metadata: Metadata = {
   title: 'Viswam Physics',
@@ -32,6 +33,7 @@ export default function RootLayout({
         >
           <FirebaseClientProvider>
             <TimeTracker />
+            <EyeProtectManager />
             <NetworkStatus />
             {children}
             <Toaster />
