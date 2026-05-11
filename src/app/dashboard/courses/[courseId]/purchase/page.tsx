@@ -1,17 +1,18 @@
-
 "use client";
 
 import { useMemo, use, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc, useUser } from '@/firebase';
+import { doc, collection, addDoc } from 'firebase/firestore';
 import { 
   ArrowLeft, 
   Share2, 
   ChevronRight,
-  Loader2
+  Loader2,
+  CheckCircle2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 export default function CoursePurchasePage(props: { 
   params: Promise<{ courseId: string }> 
@@ -20,6 +21,9 @@ export default function CoursePurchasePage(props: {
   const params = use(props.params);
   const courseId = params.courseId;
   const db = useFirestore();
+  const { user } = useUser();
+  const { toast } = useToast();
+  const [isProcessing, setIsProcessing] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -54,6 +58,40 @@ export default function CoursePurchasePage(props: {
       total
     };
   }, [course]);
+
+  const handlePurchase = async () => {
+    if (!db || !user || !course || !pricing) return;
+    setIsProcessing(true);
+
+    try {
+      const purchaseData = {
+        userId: user.uid,
+        userEmail: user.email,
+        courseId: courseId,
+        courseTitle: (course as any).title,
+        amount: pricing.total,
+        currency: 'INR',
+        timestamp: new Date().toISOString(),
+        status: 'success'
+      };
+
+      await addDoc(collection(db, 'purchases'), purchaseData);
+      
+      toast({
+        title: "Purchase Successful",
+        description: "Welcome to the course! Redirecting to library...",
+      });
+
+      setTimeout(() => router.push('/dashboard/courses'), 2000);
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Transaction Failed",
+        description: "Could not process purchase. Please try again.",
+      });
+      setIsProcessing(false);
+    }
+  };
 
   if (loading || !mounted) {
     return (
@@ -112,7 +150,7 @@ export default function CoursePurchasePage(props: {
                <span className="text-lg font-black text-foreground">{formatCurrency(pricing.total)}</span>
              </div>
 
-             <div className="bg-card rounded-2xl p-6 space-y-4 border border-border">
+             <div className="bg-card rounded-2xl p-6 space-y-4 border border-border shadow-sm">
                <BreakdownRow label="Course Price" value={formatCurrency(pricing.basePrice)} />
                <BreakdownRow label="Internet Handling Charges" value={formatCurrency(pricing.internetFee)} />
                <BreakdownRow label="G.S.T (12%)" value={formatCurrency(pricing.gstFee)} />
@@ -132,12 +170,12 @@ export default function CoursePurchasePage(props: {
             <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mt-1.5 opacity-60">per month</p>
           </div>
           <Button 
-            className="rounded-full bg-primary hover:bg-primary/90 text-white font-black px-10 h-16 text-sm uppercase tracking-widest shadow-2xl transition-all active:scale-95"
-            onClick={() => {
-              alert(`Proceeding to pay ${formatCurrency(pricing.total)} for ${course.title}`);
-            }}
+            className="rounded-full bg-primary hover:bg-primary/90 text-white font-black px-10 h-16 text-sm uppercase tracking-widest shadow-2xl transition-all active:scale-95 disabled:opacity-50"
+            onClick={handlePurchase}
+            disabled={isProcessing}
           >
-            BUY NOW
+            {isProcessing ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <CheckCircle2 className="w-5 h-5 mr-2" />}
+            {isProcessing ? "PROCESSING..." : "PURCHASE NOW"}
           </Button>
         </div>
       </div>

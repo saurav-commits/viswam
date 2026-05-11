@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "UserProfile": {
@@ -74,6 +73,22 @@
         "status": { "type": "string", "enum": ["unread", "read"] }
       },
       "required": ["userId", "courseId", "status"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Financial record of a course purchase.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["success", "failed", "pending"] }
+      },
+      "required": ["userId", "courseId", "amount", "status"]
     }
   },
   "auth": {
@@ -95,6 +110,10 @@
     "/leads/{leadId}": {
       "schema": "LeadNotification",
       "description": "Tracking potential course buyers."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": "Purchase",
+      "description": "Financial transactions."
     }
   }
 }
