@@ -251,7 +251,7 @@ export default function EditProfilePage() {
                     value={formData.experience}
                     onChange={(e) => setFormData({...formData, experience: e.target.value})}
                     className="h-14 pl-12 bg-secondary/30 border-none rounded-2xl"
-                    placeholder="e.g. 10+ Years at Elite Academy"
+                    placeholder="e.g. 10+ Years at Elite Physics"
                   />
                 </div>
               </div>

@@ -21,6 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 export default function BatchDiscoveryHub() {
   const router = useRouter();
@@ -45,7 +46,7 @@ export default function BatchDiscoveryHub() {
 
   return (
     <>
-      <TopNav title="Batch Academy" />
+      <TopNav title="Physics Hub" />
       <div className="p-6 md:p-12 space-y-16 max-w-7xl mx-auto w-full pb-32 animate-slide-up">
         
         <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-10">

@@ -67,7 +67,7 @@ export function SidebarNav() {
         <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl shadow-primary/30 relative shrink-0">
           <Image 
             src={LOGO_URL} 
-            alt="Viswam Logo" 
+            alt="Viswam Physics Logo" 
             fill 
             className="object-cover"
             unoptimized
@@ -75,7 +75,7 @@ export function SidebarNav() {
         </div>
         <div className="flex flex-col">
           <span className="font-headline font-black text-xl tracking-tight leading-none text-white italic">VISWAM</span>
-          <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Academy</span>
+          <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Physics</span>
         </div>
       </div>
 
@@ -238,13 +238,16 @@ export function TopNav({ title }: { title: string }) {
                 <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl shadow-primary/30 relative shrink-0">
                   <Image 
                     src={LOGO_URL} 
-                    alt="Viswam Logo" 
+                    alt="Viswam Physics Logo" 
                     fill 
                     className="object-cover"
                     unoptimized
                   />
                 </div>
-                <span className="font-headline font-black text-2xl text-white tracking-tight italic">VISWAM</span>
+                <div className="flex flex-col">
+                  <span className="font-headline font-black text-2xl text-white tracking-tight leading-none italic">VISWAM</span>
+                  <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Physics</span>
+                </div>
               </div>
               <nav className="flex-1 space-y-3">
                 {navItems.map((item) => {
