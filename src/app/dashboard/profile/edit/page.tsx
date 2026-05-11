@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -6,10 +5,25 @@ import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc } from '@/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
-import { ArrowLeft, Check, Loader2, Mail, User, Globe, Phone, AtSign, Camera } from 'lucide-react';
+import { 
+  ArrowLeft, 
+  Check, 
+  Loader2, 
+  Mail, 
+  User, 
+  Globe, 
+  Phone, 
+  AtSign, 
+  Camera,
+  FileText,
+  Briefcase,
+  Eye,
+  Lock
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { 
   Select, 
   SelectContent, 
@@ -19,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from '@/hooks/use-toast';
+import { Switch } from '@/components/ui/switch';
 import Link from 'next/link';
 
 export default function EditProfilePage() {
@@ -37,7 +52,10 @@ export default function EditProfilePage() {
     email: '',
     nationality: 'Indian',
     phoneNumber: '',
-    photoUrl: ''
+    photoUrl: '',
+    bio: '',
+    experience: '',
+    isPublic: false
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -50,7 +68,10 @@ export default function EditProfilePage() {
         email: user.email || '',
         nationality: userData.nationality || 'Indian',
         phoneNumber: userData.phoneNumber || '',
-        photoUrl: userData.photoUrl || user.photoURL || ''
+        photoUrl: userData.photoUrl || user.photoURL || '',
+        bio: userData.bio || '',
+        experience: userData.experience || '',
+        isPublic: userData.isPublic || false
       });
     }
   }, [user, profile]);
@@ -79,14 +100,23 @@ export default function EditProfilePage() {
 
       // Update Firestore
       const userRef = doc(db, 'users', user.uid);
-      await updateDoc(userRef, {
+      const updateData: any = {
         displayName: formData.displayName,
         username: formData.username,
         nationality: formData.nationality,
         phoneNumber: formData.phoneNumber,
         photoUrl: formData.photoUrl,
         updatedAt: new Date().toISOString()
-      });
+      };
+
+      // Only teachers can save bio/experience/public toggle
+      if ((profile as any)?.role === 'teacher') {
+        updateData.bio = formData.bio;
+        updateData.experience = formData.experience;
+        updateData.isPublic = formData.isPublic;
+      }
+
+      await updateDoc(userRef, updateData);
 
       toast({
         title: "Profile Saved",
@@ -112,6 +142,8 @@ export default function EditProfilePage() {
     );
   }
 
+  const isTeacher = (profile as any)?.role === 'teacher';
+
   return (
     <div className="min-h-screen bg-background text-foreground pb-24">
       <header className="flex items-center px-4 py-6 border-b border-border bg-background sticky top-0 z-50">
@@ -121,7 +153,7 @@ export default function EditProfilePage() {
         <h1 className="text-xl font-headline font-bold flex-1 text-center pr-8">Edit Profile</h1>
       </header>
 
-      <main className="p-6 max-w-md mx-auto space-y-8 mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <main className="p-6 max-w-xl mx-auto space-y-8 mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className="flex flex-col items-center space-y-4">
           <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
             <Avatar className="w-28 h-28 border-2 border-border">
@@ -144,31 +176,34 @@ export default function EditProfilePage() {
           <p className="text-[10px] font-black uppercase tracking-widest text-primary">Change Avatar</p>
         </div>
 
-        <section className="space-y-6">
+        <section className="space-y-8">
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Name</Label>
-              <div className="relative">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                <Input 
-                  value={formData.displayName}
-                  onChange={(e) => setFormData({...formData, displayName: e.target.value})}
-                  className="h-14 pl-12 bg-secondary/30 border-none rounded-2xl"
-                  placeholder="Rahul Sharma"
-                />
+            <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground px-1">Basic Information</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Name</Label>
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                  <Input 
+                    value={formData.displayName}
+                    onChange={(e) => setFormData({...formData, displayName: e.target.value})}
+                    className="h-14 pl-12 bg-secondary/30 border-none rounded-2xl"
+                    placeholder="Rahul Sharma"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Username</Label>
-              <div className="relative">
-                <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                <Input 
-                  value={formData.username}
-                  onChange={(e) => setFormData({...formData, username: e.target.value.toLowerCase().replace(/\s/g, '_')})}
-                  className="h-14 pl-12 bg-secondary/30 border-none rounded-2xl"
-                  placeholder="rahul_physics"
-                />
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Username</Label>
+                <div className="relative">
+                  <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                  <Input 
+                    value={formData.username}
+                    onChange={(e) => setFormData({...formData, username: e.target.value.toLowerCase().replace(/\s/g, '_')})}
+                    className="h-14 pl-12 bg-secondary/30 border-none rounded-2xl"
+                    placeholder="rahul_physics"
+                  />
+                </div>
               </div>
             </div>
 
@@ -183,37 +218,64 @@ export default function EditProfilePage() {
                 />
               </div>
             </div>
+          </div>
 
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Phone Number</Label>
-              <div className="relative">
-                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                <Input 
-                  value={formData.phoneNumber}
-                  onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})}
-                  className="h-14 pl-12 bg-secondary/30 border-none rounded-2xl"
-                  placeholder="+91 98765 43210"
+          {isTeacher && (
+            <div className="space-y-6 pt-6 border-t border-border">
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-xs font-black uppercase tracking-widest text-primary">Professional Profile (Teacher)</h3>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Public</span>
+                  <Switch 
+                    checked={formData.isPublic} 
+                    onCheckedChange={(v) => setFormData({...formData, isPublic: v})} 
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Short Bio</Label>
+                <Textarea 
+                  value={formData.bio}
+                  onChange={(e) => setFormData({...formData, bio: e.target.value})}
+                  className="min-h-[100px] bg-secondary/30 border-none rounded-2xl p-4"
+                  placeholder="Tell students about your teaching philosophy..."
                 />
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Nationality</Label>
-              <Select 
-                value={formData.nationality} 
-                onValueChange={(v) => setFormData({...formData, nationality: v})}
-              >
-                <SelectTrigger className="h-14 bg-secondary/30 border-none rounded-2xl">
-                  <Globe className="w-4 h-4 mr-2 text-muted-foreground" />
-                  <SelectValue placeholder="Select nationality" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Indian">Indian</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Teaching Experience</Label>
+                <div className="relative">
+                  <Briefcase className="absolute left-4 top-5 text-muted-foreground w-4 h-4" />
+                  <Input 
+                    value={formData.experience}
+                    onChange={(e) => setFormData({...formData, experience: e.target.value})}
+                    className="h-14 pl-12 bg-secondary/30 border-none rounded-2xl"
+                    placeholder="e.g. 10+ Years at Elite Academy"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex gap-3">
+                <Eye className="w-5 h-5 text-primary shrink-0" />
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Your professional profile is currently <span className="font-bold text-primary">{formData.isPublic ? 'Visible' : 'Hidden'}</span> to the public. You can share your link at <span className="font-mono text-primary">/p/{formData.username || 'username'}</span>
+                </p>
+              </div>
             </div>
-          </div>
+          )}
+
+          {!isTeacher && (
+            <div className="p-6 bg-secondary/50 rounded-[2rem] border border-border flex items-start gap-4">
+              <Lock className="w-5 h-5 text-muted-foreground mt-0.5" />
+              <div className="space-y-1">
+                <h4 className="text-sm font-black uppercase tracking-tight italic">Student Privacy Enabled</h4>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Student profiles are strictly private. Your information is only visible to yourself and platform administrators.
+                </p>
+              </div>
+            </div>
+          )}
 
           <Button 
             onClick={handleSave}

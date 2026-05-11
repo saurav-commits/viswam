@@ -24,7 +24,10 @@ import {
   AlertCircle,
   RefreshCw,
   Sun,
-  Moon
+  Moon,
+  Search,
+  MoreVertical,
+  CheckCircle2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,7 +46,9 @@ import {
   where, 
   getDocs, 
   orderBy,
-  limit 
+  limit,
+  doc,
+  updateDoc
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -63,6 +68,8 @@ import {
   AreaChart,
   Area
 } from 'recharts';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -75,19 +82,18 @@ export default function SuperuserDashboard() {
   
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [isNotifyOpen, setIsNotifyOpen] = useState(false);
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isCourseUploadOpen, setIsCourseUploadOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [userSearchQuery, setUserSearchQuery] = useState('');
   
-  const [newSession, setNewSession] = useState({ title: '', url: '' });
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
   const [newCourse, setNewCourse] = useState({ title: '', targetExam: '', price: '', description: '', thumbnailUrl: '' });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Collections for Analytics
+  // Collections
   const { data: leads } = useCollection(db ? collection(db, 'leads') : null);
-  const { data: users } = useCollection(db ? collection(db, 'users') : null);
+  const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
   const { data: purchases } = useCollection(db ? collection(db, 'purchases') : null);
 
   useEffect(() => {
@@ -102,13 +108,21 @@ export default function SuperuserDashboard() {
     if (!hasAccess) router.replace('/dashboard');
   }, [user, authLoading, router]);
 
+  const filteredUsers = useMemo(() => {
+    if (!allUsers) return [];
+    return allUsers.filter((u: any) => 
+      u.displayName?.toLowerCase().includes(userSearchQuery.toLowerCase()) ||
+      u.email?.toLowerCase().includes(userSearchQuery.toLowerCase())
+    );
+  }, [allUsers, userSearchQuery]);
+
   const stats = useMemo(() => {
     const successfulPurchases = purchases?.filter((p: any) => p.status === 'success') || [];
     const pendingPurchases = purchases?.filter((p: any) => p.status === 'pending') || [];
     
     const totalRevenue = successfulPurchases.reduce((acc, curr: any) => acc + (curr.amount || 0), 0) || 0;
     const totalLeads = leads?.length || 0;
-    const totalUsers = users?.length || 0;
+    const totalUsers = allUsers?.length || 0;
     
     const totalCheckoutsInitiated = successfulPurchases.length + pendingPurchases.length;
     const recoveryRate = totalCheckoutsInitiated > 0 
@@ -122,7 +136,7 @@ export default function SuperuserDashboard() {
       recoveryRate,
       abandonedCount: pendingPurchases.length
     };
-  }, [purchases, leads, users]);
+  }, [purchases, leads, allUsers]);
 
   const chartData = useMemo(() => {
     return [
@@ -135,6 +149,19 @@ export default function SuperuserDashboard() {
       { name: 'Sun', views: 349, sales: 430, abandoned: 60 },
     ];
   }, []);
+
+  const handlePromoteToTeacher = async (userId: string) => {
+    if (!db) return;
+    try {
+      await updateDoc(doc(db, 'users', userId), {
+        role: 'teacher',
+        isPublic: false
+      });
+      toast({ title: "Role Updated", description: "User is now a teacher." });
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const handleSendNotification = () => {
     if (!db || !newAnnouncement.title || !newAnnouncement.content) return;
@@ -153,27 +180,6 @@ export default function SuperuserDashboard() {
     toast({ title: "Broadcast Sent" });
     setIsNotifyOpen(false);
     setNewAnnouncement({ title: '', content: '' });
-    setIsSubmitting(false);
-  };
-
-  const handleAddSession = () => {
-    if (!db || !newSession.title || !newSession.url) return;
-    setIsSubmitting(true);
-    const sessionData = {
-      title: newSession.title,
-      videoUrl: newSession.url,
-      status: 'recorded',
-      tutor: user?.displayName || 'Admin',
-      startTime: new Date().toISOString(), 
-      duration: 60,
-      thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`
-    };
-    addDoc(collection(db, 'sessions'), sessionData).catch(async () => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'sessions', operation: 'create', requestResourceData: sessionData }));
-    });
-    toast({ title: "Session Added" });
-    setIsUploadOpen(false);
-    setNewSession({ title: '', url: '' });
     setIsSubmitting(false);
   };
 
@@ -240,120 +246,128 @@ export default function SuperuserDashboard() {
           </div>
         </header>
 
-        <section className="space-y-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <LayoutGrid className="w-4 h-4 text-primary" />
-              <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Performance Overview</h2>
+        <Tabs defaultValue="stats" className="space-y-12">
+          <TabsList className="bg-secondary p-1 rounded-full w-fit">
+            <TabsTrigger value="stats" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8">Insights</TabsTrigger>
+            <TabsTrigger value="users" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8">User Control</TabsTrigger>
+            <TabsTrigger value="content" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8">Modules</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="stats" className="space-y-12 outline-none">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <StatCard label="Total Revenue" value={`₹${stats.totalRevenue.toLocaleString()}`} trend="+12.5%" icon={<CreditCard className="w-5 h-5" />} primary />
+              <StatCard label="Recovery Rate" value={`${stats.recoveryRate}%`} trend="Checkouts" icon={<RefreshCw className="w-5 h-5" />} />
+              <StatCard label="Potential Leads" value={stats.totalLeads} trend="Intent Tracking" icon={<TrendingUp className="w-5 h-5" />} />
+              <StatCard label="Abandoned Carts" value={stats.abandonedCount} trend="Pending" icon={<AlertCircle className="w-5 h-5" />} />
             </div>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard 
-              label="Total Revenue" 
-              value={`₹${stats.totalRevenue.toLocaleString()}`} 
-              trend="+12.5%" 
-              icon={<CreditCard className="w-5 h-5" />} 
-              primary
-            />
-            <StatCard 
-              label="Recovery Rate" 
-              value={`${stats.recoveryRate}%`} 
-              trend="Checkouts" 
-              icon={<RefreshCw className="w-5 h-5" />} 
-            />
-            <StatCard 
-              label="Potential Leads" 
-              value={stats.totalLeads} 
-              trend="Intent Tracking" 
-              icon={<TrendingUp className="w-5 h-5" />} 
-            />
-            <StatCard 
-              label="Abandoned Carts" 
-              value={stats.abandonedCount} 
-              trend="Pending" 
-              icon={<AlertCircle className="w-5 h-5" />} 
-            />
-          </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <Card className="lg:col-span-8 border-none rounded-[2.5rem] bg-card shadow-sm p-8 space-y-8">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-xl font-black tracking-tight">Recovery Funnel</h3>
-                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest mt-1">Successful vs. Abandoned Checkouts</p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2 text-[10px] font-bold text-primary uppercase">
-                    <div className="w-2 h-2 rounded-full bg-primary" /> Success
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <Card className="lg:col-span-8 border-none rounded-[2.5rem] bg-card shadow-sm p-8 space-y-8">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xl font-black tracking-tight">Recovery Funnel</h3>
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest mt-1">Successful vs. Abandoned Checkouts</p>
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] font-bold text-red-500 uppercase">
-                    <div className="w-2 h-2 rounded-full bg-red-500" /> Abandoned
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-primary uppercase">
+                      <div className="w-2 h-2 rounded-full bg-primary" /> Success
+                    </div>
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-red-500 uppercase">
+                      <div className="w-2 h-2 rounded-full bg-red-500" /> Abandoned
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="h-[300px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData}>
-                    <defs>
-                      <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
-                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                      </linearGradient>
-                      <linearGradient id="colorAbandoned" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.1}/>
-                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontBold: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontBold: 700, fill: 'hsl(var(--muted-foreground))' }} />
-                    <ChartTooltip contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                    <Area type="monotone" dataKey="sales" stroke="hsl(var(--primary))" strokeWidth={3} fillOpacity={1} fill="url(#colorSales)" />
-                    <Area type="monotone" dataKey="abandoned" stroke="#ef4444" strokeWidth={2} fillOpacity={1} fill="url(#colorAbandoned)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </Card>
-
-            <Card className="lg:col-span-4 border-none rounded-[2.5rem] bg-slate-900 dark:bg-slate-800 shadow-2xl p-8 space-y-8 flex flex-col justify-between transition-colors">
-              <div className="space-y-1">
-                <h3 className="text-xl font-black text-white tracking-tight leading-none italic uppercase">Sales Opportunity</h3>
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Incomplete checkouts</p>
-              </div>
-              
-              <div className="flex-1 flex flex-col justify-center gap-6">
-                <div className="text-7xl font-black text-white italic tabular-nums leading-none">
-                  {stats.abandonedCount}
+                <div className="h-[300px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={chartData}>
+                      <defs>
+                        <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
+                          <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontBold: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontBold: 700, fill: 'hsl(var(--muted-foreground))' }} />
+                      <ChartTooltip contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                      <Area type="monotone" dataKey="sales" stroke="hsl(var(--primary))" strokeWidth={3} fillOpacity={1} fill="url(#colorSales)" />
+                      <Area type="monotone" dataKey="abandoned" stroke="#ef4444" strokeWidth={2} fillOpacity={0.1} />
+                    </AreaChart>
+                  </ResponsiveContainer>
                 </div>
-                <p className="text-sm text-slate-300 font-medium leading-relaxed">
-                  Students who initiated payment but left. High-intent opportunities for recovery.
-                </p>
+              </Card>
+
+              <Card className="lg:col-span-4 border-none rounded-[2.5rem] bg-slate-900 dark:bg-slate-800 shadow-2xl p-8 space-y-8 flex flex-col justify-between transition-colors">
+                <div className="space-y-1">
+                  <h3 className="text-xl font-black text-white tracking-tight leading-none italic uppercase">Sales Opportunity</h3>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Incomplete checkouts</p>
+                </div>
+                <div className="flex-1 flex flex-col justify-center gap-6">
+                  <div className="text-7xl font-black text-white italic tabular-nums leading-none">{stats.abandonedCount}</div>
+                  <p className="text-sm text-slate-300 font-medium leading-relaxed">Students who initiated payment but left. High-intent opportunities for recovery.</p>
+                </div>
+                <button onClick={() => router.push('/admin/leads')} className="w-full h-14 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-widest text-xs flex items-center justify-center">
+                  Go to Recovery Center <ArrowRight className="w-4 h-4 ml-2" />
+                </button>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="users" className="space-y-8 outline-none animate-in fade-in duration-500">
+            <div className="flex items-center justify-between gap-4">
+              <div className="relative group flex-1 max-w-md">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Search by name or email..." 
+                  className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold"
+                  value={userSearchQuery}
+                  onChange={(e) => setUserSearchQuery(e.target.value)}
+                />
               </div>
+            </div>
 
-              <button 
-                onClick={() => router.push('/admin/leads')}
-                className="w-full h-14 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-widest text-xs flex items-center justify-center"
-              >
-                Go to Recovery Center <ArrowRight className="w-4 h-4 ml-2" />
-              </button>
-            </Card>
-          </div>
-        </section>
+            <div className="grid grid-cols-1 gap-4">
+              {filteredUsers.map((u: any) => (
+                <Card key={u.id} className="border-none rounded-3xl p-6 bg-card border border-border flex items-center justify-between group hover:shadow-lg transition-all">
+                  <div className="flex items-center gap-4">
+                    <Avatar className="w-12 h-12">
+                      <AvatarImage src={u.photoUrl} />
+                      <AvatarFallback className="bg-secondary text-primary font-black uppercase">{u.displayName?.[0]}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <h4 className="font-black text-lg">{u.displayName}</h4>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{u.email}</p>
+                    </div>
+                  </div>
 
-        <section className="space-y-8">
-          <div className="flex items-center gap-2">
-            <Megaphone className="w-4 h-4 text-primary" />
-            <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Management Suite</h2>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <AdminActionCard onClick={() => router.push('/admin/batches')} icon={<Users className="w-6 h-6" />} title="Batches" description="Class synchronization" highlight />
-            <AdminActionCard onClick={() => setIsCourseUploadOpen(true)} icon={<GraduationCap className="w-6 h-6" />} title="Add Course" description="New tracks" />
-            <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF test creation" />
-            <AdminActionCard onClick={() => setIsNotifyOpen(true)} icon={<Megaphone className="w-6 h-6" />} title="Broadcast" description="System alerts" />
-          </div>
-        </section>
+                  <div className="flex items-center gap-3">
+                    <div className={cn(
+                      "px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest",
+                      u.role === 'superuser' ? "bg-cyan-500/10 text-cyan-600" :
+                      u.role === 'teacher' ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground"
+                    )}>
+                      {u.role}
+                    </div>
+                    {u.role === 'student' && (
+                      <Button onClick={() => handlePromoteToTeacher(u.id)} className="h-10 rounded-xl bg-primary text-white font-black text-[9px] uppercase tracking-widest px-4">
+                        Promote to Teacher
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="content" className="outline-none animate-in fade-in duration-500">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <AdminActionCard onClick={() => router.push('/admin/batches')} icon={<Users className="w-6 h-6" />} title="Batches" description="Class synchronization" highlight />
+              <AdminActionCard onClick={() => setIsCourseUploadOpen(true)} icon={<GraduationCap className="w-6 h-6" />} title="Add Course" description="New tracks" />
+              <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF test creation" />
+              <AdminActionCard onClick={() => setIsNotifyOpen(true)} icon={<Megaphone className="w-6 h-6" />} title="Broadcast" description="System alerts" />
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
 
       <Dialog open={isNotifyOpen} onOpenChange={setIsNotifyOpen}>
@@ -368,19 +382,6 @@ export default function SuperuserDashboard() {
           </div>
           <Button onClick={handleSendNotification} disabled={isSubmitting} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest">
             {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Dispatch Notification"}
-          </Button>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
-          <DialogTitle className="text-2xl font-black">Add Session</DialogTitle>
-          <div className="space-y-4">
-            <Input placeholder="Title" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newSession.title} onChange={(e) => setNewSession({...newSession, title: e.target.value})} />
-            <Input placeholder="Video URL" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newSession.url} onChange={(e) => setNewSession({...newSession, url: e.target.value})} />
-          </div>
-          <Button onClick={handleAddSession} disabled={isSubmitting} className="h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest">
-            {isSubmitting ? "Processing..." : "Add to Library"}
           </Button>
         </DialogContent>
       </Dialog>

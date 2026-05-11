@@ -16,6 +16,7 @@ import {
   Palette,
   Loader2,
   Eye,
+  EyeOff
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -41,7 +42,7 @@ export default function SettingsPage() {
 
   const [settings, setSettings] = useState({
     notifications: true,
-    privacy: 'public',
+    privacy: 'private',
     theme: 'light',
     highContrast: false,
     eyeProtect: false
@@ -104,6 +105,8 @@ export default function SettingsPage() {
     );
   }
 
+  const isTeacher = (profile as any)?.role === 'teacher';
+
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-12 animate-in fade-in duration-500">
       <header className="flex items-center px-4 py-6 border-b border-border bg-background sticky top-0 z-50">
@@ -139,23 +142,33 @@ export default function SettingsPage() {
             </button>
             <div className="p-5 flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <Shield className="w-5 h-5 text-muted-foreground" />
-                <span className="text-sm font-semibold">Privacy Mode</span>
+                <Shield className={cn("w-5 h-5", isTeacher ? "text-muted-foreground" : "text-primary")} />
+                <div className="flex flex-col">
+                  <span className="text-sm font-semibold">Privacy Mode</span>
+                  {!isTeacher && <span className="text-[10px] text-primary font-black uppercase">Forced Private</span>}
+                </div>
               </div>
-              <div className="flex bg-secondary p-1 rounded-xl">
-                <button 
-                  onClick={() => updateSettings({...settings, privacy: 'public'})}
-                  className={cn("px-3 py-1 text-[10px] font-bold rounded-lg transition-all", settings.privacy === 'public' ? "bg-primary text-white" : "text-muted-foreground")}
-                >
-                  Public
-                </button>
-                <button 
-                  onClick={() => updateSettings({...settings, privacy: 'private'})}
-                  className={cn("px-3 py-1 text-[10px] font-bold rounded-lg transition-all", settings.privacy === 'private' ? "bg-primary text-white" : "text-muted-foreground")}
-                >
-                  Private
-                </button>
-              </div>
+              
+              {isTeacher ? (
+                <div className="flex bg-secondary p-1 rounded-xl">
+                  <button 
+                    onClick={() => updateSettings({...settings, privacy: 'public'})}
+                    className={cn("px-3 py-1 text-[10px] font-bold rounded-lg transition-all", settings.privacy === 'public' ? "bg-primary text-white" : "text-muted-foreground")}
+                  >
+                    Public
+                  </button>
+                  <button 
+                    onClick={() => updateSettings({...settings, privacy: 'private'})}
+                    className={cn("px-3 py-1 text-[10px] font-bold rounded-lg transition-all", settings.privacy === 'private' ? "bg-primary text-white" : "text-muted-foreground")}
+                  >
+                    Private
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase bg-secondary px-3 py-1 rounded-full">
+                  <Lock className="w-3 h-3" /> Private
+                </div>
+              )}
             </div>
           </Card>
         </section>
@@ -216,7 +229,7 @@ export default function SettingsPage() {
             Sign Out
           </Button>
           <p className="text-[10px] text-center text-muted-foreground font-medium uppercase tracking-widest">
-            Viswam Physics v1.0.4 • Build 882
+            Viswam Physics v1.0.5 • Build 883
           </p>
         </div>
       </main>
