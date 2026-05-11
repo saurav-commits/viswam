@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, query, limit, orderBy, doc, where } from 'firebase/firestore';
 import { DailyQuiz } from '@/components/DailyQuiz';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -89,18 +90,14 @@ function DashboardContent() {
     return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
-  const totalTime = (profile as any)?.totalTimeSeconds || 0;
-  const activeDays = (profile as any)?.activeDaysCount || 1;
-  const averageTime = totalTime / activeDays;
-
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(10));
+    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(5));
   }, [db]);
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'));
+    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(2));
   }, [db]);
 
   const testsQuery = useMemo(() => {
@@ -110,32 +107,25 @@ function DashboardContent() {
 
   const testResultsQuery = useMemo(() => {
     if (!db || !user?.uid) return null;
-    return query(collection(db, 'testResults'), where('userId', '==', user.uid));
-  }, [db, user?.uid]);
-
-  const attendanceQuery = useMemo(() => {
-    if (!db || !user?.uid) return null;
-    return query(collection(db, 'dailyCheckins'), where('userId', '==', user.uid));
+    return query(collection(db, 'testResults'), where('userId', '==', user.uid), limit(50));
   }, [db, user?.uid]);
 
   const { data: dbSessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
   const { data: dbCourses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
   const { data: dbTests, loading: testsLoading } = useCollection(db ? testsQuery : null);
   const { data: userResults } = useCollection(db ? testResultsQuery : null);
-  const { data: userAttendance } = useCollection(db ? attendanceQuery : null);
 
   const mockRank = useMemo(() => {
-    if (!userResults || !userAttendance || !mounted) return '#--';
+    if (!userResults || !mounted) return '#--';
+    const totalTime = (profile as any)?.totalTimeSeconds || 0;
     const avgScore = userResults.length > 0 
       ? userResults.reduce((acc, curr: any) => acc + (curr.score / (curr.totalScore || 100)), 0) / userResults.length 
       : 0;
-    const attendanceFactor = Math.min(userAttendance.length / 30, 1);
-    const timeFactor = Math.min(totalTime / (3600 * 50), 1);
-    const performanceScore = (avgScore * 60) + (attendanceFactor * 20) + (timeFactor * 20);
+    const performanceScore = (avgScore * 70) + (Math.min(totalTime / 180000, 1) * 30);
     if (performanceScore === 0) return '#10k+';
     const calculatedRank = Math.max(1, Math.floor(10000 - (performanceScore * 99.5)));
     return `#${calculatedRank.toLocaleString()}`;
-  }, [userResults, userAttendance, totalTime, mounted]);
+  }, [userResults, profile, mounted]);
 
   if (authLoading || (isAdmin && !isPreview)) {
     return (
@@ -247,7 +237,14 @@ function DashboardContent() {
               <div className="flex gap-6 overflow-x-auto pb-6 no-scrollbar">
                 {sessionsLoading ? (
                   [1, 2].map((i) => (
-                    <div key={i} className="min-w-[340px] h-[320px] bg-secondary rounded-[2.5rem] animate-pulse" />
+                    <div key={i} className="min-w-[340px] h-[320px] p-8 bg-secondary rounded-[2.5rem] space-y-6">
+                      <Skeleton className="aspect-video w-full rounded-[1.8rem]" />
+                      <div className="space-y-2">
+                        <Skeleton className="h-6 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                      </div>
+                      <Skeleton className="h-14 w-full rounded-2xl" />
+                    </div>
                   ))
                 ) : (
                   dbSessions?.map((session: any, idx) => (
@@ -288,9 +285,17 @@ function DashboardContent() {
               </div>
               <div className="grid grid-cols-1 gap-4">
                 {coursesLoading ? (
-                  [1, 2].map(i => <div key={i} className="h-48 bg-secondary rounded-[2.5rem] animate-pulse" />)
+                  [1, 2].map(i => (
+                    <div key={i} className="h-48 p-8 bg-secondary rounded-[2.5rem] space-y-10">
+                      <div className="space-y-2">
+                        <Skeleton className="h-8 w-1/2 rounded-full" />
+                        <Skeleton className="h-6 w-3/4" />
+                      </div>
+                      <Skeleton className="h-14 w-full rounded-2xl" />
+                    </div>
+                  ))
                 ) : (
-                  dbCourses?.slice(0, 2).map((course: any, idx: number) => (
+                  dbCourses?.map((course: any, idx: number) => (
                     <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-10 relative overflow-hidden group min-h-[220px] transition-all shadow-xl shadow-black/5" style={{ backgroundColor: idx === 0 ? '#C7D2FE' : '#8AC7FF' }}>
                       <div className="relative z-10 space-y-2">
                         <div className="bg-slate-900/5 px-4 py-1.5 rounded-full inline-block">
@@ -317,7 +322,7 @@ function DashboardContent() {
               </div>
               <div className="space-y-4">
                 {testsLoading ? (
-                  [1, 2].map(i => <div key={i} className="h-24 bg-secondary rounded-[2rem] animate-pulse" />)
+                  [1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-[2rem]" />)
                 ) : (
                   dbTests?.map((test: any, idx) => (
                     <Link key={test.id} href="/dashboard/exams" className="block">

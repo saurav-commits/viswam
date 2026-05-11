@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { TopNav } from '@/components/Navigation';
 import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card } from '@/components/ui/card';
 import { 
   Search, 
@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function CoursesLibrary() {
   const { user } = useUser();
@@ -26,16 +27,17 @@ export default function CoursesLibrary() {
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'));
+    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(50));
   }, [db]);
 
   const { data: courses, loading } = useCollection(db ? coursesQuery : null);
 
   const filteredCourses = useMemo(() => {
     if (!courses) return [];
+    const lowerQuery = searchQuery.toLowerCase();
     return courses.filter(c => 
-      c.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.targetExam?.toLowerCase().includes(searchQuery.toLowerCase())
+      c.title?.toLowerCase().includes(lowerQuery) ||
+      c.targetExam?.toLowerCase().includes(lowerQuery)
     );
   }, [courses, searchQuery]);
 
@@ -57,7 +59,7 @@ export default function CoursesLibrary() {
             <Search className="w-5 h-5 text-muted-foreground" />
           </div>
           <Input 
-            placeholder="Search files..." 
+            placeholder="Search courses..." 
             className="w-full h-16 pl-14 pr-16 bg-secondary border-none rounded-full text-lg text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/50 transition-all"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -76,7 +78,16 @@ export default function CoursesLibrary() {
           {loading ? (
             <div className="flex flex-col gap-6">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-48 bg-secondary rounded-[2.5rem] animate-pulse" />
+                <div key={i} className="h-48 bg-secondary rounded-[2.5rem] p-8 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <Skeleton className="h-8 w-3/4 mx-auto" />
+                    <Skeleton className="h-6 w-1/2 mx-auto" />
+                  </div>
+                  <div className="flex justify-between items-end">
+                    <Skeleton className="h-6 w-20" />
+                    <Skeleton className="w-10 h-10 rounded-full" />
+                  </div>
+                </div>
               ))}
             </div>
           ) : filteredCourses.length === 0 ? (

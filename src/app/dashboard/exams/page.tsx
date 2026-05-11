@@ -5,19 +5,20 @@ import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { TopNav } from '@/components/Navigation';
 import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, orderBy, where } from 'firebase/firestore';
+import { collection, query, orderBy, where, limit } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
   FileText, 
   Clock, 
   Target, 
-  ChevronRight,
+  ChevronRight, 
   Loader2,
   Calendar,
   CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ExamsHub() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function ExamsHub() {
 
   const examsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'exams'), orderBy('createdAt', 'desc'));
+    return query(collection(db, 'exams'), orderBy('createdAt', 'desc'), limit(50));
   }, [db]);
 
   const { data: exams, loading } = useCollection(db ? examsQuery : null);
@@ -38,10 +39,12 @@ export default function ExamsHub() {
 
   const { data: attempts } = useCollection(db ? attemptsQuery : null);
 
-  const getStatusForExam = (examId: string) => {
-    const attempt = attempts?.find(a => a.examId === examId);
-    return attempt?.status || 'unstarted';
-  };
+  const attemptMap = useMemo(() => {
+    if (!attempts) return new Map();
+    const map = new Map();
+    attempts.forEach(a => map.set(a.examId, a.status));
+    return map;
+  }, [attempts]);
 
   return (
     <>
@@ -55,10 +58,25 @@ export default function ExamsHub() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
           {loading ? (
-            [1, 2, 3].map(i => <div key={i} className="aspect-[4/5] bg-white/5 rounded-[2.5rem] animate-pulse" />)
+            [1, 2, 3, 4, 5, 6].map(i => (
+              <div key={i} className="aspect-[4/5] bg-white/5 rounded-[2.5rem] p-8 space-y-8 animate-pulse">
+                <div className="flex justify-between">
+                  <Skeleton className="w-14 h-14 rounded-2xl" />
+                </div>
+                <div className="space-y-2">
+                  <Skeleton className="h-8 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+                <div className="flex gap-4">
+                  <Skeleton className="h-8 w-20 rounded-xl" />
+                  <Skeleton className="h-8 w-20 rounded-xl" />
+                </div>
+                <Skeleton className="h-16 w-full rounded-2xl mt-auto" />
+              </div>
+            ))
           ) : (
             exams?.map((exam: any, idx) => {
-              const status = getStatusForExam(exam.id);
+              const status = attemptMap.get(exam.id) || 'unstarted';
               const isCompleted = status === 'completed';
 
               return (

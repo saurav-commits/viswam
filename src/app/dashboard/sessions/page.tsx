@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SessionsLibrary() {
   const { user, loading: authLoading } = useUser();
@@ -28,7 +29,6 @@ export default function SessionsLibrary() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Safety redirect
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/auth');
@@ -37,22 +37,23 @@ export default function SessionsLibrary() {
 
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(100));
+    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(40));
   }, [db]);
 
   const { data: sessions, loading } = useCollection(db ? sessionsQuery : null);
 
   const filteredSessions = useMemo(() => {
     if (!sessions) return [];
+    const lowerQuery = searchQuery.toLowerCase();
     return sessions.filter(s => 
-      s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.tutor?.toLowerCase().includes(searchQuery.toLowerCase())
+      s.title.toLowerCase().includes(lowerQuery) ||
+      s.tutor?.toLowerCase().includes(lowerQuery)
     );
   }, [sessions, searchQuery]);
 
-  const liveSessions = filteredSessions.filter(s => s.status === 'live');
-  const recordedSessions = filteredSessions.filter(s => s.status === 'recorded');
-  const upcomingSessions = filteredSessions.filter(s => s.status === 'upcoming');
+  const liveSessions = useMemo(() => filteredSessions.filter(s => s.status === 'live'), [filteredSessions]);
+  const recordedSessions = useMemo(() => filteredSessions.filter(s => s.status === 'recorded'), [filteredSessions]);
+  const upcomingSessions = useMemo(() => filteredSessions.filter(s => s.status === 'upcoming'), [filteredSessions]);
 
   if (authLoading) {
     return (
@@ -94,9 +95,16 @@ export default function SessionsLibrary() {
           </TabsList>
 
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8">
               {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
-                <div key={i} className="aspect-[4/5] bg-white/5 rounded-[2.5rem] animate-pulse" />
+                <div key={i} className="aspect-[4/5] bg-white/5 rounded-[2.5rem] p-6 space-y-6">
+                  <Skeleton className="aspect-video w-full rounded-[2rem]" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-8 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                  <Skeleton className="h-14 w-full rounded-2xl mt-4" />
+                </div>
               ))}
             </div>
           ) : (
