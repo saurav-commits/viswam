@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -16,12 +15,12 @@ import {
   LogOut, 
   Palette,
   Loader2,
-  CheckCircle2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 export default function SettingsPage() {
   const { user, loading: authLoading } = useUser();
@@ -31,8 +30,12 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
 
-  const profileRef = doc(db!, 'users', user?.uid || 'temp');
-  const { data: profile, loading: profileLoading } = useDoc(user?.uid ? profileRef : null);
+  const profileRef = useMemoFirebase(() => {
+    if (!db || !user?.uid) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user?.uid]);
+
+  const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
   const [settings, setSettings] = useState({
     notifications: true,
@@ -95,7 +98,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body pb-12">
+    <div className="min-h-screen bg-background text-foreground font-body pb-12 animate-in fade-in duration-500">
       <header className="flex items-center px-4 py-6 border-b border-border bg-background sticky top-0 z-50">
         <button 
           onClick={() => router.back()}
@@ -106,8 +109,7 @@ export default function SettingsPage() {
         <h1 className="text-xl font-headline font-bold flex-1 text-center pr-8">Settings</h1>
       </header>
 
-      <main className="p-6 max-w-md mx-auto space-y-8 mt-4 animate-in fade-in duration-500">
-        {/* Sync Status */}
+      <main className="p-6 max-w-md mx-auto space-y-8 mt-4">
         {isSaving && (
           <div className="flex items-center justify-center gap-2 text-primary font-bold text-[10px] uppercase tracking-widest animate-pulse">
             <Loader2 className="w-3 h-3 animate-spin" />
@@ -120,10 +122,10 @@ export default function SettingsPage() {
           <Card className="bg-card border-border rounded-3xl overflow-hidden divide-y divide-border">
             <button 
               onClick={handlePasswordReset}
-              className="w-full flex items-center justify-between p-5 hover:bg-secondary/50 transition-colors"
+              className="w-full flex items-center justify-between p-5 hover:bg-secondary/50 transition-colors group"
             >
               <div className="flex items-center gap-4">
-                <Lock className="w-5 h-5 text-muted-foreground" />
+                <Lock className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
                 <span className="text-sm font-semibold">Change Password</span>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
@@ -195,4 +197,10 @@ export default function SettingsPage() {
       </main>
     </div>
   );
+}
+
+// Utility to memoize Firebase references safely
+import { useMemo } from 'react';
+function useMemoFirebase<T>(factory: () => T, deps: any[]): T {
+  return useMemo(factory, deps);
 }

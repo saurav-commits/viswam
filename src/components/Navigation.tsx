@@ -273,9 +273,15 @@ export function TopNav({ title }: { title: string }) {
           </Link>
         )}
         <NotificationCenter />
-        <Button asChild variant="ghost" size="icon" className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-90">
-          <Link href="/dashboard/settings">
+        <Button 
+          asChild 
+          variant="ghost" 
+          size="icon" 
+          className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-95 cursor-pointer"
+        >
+          <Link href="/dashboard/settings" title="Settings" prefetch={true}>
             <Settings className="w-5 h-5" />
+            <span className="sr-only">Settings</span>
           </Link>
         </Button>
       </div>
