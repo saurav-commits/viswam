@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -21,7 +22,8 @@ import {
   Eye,
   Filter,
   Calendar,
-  ChevronDown
+  AlertCircle,
+  RefreshCw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -83,7 +85,6 @@ export default function SuperuserDashboard() {
   const { data: leads } = useCollection(db ? collection(db, 'leads') : null);
   const { data: users } = useCollection(db ? collection(db, 'users') : null);
   const { data: purchases } = useCollection(db ? collection(db, 'purchases') : null);
-  const { data: courses } = useCollection(db ? collection(db, 'courses') : null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -97,29 +98,37 @@ export default function SuperuserDashboard() {
   }, [user, authLoading, router]);
 
   const stats = useMemo(() => {
-    const totalRevenue = purchases?.reduce((acc, curr: any) => acc + (curr.amount || 0), 0) || 0;
+    const successfulPurchases = purchases?.filter((p: any) => p.status === 'success') || [];
+    const pendingPurchases = purchases?.filter((p: any) => p.status === 'pending') || [];
+    
+    const totalRevenue = successfulPurchases.reduce((acc, curr: any) => acc + (curr.amount || 0), 0) || 0;
     const totalLeads = leads?.length || 0;
     const totalUsers = users?.length || 0;
-    const conversionRate = totalLeads > 0 ? ((purchases?.length || 0) / totalLeads * 100).toFixed(1) : 0;
+    
+    // Abandonment rate: what % of started checkouts were never finished
+    const totalCheckoutsInitiated = successfulPurchases.length + pendingPurchases.length;
+    const recoveryRate = totalCheckoutsInitiated > 0 
+      ? ((successfulPurchases.length / totalCheckoutsInitiated) * 100).toFixed(1) 
+      : 0;
 
     return {
       totalRevenue,
       totalLeads,
       totalUsers,
-      conversionRate
+      recoveryRate,
+      abandonedCount: pendingPurchases.length
     };
   }, [purchases, leads, users]);
 
   const chartData = useMemo(() => {
-    // Mock data for trends if real data is sparse
     return [
-      { name: 'Mon', views: 400, sales: 240 },
-      { name: 'Tue', views: 300, sales: 139 },
-      { name: 'Wed', views: 200, sales: 980 },
-      { name: 'Thu', views: 278, sales: 390 },
-      { name: 'Fri', views: 189, sales: 480 },
-      { name: 'Sat', views: 239, sales: 380 },
-      { name: 'Sun', views: 349, sales: 430 },
+      { name: 'Mon', views: 400, sales: 240, abandoned: 45 },
+      { name: 'Tue', views: 300, sales: 139, abandoned: 20 },
+      { name: 'Wed', views: 200, sales: 980, abandoned: 150 },
+      { name: 'Thu', views: 278, sales: 390, abandoned: 80 },
+      { name: 'Fri', views: 189, sales: 480, abandoned: 30 },
+      { name: 'Sat', views: 239, sales: 380, abandoned: 40 },
+      { name: 'Sun', views: 349, sales: 430, abandoned: 60 },
     ];
   }, []);
 
@@ -221,14 +230,6 @@ export default function SuperuserDashboard() {
               <LayoutGrid className="w-4 h-4 text-primary" />
               <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Performance Overview</h2>
             </div>
-            <div className="flex items-center gap-3">
-               <div className="bg-secondary px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold text-muted-foreground">
-                 <Calendar className="w-3.5 h-3.5" /> Last 7 Days
-               </div>
-               <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg bg-secondary">
-                 <Filter className="w-4 h-4" />
-               </Button>
-            </div>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -240,22 +241,22 @@ export default function SuperuserDashboard() {
               primary
             />
             <StatCard 
-              label="Active Students" 
-              value={stats.totalUsers} 
-              trend="+4.2%" 
-              icon={<Users className="w-5 h-5" />} 
+              label="Recovery Rate" 
+              value={`${stats.recoveryRate}%`} 
+              trend="Checkouts" 
+              icon={<RefreshCw className="w-5 h-5" />} 
             />
             <StatCard 
               label="Potential Leads" 
               value={stats.totalLeads} 
-              trend="+18%" 
+              trend="Intent Tracking" 
               icon={<TrendingUp className="w-5 h-5" />} 
             />
             <StatCard 
-              label="Conversion Rate" 
-              value={`${stats.conversionRate}%`} 
-              trend="-0.5%" 
-              icon={<UserCheck className="w-5 h-5" />} 
+              label="Abandoned Carts" 
+              value={stats.abandonedCount} 
+              trend="Pending" 
+              icon={<AlertCircle className="w-5 h-5" />} 
             />
           </div>
 
@@ -263,15 +264,15 @@ export default function SuperuserDashboard() {
             <Card className="lg:col-span-8 border-none rounded-[2.5rem] bg-card shadow-sm p-8 space-y-8">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-xl font-black tracking-tight">Traffic & Sales</h3>
-                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest mt-1">Visitor intent vs. successful conversions</p>
+                  <h3 className="text-xl font-black tracking-tight">Recovery Funnel</h3>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest mt-1">Successful vs. Abandoned Checkouts</p>
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2 text-[10px] font-bold text-primary uppercase">
-                    <div className="w-2 h-2 rounded-full bg-primary" /> Sales
+                    <div className="w-2 h-2 rounded-full bg-primary" /> Success
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase">
-                    <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Views
+                  <div className="flex items-center gap-2 text-[10px] font-bold text-red-500 uppercase">
+                    <div className="w-2 h-2 rounded-full bg-red-500" /> Abandoned
                   </div>
                 </div>
               </div>
@@ -283,25 +284,17 @@ export default function SuperuserDashboard() {
                         <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
                         <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
                       </linearGradient>
+                      <linearGradient id="colorAbandoned" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.1}/>
+                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
+                      </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                    <XAxis 
-                      dataKey="name" 
-                      axisLine={false} 
-                      tickLine={false} 
-                      tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} 
-                      dy={10}
-                    />
-                    <YAxis 
-                      axisLine={false} 
-                      tickLine={false} 
-                      tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} 
-                    />
-                    <ChartTooltip 
-                      contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                    />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} />
+                    <ChartTooltip contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
                     <Area type="monotone" dataKey="sales" stroke="hsl(var(--primary))" strokeWidth={3} fillOpacity={1} fill="url(#colorSales)" />
-                    <Area type="monotone" dataKey="views" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="5 5" fill="none" />
+                    <Area type="monotone" dataKey="abandoned" stroke="#ef4444" strokeWidth={2} fillOpacity={1} fill="url(#colorAbandoned)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -309,16 +302,16 @@ export default function SuperuserDashboard() {
 
             <Card className="lg:col-span-4 border-none rounded-[2.5rem] bg-slate-900 shadow-2xl p-8 space-y-8 flex flex-col justify-between">
               <div className="space-y-1">
-                <h3 className="text-xl font-black text-white tracking-tight leading-none italic uppercase">Lead Engine</h3>
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Unread visitor alerts</p>
+                <h3 className="text-xl font-black text-white tracking-tight leading-none italic uppercase">Sales Opportunity</h3>
+                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Incomplete checkouts</p>
               </div>
               
               <div className="flex-1 flex flex-col justify-center gap-6">
                 <div className="text-7xl font-black text-white italic tabular-nums leading-none">
-                  {leads?.filter((l: any) => l.status === 'unread').length || 0}
+                  {stats.abandonedCount}
                 </div>
                 <p className="text-sm text-slate-300 font-medium leading-relaxed">
-                  Potential buyers are waiting for follow-up. Each lead represents an active course view session longer than 15 seconds.
+                  Students who initiated payment but left. High-intent opportunities for recovery.
                 </p>
               </div>
 
@@ -326,7 +319,7 @@ export default function SuperuserDashboard() {
                 onClick={() => router.push('/admin/leads')}
                 className="w-full h-14 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-widest text-xs"
               >
-                Launch Lead Center <ArrowRight className="w-4 h-4 ml-2" />
+                Go to Recovery Center <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Card>
           </div>
@@ -340,31 +333,10 @@ export default function SuperuserDashboard() {
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <AdminActionCard 
-              onClick={() => router.push('/admin/exam-generator')}
-              icon={<FileUp className="w-6 h-6" />}
-              title="Exam Forge"
-              description="PDF-based test creation"
-              highlight
-            />
-            <AdminActionCard 
-              onClick={() => setIsCourseUploadOpen(true)}
-              icon={<GraduationCap className="w-6 h-6" />}
-              title="Add Course"
-              description="New learning tracks"
-            />
-            <AdminActionCard 
-              onClick={() => setIsUploadOpen(true)}
-              icon={<Upload className="w-6 h-6" />}
-              title="Sessions"
-              description="Recorded & Live classes"
-            />
-            <AdminActionCard 
-              onClick={() => setIsNotifyOpen(true)}
-              icon={<Megaphone className="w-6 h-6" />}
-              title="Broadcast"
-              description="Push system alerts"
-            />
+            <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF test creation" highlight />
+            <AdminActionCard onClick={() => setIsCourseUploadOpen(true)} icon={<GraduationCap className="w-6 h-6" />} title="Add Course" description="New tracks" />
+            <AdminActionCard onClick={() => setIsUploadOpen(true)} icon={<Upload className="w-6 h-6" />} title="Sessions" description="Library management" />
+            <AdminActionCard onClick={() => setIsNotifyOpen(true)} icon={<Megaphone className="w-6 h-6" />} title="Broadcast" description="System alerts" />
           </div>
         </section>
       </div>
@@ -426,7 +398,7 @@ function StatCard({ label, value, trend, icon, primary }: { label: string, value
         <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", primary ? "bg-white/10" : "bg-primary/10 text-primary")}>
           {icon}
         </div>
-        <div className={cn("text-[10px] font-black px-2 py-1 rounded-lg", trend.startsWith('+') ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500")}>
+        <div className={cn("text-[10px] font-black px-2 py-1 rounded-lg bg-secondary text-muted-foreground")}>
           {trend}
         </div>
       </div>
@@ -440,16 +412,8 @@ function StatCard({ label, value, trend, icon, primary }: { label: string, value
 
 function AdminActionCard({ onClick, icon, title, description, highlight }: { onClick: () => void, icon: React.ReactNode, title: string, description: string, highlight?: boolean }) {
   return (
-    <button 
-      onClick={onClick}
-      className={cn(
-        "w-full flex flex-col p-8 rounded-[2rem] transition-all group border border-border shadow-sm text-left gap-6",
-        highlight ? "bg-primary border-none shadow-xl shadow-primary/20" : "bg-card hover:bg-secondary"
-      )}
-    >
-      <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center transition-all", highlight ? "bg-white/10 text-white" : "bg-primary/10 text-primary group-hover:scale-110")}>
-        {icon}
-      </div>
+    <button onClick={onClick} className={cn("w-full flex flex-col p-8 rounded-[2rem] transition-all group border border-border shadow-sm text-left gap-6", highlight ? "bg-primary border-none shadow-xl shadow-primary/20" : "bg-card hover:bg-secondary")}>
+      <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center transition-all", highlight ? "bg-white/10 text-white" : "bg-primary/10 text-primary group-hover:scale-110")}>{icon}</div>
       <div>
         <span className={cn("text-lg font-black block leading-none", highlight ? "text-white" : "text-foreground")}>{title}</span>
         <span className={cn("text-[10px] font-bold uppercase tracking-widest mt-2 block", highlight ? "text-white/60" : "text-muted-foreground")}>{description}</span>

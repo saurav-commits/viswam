@@ -1,18 +1,22 @@
+
 "use client";
 
-import { useMemo, use, useState, useEffect } from 'react';
+import { useMemo, use, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser } from '@/firebase';
-import { doc, collection, addDoc } from 'firebase/firestore';
+import { doc, collection, setDoc, serverTimestamp, DocumentReference } from 'firebase/firestore';
 import { 
   ArrowLeft, 
   Share2, 
   ChevronRight,
   Loader2,
-  CheckCircle2
+  CheckCircle2,
+  AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function CoursePurchasePage(props: { 
   params: Promise<{ courseId: string }> 
@@ -23,8 +27,10 @@ export default function CoursePurchasePage(props: {
   const db = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
+  
   const [isProcessing, setIsProcessing] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const purchaseRef = useRef<DocumentReference | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -59,38 +65,62 @@ export default function CoursePurchasePage(props: {
     };
   }, [course]);
 
+  // Track abandonment: Create a pending purchase on mount
+  useEffect(() => {
+    if (!db || !user || !course || !pricing || purchaseRef.current) return;
+
+    // Create a ref immediately (no network call)
+    const newPurchaseRef = doc(collection(db, 'purchases'));
+    purchaseRef.current = newPurchaseRef;
+
+    const initialData = {
+      userId: user.uid,
+      userEmail: user.email,
+      courseId: courseId,
+      courseTitle: (course as any).title,
+      amount: pricing.total,
+      currency: 'INR',
+      timestamp: new Date().toISOString(),
+      status: 'pending', // Marks as abandoned until successful
+      paymentStage: 'checkout_opened'
+    };
+
+    setDoc(newPurchaseRef, initialData).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: newPurchaseRef.path,
+        operation: 'create',
+        requestResourceData: initialData
+      }));
+    });
+  }, [db, user, course, courseId, pricing]);
+
   const handlePurchase = async () => {
-    if (!db || !user || !course || !pricing) return;
+    if (!db || !user || !course || !pricing || !purchaseRef.current) return;
     setIsProcessing(true);
 
-    try {
-      const purchaseData = {
-        userId: user.uid,
-        userEmail: user.email,
-        courseId: courseId,
-        courseTitle: (course as any).title,
-        amount: pricing.total,
-        currency: 'INR',
-        timestamp: new Date().toISOString(),
-        status: 'success'
-      };
+    const successData = {
+      status: 'success',
+      paymentStage: 'completed',
+      completedAt: new Date().toISOString()
+    };
 
-      await addDoc(collection(db, 'purchases'), purchaseData);
-      
-      toast({
-        title: "Purchase Successful",
-        description: "Welcome to the course! Redirecting to library...",
+    // Optimistic update
+    setDoc(purchaseRef.current, successData, { merge: true })
+      .then(() => {
+        toast({
+          title: "Purchase Successful",
+          description: "Welcome to the course! Redirecting to library...",
+        });
+        setTimeout(() => router.push('/dashboard/courses'), 2000);
+      })
+      .catch(async () => {
+        setIsProcessing(false);
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: purchaseRef.current!.path,
+          operation: 'update',
+          requestResourceData: successData
+        }));
       });
-
-      setTimeout(() => router.push('/dashboard/courses'), 2000);
-    } catch (e) {
-      toast({
-        variant: "destructive",
-        title: "Transaction Failed",
-        description: "Could not process purchase. Please try again.",
-      });
-      setIsProcessing(false);
-    }
   };
 
   if (loading || !mounted) {
@@ -123,9 +153,10 @@ export default function CoursePurchasePage(props: {
         >
           <ArrowLeft className="w-6 h-6" />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-full bg-secondary hover:bg-muted">
-          <Share2 className="w-6 h-6" />
-        </Button>
+        <div className="flex items-center gap-2 bg-amber-500/10 text-amber-600 px-4 py-1.5 rounded-full">
+           <AlertCircle className="w-4 h-4" />
+           <span className="text-[10px] font-black uppercase tracking-widest">Secured Checkout</span>
+        </div>
       </header>
 
       <main className="flex-1 px-6 space-y-8 max-w-lg mx-auto w-full pt-4">
@@ -134,25 +165,25 @@ export default function CoursePurchasePage(props: {
              <span className="text-xl font-bold text-primary">?</span>
           </div>
           <div className="space-y-0.5">
-            <p className="text-sm font-medium text-muted-foreground">Facing any difficulties?</p>
+            <p className="text-sm font-medium text-muted-foreground">Need help with payment?</p>
             <button className="text-sm font-bold text-primary flex items-center gap-1">
-              Talk to us <ChevronRight className="w-4 h-4" />
+              Talk to a counselor <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
         <div className="space-y-6">
-          <h2 className="text-xl font-black text-foreground">Pricing details</h2>
+          <h2 className="text-xl font-black text-foreground uppercase tracking-tight italic">Pricing details</h2>
           
           <div className="space-y-4">
              <div className="bg-primary/10 rounded-2xl p-6 flex justify-between items-center border border-primary/20">
-               <span className="text-base font-bold text-muted-foreground">You Pay</span>
+               <span className="text-base font-bold text-muted-foreground">Total Amount</span>
                <span className="text-lg font-black text-foreground">{formatCurrency(pricing.total)}</span>
              </div>
 
              <div className="bg-card rounded-2xl p-6 space-y-4 border border-border shadow-sm">
                <BreakdownRow label="Course Price" value={formatCurrency(pricing.basePrice)} />
-               <BreakdownRow label="Internet Handling Charges" value={formatCurrency(pricing.internetFee)} />
+               <BreakdownRow label="Internet Handling" value={formatCurrency(pricing.internetFee)} />
                <BreakdownRow label="G.S.T (12%)" value={formatCurrency(pricing.gstFee)} />
                <BreakdownRow label="Platform fee" value={formatCurrency(pricing.platformFee)} />
                <BreakdownRow label="Discount" value={pricing.discount > 0 ? `-${formatCurrency(pricing.discount)}` : formatCurrency(pricing.discount)} />
@@ -175,7 +206,7 @@ export default function CoursePurchasePage(props: {
             disabled={isProcessing}
           >
             {isProcessing ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <CheckCircle2 className="w-5 h-5 mr-2" />}
-            {isProcessing ? "PROCESSING..." : "PURCHASE NOW"}
+            {isProcessing ? "PROCESSING..." : "PAY SECURELY"}
           </Button>
         </div>
       </div>
