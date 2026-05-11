@@ -105,7 +105,6 @@ export default function SuperuserDashboard() {
     const totalLeads = leads?.length || 0;
     const totalUsers = users?.length || 0;
     
-    // Abandonment rate: what % of started checkouts were never finished
     const totalCheckoutsInitiated = successfulPurchases.length + pendingPurchases.length;
     const recoveryRate = totalCheckoutsInitiated > 0 
       ? ((successfulPurchases.length / totalCheckoutsInitiated) * 100).toFixed(1) 
@@ -208,7 +207,7 @@ export default function SuperuserDashboard() {
               <ShieldCheck className="w-8 h-8 text-white" />
             </div>
             <div className="space-y-1">
-              <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Supervisor</h1>
+              <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Superuser</h1>
               <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Command Center</p>
             </div>
           </div>
@@ -223,7 +222,6 @@ export default function SuperuserDashboard() {
           </div>
         </header>
 
-        {/* Analytics Section */}
         <section className="space-y-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
@@ -325,7 +323,6 @@ export default function SuperuserDashboard() {
           </div>
         </section>
 
-        {/* Action Suite */}
         <section className="space-y-8">
           <div className="flex items-center gap-2">
             <Megaphone className="w-4 h-4 text-primary" />
@@ -341,7 +338,6 @@ export default function SuperuserDashboard() {
         </section>
       </div>
 
-      {/* Dialogs */}
       <Dialog open={isNotifyOpen} onOpenChange={setIsNotifyOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl">
           <div className="space-y-2">

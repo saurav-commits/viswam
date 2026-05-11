@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -111,7 +112,7 @@ export function SidebarNav() {
             )}
           >
             <ShieldCheck className="w-5 h-5" />
-            Supervisor Portal
+            Superuser Portal
           </Link>
         )}
       </nav>
@@ -192,7 +193,7 @@ export function MobileNav() {
         )}
       >
         {isAdmin ? <ShieldCheck className="w-6 h-6" /> : <User className="w-6 h-6" />}
-        <span className="text-[9px] font-black uppercase tracking-widest">{isAdmin ? 'Admin' : firstName}</span>
+        <span className="text-[9px] font-black uppercase tracking-widest">{isAdmin ? 'Superuser' : firstName}</span>
       </Link>
     </div>
   );
@@ -244,7 +245,7 @@ export function TopNav({ title }: { title: string }) {
                     className="flex items-center gap-4 px-4 py-4 mt-6 rounded-2xl text-sm font-black border border-cyan-500/20 text-cyan-400 bg-cyan-500/5"
                   >
                     <ShieldCheck className="w-5 h-5" />
-                    Supervisor Portal
+                    Superuser Portal
                   </Link>
                 )}
               </nav>
@@ -259,7 +260,7 @@ export function TopNav({ title }: { title: string }) {
           <Link href="/admin">
             <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-11 px-5 font-black text-[10px] uppercase tracking-widest hidden sm:flex">
               <ShieldCheck className="w-4 h-4" />
-              Supervisor
+              Superuser
             </Button>
           </Link>
         )}

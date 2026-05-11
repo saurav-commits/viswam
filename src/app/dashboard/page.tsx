@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -152,7 +153,6 @@ function DashboardContent() {
       <DailyQuiz />
       <div className="p-6 md:p-12 space-y-12 max-w-7xl mx-auto w-full pb-32 animate-in fade-in duration-700">
         
-        {/* Welcome Section */}
         <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-primary font-black uppercase tracking-[0.2em] text-[10px]">
@@ -181,18 +181,16 @@ function DashboardContent() {
               <Button asChild size="lg" variant="outline" className="h-16 px-10 rounded-full border-cyan-500/20 text-cyan-500 hover:bg-cyan-500/5 font-black text-sm uppercase tracking-widest transition-all">
                 <Link href="/admin">
                   <ShieldCheck className="w-5 h-5 mr-3" />
-                  Supervisor Portal
+                  Superuser Portal
                 </Link>
               </Button>
             )}
           </div>
         </section>
 
-        {/* Stats Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-12">
             
-            {/* Insights Section */}
             <section className="space-y-6">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary" />
@@ -237,7 +235,6 @@ function DashboardContent() {
               </div>
             </section>
 
-            {/* Sessions Section */}
             <section className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -284,7 +281,6 @@ function DashboardContent() {
           </div>
 
           <div className="lg:col-span-4 space-y-12">
-            {/* Courses Sidebar */}
             <section className="space-y-6">
               <div className="flex items-center gap-2">
                 <BookMarked className="w-4 h-4 text-primary" />
@@ -311,7 +307,6 @@ function DashboardContent() {
               </div>
             </section>
 
-            {/* Tests Sidebar */}
             <section className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
