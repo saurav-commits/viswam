@@ -27,6 +27,21 @@
       },
       "required": ["uid", "role"]
     },
+    "Course": {
+      "title": "Course",
+      "description": "Academic study track for physics exams.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "targetExam": { "type": "string", "enum": ["NEET", "JEE", "Board", "Advanced"] },
+        "price": { "type": "string" },
+        "description": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "popularityScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "targetExam", "price"]
+    },
     "SecurityLog": {
       "title": "SecurityLog",
       "description": "Audit logs for suspicious activity and security events.",
@@ -94,6 +109,10 @@
     "/users/{userId}": {
       "schema": "UserProfile",
       "description": "User profiles and settings."
+    },
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "Available course tracks."
     },
     "/securityLogs/{logId}": {
       "schema": "SecurityLog",
