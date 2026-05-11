@@ -182,45 +182,32 @@ function DashboardContent() {
           <div className="lg:col-span-8 space-y-16">
             
             <section className="space-y-8">
-              <div className="flex items-center gap-3 px-1">
-                <Sparkles className="w-5 h-5 text-primary" />
-                <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Proprietary Analytics</h2>
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-3">
+                  <Sparkles className="w-5 h-5 text-primary" />
+                  <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Core Metrics</h2>
+                </div>
+                <Link href="/dashboard/report" className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] hover:text-primary transition-colors">Full Report</Link>
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <Card className="bg-card border-none rounded-[3rem] p-10 flex flex-col justify-between shadow-[0_30px_60px_-20px_rgba(0,0,0,0.05)] relative overflow-hidden group hover:shadow-xl transition-all duration-500">
-                  <div className="absolute top-0 right-0 w-40 h-40 bg-primary/10 rounded-full -mr-20 -mt-20 blur-[80px] group-hover:bg-primary/20 transition-colors" />
-                  <div className="space-y-6 relative z-10">
-                    <p className="text-2xl text-foreground font-black leading-tight italic tracking-tight">
-                      "Dominating in <span className="text-primary">Wave Optics</span>. Focus on Rotational Dynamics to maintain Elite Rank."
-                    </p>
-                    <Button asChild variant="link" className="p-0 h-auto text-primary text-[11px] font-black uppercase tracking-[0.2em] hover:no-underline group/btn">
-                      <Link href="/dashboard/report" className="flex items-center">
-                        ANALYTICS ENGINE <ChevronRight className="w-4 h-4 ml-2 group-hover/btn:translate-x-1 transition-transform" />
-                      </Link>
-                    </Button>
-                  </div>
-                </Card>
-
-                <div className="grid grid-cols-1 gap-6">
-                  <div className="bg-secondary/50 rounded-[2.5rem] p-8 flex items-center gap-8 border border-border/50 hover:bg-secondary transition-colors group">
-                     <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                       <MonitorPlay className="w-8 h-8 text-primary" />
-                     </div>
-                     <div>
-                       <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Focus Timer</p>
-                       <h4 className="text-foreground font-black text-2xl tabular-nums tracking-tighter mt-1">{formatTime(liveTodayTime)}</h4>
-                     </div>
-                  </div>
-                  <div className="bg-secondary/50 rounded-[2.5rem] p-8 flex items-center gap-8 border border-border/50 hover:bg-secondary transition-colors group">
-                     <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                       <TrendingUp className="w-8 h-8 text-primary" />
-                     </div>
-                     <div>
-                       <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Competitive Rank</p>
-                       <h4 className="text-foreground font-black text-2xl italic tracking-tighter mt-1">{mockRank}</h4>
-                     </div>
-                  </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-secondary/50 rounded-[2.5rem] p-8 flex items-center gap-8 border border-border/50 hover:bg-secondary transition-colors group">
+                   <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                     <MonitorPlay className="w-8 h-8 text-primary" />
+                   </div>
+                   <div>
+                     <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Focus Timer</p>
+                     <h4 className="text-foreground font-black text-2xl tabular-nums tracking-tighter mt-1">{formatTime(liveTodayTime)}</h4>
+                   </div>
+                </div>
+                <div className="bg-secondary/50 rounded-[2.5rem] p-8 flex items-center gap-8 border border-border/50 hover:bg-secondary transition-colors group">
+                   <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                     <TrendingUp className="w-8 h-8 text-primary" />
+                   </div>
+                   <div>
+                     <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Competitive Rank</p>
+                     <h4 className="text-foreground font-black text-2xl italic tracking-tighter mt-1">{mockRank}</h4>
+                   </div>
                 </div>
               </div>
             </section>
