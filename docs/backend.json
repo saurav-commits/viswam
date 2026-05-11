@@ -9,8 +9,19 @@
         "uid": { "type": "string" },
         "email": { "type": "string" },
         "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "photoUrl": { "type": "string" },
         "nationality": { "type": "string" },
         "role": { "type": "string", "enum": ["student", "superuser"] },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "notifications": { "type": "boolean" },
+            "privacy": { "type": "string", "enum": ["public", "private"] },
+            "theme": { "type": "string" }
+          }
+        },
         "createdAt": { "type": "string", "format": "date-time" },
         "lastLoginAt": { "type": "string", "format": "date-time" }
       },
