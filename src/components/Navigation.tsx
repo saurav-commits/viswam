@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -60,41 +59,44 @@ export function SidebarNav() {
   const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
 
   return (
-    <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-72 p-6 shrink-0 hidden md:flex">
+    <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-72 p-6 shrink-0 hidden md:flex sticky top-0">
       <div className="mb-12 px-2 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center font-headline font-black text-xl text-white shadow-lg shadow-primary/20">V</div>
+        <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center font-headline font-black text-2xl text-white shadow-xl shadow-primary/30">V</div>
         <div className="flex flex-col">
-          <span className="font-headline font-black text-lg tracking-tight leading-none text-white">Viswam</span>
-          <span className="text-[9px] font-black text-primary uppercase tracking-[0.2em] mt-1">Physics Academy</span>
+          <span className="font-headline font-black text-xl tracking-tight leading-none text-white italic">VISWAM</span>
+          <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Academy</span>
         </div>
       </div>
 
       <nav className="flex-1 space-y-2">
-        {navItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={cn(
-              "flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-bold transition-all group",
-              pathname === item.href 
-                ? "bg-primary text-white shadow-xl shadow-primary/20" 
-                : "text-muted-foreground hover:text-white hover:bg-white/5"
-            )}
-          >
-            <div className="flex items-center gap-3">
-              <item.icon className={cn("w-5 h-5", pathname === item.href ? "" : "text-muted-foreground group-hover:text-primary")} />
-              {item.name}
-            </div>
-            {pathname === item.href && <ChevronRight className="w-4 h-4 text-white/40" />}
-          </Link>
-        ))}
+        {navItems.map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex items-center justify-between px-5 py-4 rounded-[1.5rem] text-sm font-bold transition-all duration-300 group tap-highlight-none",
+                isActive 
+                  ? "bg-primary text-white shadow-2xl shadow-primary/20 scale-[1.02]" 
+                  : "text-muted-foreground hover:text-white hover:bg-white/5"
+              )}
+            >
+              <div className="flex items-center gap-4">
+                <item.icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", isActive ? "text-white" : "text-muted-foreground group-hover:text-primary")} />
+                {item.name}
+              </div>
+              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+            </Link>
+          );
+        })}
 
         <Link
           href="/support"
           className={cn(
-            "flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all group",
+            "flex items-center gap-4 px-5 py-4 rounded-[1.5rem] text-sm font-bold transition-all group tap-highlight-none",
             pathname === '/support' 
-              ? "bg-primary text-white shadow-xl shadow-primary/20" 
+              ? "bg-primary text-white shadow-2xl shadow-primary/20" 
               : "text-muted-foreground hover:text-white hover:bg-white/5"
           )}
         >
@@ -106,7 +108,7 @@ export function SidebarNav() {
           <Link
             href="/admin"
             className={cn(
-              "flex items-center gap-3 px-4 py-3.5 mt-6 rounded-2xl text-sm font-black transition-all group border border-cyan-500/20",
+              "flex items-center gap-4 px-5 py-4 mt-8 rounded-[1.5rem] text-sm font-black transition-all group border border-cyan-500/20 tap-highlight-none",
               pathname === '/admin' 
                 ? "bg-cyan-500/20 text-cyan-400" 
                 : "text-cyan-400 hover:text-cyan-400 hover:bg-cyan-500/10"
@@ -119,34 +121,34 @@ export function SidebarNav() {
       </nav>
 
       <div className="mt-auto space-y-6">
-        <div className="p-5 rounded-3xl bg-tertiary/10 border border-tertiary/20 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-tertiary/5 rounded-full -mr-10 -mt-10 blur-2xl" />
-          <div className="flex items-center gap-2 text-tertiary mb-2 relative z-10">
-            <Heart className="w-4 h-4 fill-tertiary" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em]">Support Us</span>
+        <div className="p-6 rounded-[2rem] bg-tertiary/10 border border-tertiary/20 relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-tertiary/5 rounded-full -mr-12 -mt-12 blur-3xl" />
+          <div className="flex items-center gap-2 text-tertiary mb-3 relative z-10">
+            <Heart className="w-4 h-4 fill-tertiary animate-pulse" />
+            <span className="text-[10px] font-black uppercase tracking-[0.3em]">Support Us</span>
           </div>
-          <p className="text-[11px] text-muted-foreground font-medium mb-4 relative z-10 leading-relaxed">Join us in making physics education accessible.</p>
-          <Button asChild className="w-full bg-tertiary text-white hover:bg-tertiary/90 h-10 rounded-xl text-xs font-black uppercase tracking-widest relative z-10">
+          <p className="text-[11px] text-muted-foreground font-semibold mb-4 relative z-10 leading-relaxed">Elevate physics education globally.</p>
+          <Button asChild className="w-full bg-tertiary text-white hover:bg-tertiary/90 h-11 rounded-xl text-xs font-black uppercase tracking-widest relative z-10 transition-transform active:scale-95 shadow-lg shadow-tertiary/10">
             <Link href="/dashboard/donate">Donate</Link>
           </Button>
         </div>
 
         <div className="pt-6 border-t border-sidebar-border">
-          <Link href="/dashboard/profile" className="flex items-center gap-3 px-3 py-2 rounded-2xl hover:bg-white/5 transition-colors group">
+          <Link href="/dashboard/profile" className="flex items-center gap-4 px-3 py-2 rounded-2xl hover:bg-white/5 transition-all group tap-highlight-none">
             <div className={cn(
-              "w-10 h-10 rounded-full flex items-center justify-center transition-all bg-white/10 text-muted-foreground group-hover:bg-primary group-hover:text-white",
-              pathname === '/dashboard/profile' && "bg-primary text-white"
+              "w-12 h-12 rounded-full flex items-center justify-center transition-all bg-white/10 text-muted-foreground ring-2 ring-transparent group-hover:ring-primary/50 group-hover:bg-primary/20 group-hover:text-white",
+              pathname === '/dashboard/profile' && "bg-primary text-white ring-primary/50"
             )}>
-              <User className="w-5 h-5" />
+              <User className="w-6 h-6" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className={cn("text-sm font-bold truncate text-white", pathname === '/dashboard/profile' && "text-primary")}>
+              <span className={cn("text-sm font-black truncate text-white transition-colors", pathname === '/dashboard/profile' && "text-primary")}>
                 {displayName}
               </span>
-              <span className="text-[10px] text-muted-foreground truncate uppercase font-bold tracking-wider">{user?.email ? 'Member' : 'Guest'}</span>
+              <span className="text-[9px] text-muted-foreground truncate uppercase font-black tracking-[0.2em] mt-0.5">{user?.email ? 'Member' : 'Guest'}</span>
             </div>
           </Link>
-          <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-4 py-3.5 mt-3 rounded-2xl text-xs font-bold text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
+          <button onClick={handleSignOut} className="w-full flex items-center gap-4 px-5 py-4 mt-3 rounded-[1.5rem] text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors tap-highlight-none">
             <LogOut className="w-4 h-4" />
             Sign Out
           </button>
@@ -172,29 +174,32 @@ export function MobileNav() {
   const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
   
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-sidebar/95 backdrop-blur-2xl border-t border-sidebar-border z-50 px-6 flex items-center justify-between">
-      {navItems.slice(0, 4).map((item) => (
-        <Link 
-          key={item.href} 
-          href={item.href} 
-          className={cn(
-            "flex flex-col items-center gap-1.5 transition-colors",
-            pathname === item.href ? "text-primary" : "text-muted-foreground"
-          )}
-        >
-          <item.icon className="w-6 h-6" />
-          <span className="text-[9px] font-black uppercase tracking-widest">{item.name}</span>
-        </Link>
-      ))}
+    <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-sidebar/95 backdrop-blur-2xl border-t border-sidebar-border z-50 px-6 flex items-center justify-between pb-safe">
+      {navItems.slice(0, 4).map((item) => {
+        const isActive = pathname === item.href;
+        return (
+          <Link 
+            key={item.href} 
+            href={item.href} 
+            className={cn(
+              "flex flex-col items-center gap-1.5 transition-all duration-300 tap-highlight-none",
+              isActive ? "text-primary scale-110" : "text-muted-foreground opacity-60"
+            )}
+          >
+            <item.icon className={cn("w-6 h-6", isActive && "fill-primary/10")} />
+            <span className="text-[8px] font-black uppercase tracking-[0.1em]">{item.name}</span>
+          </Link>
+        );
+      })}
       <Link 
         href={isAdmin ? "/admin" : "/dashboard/profile"} 
         className={cn(
-          "flex flex-col items-center gap-1.5 transition-colors",
-          (pathname === '/admin' || pathname === '/dashboard/profile') ? "text-primary" : "text-muted-foreground"
+          "flex flex-col items-center gap-1.5 transition-all duration-300 tap-highlight-none",
+          (pathname === '/admin' || pathname === '/dashboard/profile') ? "text-primary scale-110" : "text-muted-foreground opacity-60"
         )}
       >
         {isAdmin ? <ShieldCheck className="w-6 h-6" /> : <User className="w-6 h-6" />}
-        <span className="text-[9px] font-black uppercase tracking-widest">{isAdmin ? 'Superuser' : firstName}</span>
+        <span className="text-[8px] font-black uppercase tracking-[0.1em]">{isAdmin ? 'Super' : firstName}</span>
       </Link>
     </div>
   );
@@ -203,49 +208,51 @@ export function MobileNav() {
 export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
   const pathname = usePathname();
-  
   const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
 
   return (
-    <div className="h-20 flex items-center justify-between px-6 md:px-10 border-b border-border sticky top-0 bg-background/80 backdrop-blur-xl z-40">
+    <div className="h-20 flex items-center justify-between px-6 md:px-12 border-b border-border sticky top-0 bg-background/80 backdrop-blur-xl z-40 transition-all duration-500">
       <div className="flex items-center gap-6">
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden rounded-2xl bg-secondary text-foreground">
+            <Button variant="ghost" size="icon" className="md:hidden rounded-2xl bg-secondary text-foreground tap-highlight-none h-12 w-12">
               <Menu className="w-6 h-6" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-80 bg-sidebar border-r-sidebar-border p-0">
+          <SheetContent side="left" className="w-[85vw] max-w-sm bg-sidebar border-r-sidebar-border p-0">
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <SheetDescription className="sr-only">Navigation for Viswam Physics.</SheetDescription>
-            <div className="p-8 h-full flex flex-col">
-              <div className="mb-12 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center font-headline font-black text-xl text-white">V</div>
-                <span className="font-headline font-black text-xl text-white">Viswam</span>
+            <div className="p-10 h-full flex flex-col">
+              <div className="mb-12 flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center font-headline font-black text-2xl text-white shadow-xl shadow-primary/30">V</div>
+                <span className="font-headline font-black text-2xl text-white tracking-tight italic">VISWAM</span>
               </div>
-              <nav className="flex-1 space-y-2">
-                {navItems.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-4 px-4 py-4 rounded-2xl text-sm font-bold transition-all",
-                      pathname === item.href 
-                        ? "bg-primary text-white shadow-xl shadow-primary/20" 
-                        : "text-muted-foreground hover:text-white hover:bg-white/5"
-                    )}
-                  >
-                    <item.icon className="w-5 h-5" />
-                    {item.name}
-                  </Link>
-                ))}
+              <nav className="flex-1 space-y-3">
+                {navItems.map((item) => {
+                  const isActive = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "flex items-center gap-5 px-6 py-5 rounded-[2rem] text-sm font-bold transition-all duration-300 tap-highlight-none",
+                        isActive 
+                          ? "bg-primary text-white shadow-2xl shadow-primary/20 scale-[1.02]" 
+                          : "text-muted-foreground hover:text-white hover:bg-white/5"
+                      )}
+                    >
+                      <item.icon className="w-6 h-6" />
+                      {item.name}
+                    </Link>
+                  );
+                })}
 
                 {isAdmin && (
                   <Link
                     href="/admin"
-                    className="flex items-center gap-4 px-4 py-4 mt-6 rounded-2xl text-sm font-black border border-cyan-500/20 text-cyan-400 bg-cyan-500/5"
+                    className="flex items-center gap-5 px-6 py-5 mt-10 rounded-[2rem] text-sm font-black border border-cyan-500/20 text-cyan-400 bg-cyan-500/5 tap-highlight-none"
                   >
-                    <ShieldCheck className="w-5 h-5" />
+                    <ShieldCheck className="w-6 h-6" />
                     Superuser Portal
                   </Link>
                 )}
@@ -253,21 +260,23 @@ export function TopNav({ title }: { title: string }) {
             </div>
           </SheetContent>
         </Sheet>
-        <h2 className="text-2xl font-headline font-black tracking-tight text-foreground">{title}</h2>
+        <h2 className="text-xl md:text-3xl font-headline font-black tracking-tighter text-foreground italic uppercase">{title}</h2>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 md:gap-5">
         {isAdmin && (
           <Link href="/admin">
-            <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-11 px-5 font-black text-[10px] uppercase tracking-widest hidden sm:flex">
+            <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-12 px-6 font-black text-[10px] uppercase tracking-widest hidden sm:flex shadow-sm transition-all active:scale-95">
               <ShieldCheck className="w-4 h-4" />
               Superuser
             </Button>
           </Link>
         )}
         <NotificationCenter />
-        <Button variant="ghost" size="icon" className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-11 w-11">
-          <Settings className="w-5 h-5" />
+        <Button asChild variant="ghost" size="icon" className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-90">
+          <Link href="/dashboard/settings">
+            <Settings className="w-5 h-5" />
+          </Link>
         </Button>
       </div>
     </div>
