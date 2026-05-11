@@ -1,4 +1,3 @@
-
 'use client';
 
 import { doc, setDoc, addDoc, collection, Firestore, serverTimestamp } from 'firebase/firestore';
