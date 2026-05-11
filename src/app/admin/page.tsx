@@ -14,7 +14,8 @@ import {
   GraduationCap,
   Upload,
   FileUp,
-  ArrowUpRight
+  ArrowUpRight,
+  UserCheck
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { collection, addDoc, query, orderBy, limit } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, limit, where, getDocs } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -44,6 +45,7 @@ export default function SuperuserDashboard() {
   const [isNotifyOpen, setIsNotifyOpen] = useState(false);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isCourseUploadOpen, setIsCourseUploadOpen] = useState(false);
+  const [unreadLeadsCount, setUnreadLeadsCount] = useState(0);
   
   const [newSession, setNewSession] = useState({ title: '', url: '' });
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
@@ -65,6 +67,14 @@ export default function SuperuserDashboard() {
       router.replace('/dashboard');
     }
   }, [user, authLoading, router]);
+
+  // Fetch unread leads count
+  useEffect(() => {
+    if (!db || !isAuthorized) return;
+    const leadsRef = collection(db, 'leads');
+    const q = query(leadsRef, where('status', '==', 'unread'));
+    getDocs(q).then(snap => setUnreadLeadsCount(snap.size));
+  }, [db, isAuthorized]);
 
   const handleSendNotification = () => {
     if (!db || !newAnnouncement.title || !newAnnouncement.content) return;
@@ -180,14 +190,20 @@ export default function SuperuserDashboard() {
 
             <Card className="bg-card border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm">
               <div className="space-y-1">
-                <span className="text-sm font-black text-muted-foreground">Domain Status</span>
-                <div className="text-2xl font-black text-foreground italic uppercase">Secure</div>
+                <span className="text-sm font-black text-muted-foreground">New Leads</span>
+                <div className="text-2xl font-black text-foreground italic uppercase">
+                  {unreadLeadsCount} Unread
+                </div>
               </div>
               <div className="flex items-center justify-between mt-2">
-                <div className="space-y-0.5">
-                  <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">Valid for 312 days</div>
-                </div>
-                <ShieldCheck className="w-6 h-6 text-green-500" />
+                <Button 
+                  variant="link" 
+                  className="p-0 text-xs font-black text-primary uppercase"
+                  onClick={() => router.push('/admin/leads')}
+                >
+                  View Lead Center
+                </Button>
+                <UserCheck className="w-6 h-6 text-primary" />
               </div>
             </Card>
           </div>
@@ -196,6 +212,23 @@ export default function SuperuserDashboard() {
         <section className="space-y-6">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Management & Actions</h2>
           <div className="space-y-3">
+            <button onClick={() => router.push('/admin/leads')} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-slate-900 hover:bg-slate-800 transition-all group shadow-xl relative overflow-hidden">
+              <div className="flex items-center gap-4 relative z-10">
+                <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center">
+                  <UserCheck className="w-5 h-5 text-white" />
+                </div>
+                <div className="text-left">
+                  <span className="text-base font-black text-white block">Lead Center</span>
+                  <span className="text-[10px] font-bold text-white/50 uppercase">Follow up with potential buyers</span>
+                </div>
+              </div>
+              {unreadLeadsCount > 0 && (
+                <div className="bg-primary px-3 py-1 rounded-full text-[10px] font-black text-white relative z-10 animate-pulse">
+                  {unreadLeadsCount} NEW
+                </div>
+              )}
+              <ArrowRight className="w-5 h-5 text-white/50 group-hover:text-white transition-all relative z-10" />
+            </button>
             <button onClick={() => router.push('/admin/exam-generator')} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-primary hover:bg-primary/90 transition-all group shadow-xl">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center">

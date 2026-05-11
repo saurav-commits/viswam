@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useMemo, use } from 'react';
+import { useMemo, use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc, useUser } from '@/firebase';
+import { doc, collection, addDoc, query, where, getDocs, limit } from 'firebase/firestore';
 import { 
   ArrowLeft, 
   Share2, 
@@ -28,6 +28,7 @@ export default function CourseDetailPage(props: {
   const params = use(props.params);
   const courseId = params.courseId;
   const db = useFirestore();
+  const { user } = useUser();
 
   const courseRef = useMemo(() => {
     if (!db || !courseId) return null;
@@ -35,6 +36,54 @@ export default function CourseDetailPage(props: {
   }, [db, courseId]);
 
   const { data: course, loading } = useDoc(courseRef);
+
+  // Lead tracking logic
+  useEffect(() => {
+    if (!db || !user || !course || !courseId) return;
+
+    // Track if user stays for more than 15 seconds
+    const leadTimer = setTimeout(async () => {
+      try {
+        const leadKey = `lead_tracked_${user.uid}_${courseId}`;
+        const lastTracked = localStorage.getItem(leadKey);
+        const today = new Date().toDateString();
+
+        // Prevent duplicate tracking in the same day
+        if (lastTracked === today) return;
+
+        // Verify with database to be absolutely sure
+        const leadsRef = collection(db, 'leads');
+        const q = query(
+          leadsRef, 
+          where('userId', '==', user.uid), 
+          where('courseId', '==', courseId),
+          limit(1)
+        );
+        const existingLeads = await getDocs(q);
+        
+        if (existingLeads.empty) {
+          const leadData = {
+            userId: user.uid,
+            userName: user.displayName || 'Anonymous Student',
+            userEmail: user.email || 'No email',
+            courseId: courseId,
+            courseTitle: course.title || 'Unknown Course',
+            timestamp: new Date().toISOString(),
+            location: `${Intl.DateTimeFormat().resolvedOptions().timeZone} (${navigator.language})`,
+            platform: navigator.userAgent.includes('Mobi') ? 'Mobile' : 'Desktop',
+            status: 'unread'
+          };
+
+          await addDoc(leadsRef, leadData);
+          localStorage.setItem(leadKey, today);
+        }
+      } catch (err) {
+        console.warn("Lead tracking failed silently:", err);
+      }
+    }, 15000);
+
+    return () => clearTimeout(leadTimer);
+  }, [db, user, course, courseId]);
 
   if (loading) {
     return (

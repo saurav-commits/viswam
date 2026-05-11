@@ -46,6 +46,23 @@
         "completedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "examId", "status"]
+    },
+    "LeadNotification": {
+      "title": "LeadNotification",
+      "description": "Information about a potential buyer who viewed a course.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "location": { "type": "string" },
+        "platform": { "type": "string" },
+        "status": { "type": "string", "enum": ["unread", "read"] }
+      },
+      "required": ["userId", "courseId", "status"]
     }
   },
   "auth": {
@@ -63,6 +80,10 @@
     "/examAttempts/{attemptId}": {
       "schema": "ExamAttempt",
       "description": "Records of student test attempts."
+    },
+    "/leads/{leadId}": {
+      "schema": "LeadNotification",
+      "description": "Tracking potential course buyers."
     }
   }
 }
