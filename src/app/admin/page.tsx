@@ -120,6 +120,7 @@ export default function SuperuserDashboard() {
   }, [purchases, leads, users]);
 
   const chartData = useMemo(() => {
+    // Simulated chart data based on overall activity
     return [
       { name: 'Mon', views: 400, sales: 240, abandoned: 45 },
       { name: 'Tue', views: 300, sales: 139, abandoned: 20 },

@@ -69,7 +69,7 @@ export default function CoursePurchasePage(props: {
   useEffect(() => {
     if (!db || !user || !course || !pricing || purchaseRef.current) return;
 
-    // Create a ref immediately (no network call)
+    // Create a new purchase document reference
     const newPurchaseRef = doc(collection(db, 'purchases'));
     purchaseRef.current = newPurchaseRef;
 
@@ -85,6 +85,7 @@ export default function CoursePurchasePage(props: {
       paymentStage: 'checkout_opened'
     };
 
+    // Non-blocking write to track intent
     setDoc(newPurchaseRef, initialData).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: newPurchaseRef.path,
@@ -104,7 +105,7 @@ export default function CoursePurchasePage(props: {
       completedAt: new Date().toISOString()
     };
 
-    // Optimistic update
+    // Finalize the purchase
     setDoc(purchaseRef.current, successData, { merge: true })
       .then(() => {
         toast({
