@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo } from 'react';
@@ -6,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-import { Mail, ArrowRight, Chrome, Loader2 } from 'lucide-react';
+import { Mail, ArrowRight, Chrome, Loader2, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
@@ -50,60 +49,75 @@ export default function GreetPage() {
 
   if (authLoading || user) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 animate-pulse">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground">Initializing Experience</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse">Initializing Core</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 md:p-12 relative overflow-hidden text-foreground font-body">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 md:p-24 relative overflow-hidden text-foreground font-body">
+      {/* Background Decor */}
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-500/5 rounded-full blur-[120px]" />
+        <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-primary/5 rounded-full blur-[120px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-500/5 rounded-full blur-[120px]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-6xl flex flex-col items-center justify-center gap-12 text-center">
-        <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-700">
-          <h1 className="text-4xl md:text-6xl font-headline font-bold leading-tight tracking-tight text-foreground">
-            Welcome to <span className="text-primary">Viswam Physics</span>
+      <div className="relative z-10 w-full max-w-6xl flex flex-col items-center justify-center gap-16 text-center">
+        <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-700">
+          <div className="flex items-center justify-center gap-2 text-primary font-black uppercase tracking-[0.3em] text-[11px]">
+            <Sparkles className="w-4 h-4" />
+            Physics Excellence
+          </div>
+          <h1 className="text-5xl md:text-8xl font-headline font-black leading-none tracking-tighter text-foreground">
+            Viswam <span className="text-primary italic">Physics</span>
           </h1>
-          <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-lg mx-auto">
-            Comprehensive learning paths for NEET and JEE.
+          <p className="text-muted-foreground text-xl md:text-2xl font-medium max-w-2xl mx-auto leading-relaxed">
+            The specialized learning track for elite <span className="text-foreground font-bold">NEET</span> and <span className="text-foreground font-bold">JEE</span> aspirants.
           </p>
         </div>
 
-        <div className="relative w-64 h-64 md:w-80 md:h-80 animate-in zoom-in-95 duration-1000">
+        <div className="relative w-72 h-72 md:w-96 md:h-96 animate-in zoom-in-95 duration-1000">
+          <div className="absolute inset-0 bg-primary/10 rounded-full blur-3xl opacity-20 animate-pulse" />
           <Image 
             src={landingGraphic.imageUrl} 
             alt="Viswam Physics Logo" 
             fill 
-            className="object-contain" 
+            className="object-contain relative z-10" 
             priority
           />
         </div>
 
-        <div className="w-full max-w-sm space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-          <Button 
-            onClick={handleGoogleSignIn}
-            variant="outline"
-            className="w-full h-14 rounded-2xl bg-card border border-border text-foreground font-bold hover:bg-accent transition-all flex items-center justify-center gap-3 shadow-sm group"
-          >
-            <Chrome className="w-6 h-6 text-primary" />
-            Continue with Google
-          </Button>
-
-          <Link href="/auth" className="block w-full">
-            <Button className="w-full h-14 rounded-2xl bg-primary text-white font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20">
-              <Mail className="w-5 h-5" />
-              Sign in with Email <ArrowRight className="w-4 h-4 ml-1" />
+        <div className="w-full max-w-sm space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+          <div className="flex flex-col gap-3">
+            <Button 
+              onClick={handleGoogleSignIn}
+              variant="outline"
+              className="w-full h-16 rounded-full bg-card border border-border text-foreground font-black uppercase tracking-widest text-xs hover:bg-secondary transition-all flex items-center justify-center gap-4 shadow-sm group"
+            >
+              <Chrome className="w-6 h-6 text-primary group-hover:scale-110 transition-transform" />
+              Continue with Google
             </Button>
-          </Link>
+
+            <Link href="/auth" className="block w-full">
+              <Button className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest text-xs hover:bg-primary/90 transition-all flex items-center justify-center gap-3 shadow-2xl shadow-primary/20 group">
+                <Mail className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                Sign in with Email <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </Link>
+          </div>
           
-          <p className="text-[10px] text-muted-foreground font-medium px-4">
-            By continuing, you agree to our <span className="text-foreground font-bold">Terms of Service</span>.
-          </p>
+          <div className="space-y-4">
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
+              Secured by <span className="text-primary">Viswam Security</span>
+            </p>
+            <div className="flex items-center justify-center gap-6 opacity-30">
+               <div className="text-[10px] font-black uppercase tracking-tighter">Privacy First</div>
+               <div className="w-1.5 h-1.5 bg-muted-foreground rounded-full" />
+               <div className="text-[10px] font-black uppercase tracking-tighter">Real-time Data</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -10,13 +9,15 @@ import {
   FileText, 
   Sparkles, 
   ChevronRight, 
-  Play, 
   Activity, 
   MonitorPlay, 
   Rocket, 
   BookMarked,
   Loader2,
-  ShieldCheck
+  ShieldCheck,
+  TrendingUp,
+  Clock,
+  LayoutDashboard
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -147,125 +148,133 @@ function DashboardContent() {
 
   return (
     <>
-      <TopNav title={isPreview ? "Dashboard Preview" : "Dashboard"} />
+      <TopNav title={isPreview ? "Preview Mode" : "Dashboard"} />
       <DailyQuiz />
-      <div className="p-4 md:p-8 space-y-12 overflow-y-auto max-w-7xl mx-auto w-full pb-24 animate-in fade-in duration-700">
+      <div className="p-6 md:p-12 space-y-12 max-w-7xl mx-auto w-full pb-32 animate-in fade-in duration-700">
         
-        <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pt-4">
-          <div className="space-y-2">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-headline font-bold text-foreground tracking-tight">
-              Hello, {firstName}! 👋
+        {/* Welcome Section */}
+        <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-primary font-black uppercase tracking-[0.2em] text-[10px]">
+              <LayoutDashboard className="w-3 h-3" />
+              Welcome Back
+            </div>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-headline font-black text-foreground tracking-tighter leading-none">
+              Hello, {firstName}!
             </h1>
-            <p className="text-muted-foreground text-base md:text-lg font-medium max-w-md">
-              {isPreview ? "Viewing dashboard exactly as a student sees it." : "You've completed 85% of this week's goals. Keep it up!"}
+            <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-xl">
+              {isPreview 
+                ? "You are viewing the dashboard as a student." 
+                : "Your physics journey continues. You've completed 85% of this week's goals."}
             </p>
           </div>
           
-          <div className="flex flex-col sm:flex-row gap-4 lg:w-auto w-full">
-            <Button asChild size="lg" className="h-16 px-8 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all group flex-1 lg:flex-none">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <Button asChild size="lg" className="h-16 px-10 rounded-full bg-primary text-white font-black text-sm uppercase tracking-widest shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all group">
               <Link href="/dashboard/sessions">
                 <Rocket className="w-5 h-5 mr-3 group-hover:animate-bounce" />
-                Continue Learning
+                Resume Learning
               </Link>
             </Button>
             
             {isAdmin && (
-              <Button asChild size="lg" variant="outline" className="h-16 px-8 rounded-2xl border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 font-bold text-lg shadow-xl shadow-cyan-500/10 hover:scale-[1.02] active:scale-[0.98] transition-all group flex-1 lg:flex-none">
+              <Button asChild size="lg" variant="outline" className="h-16 px-10 rounded-full border-cyan-500/20 text-cyan-500 hover:bg-cyan-500/5 font-black text-sm uppercase tracking-widest transition-all">
                 <Link href="/admin">
                   <ShieldCheck className="w-5 h-5 mr-3" />
-                  Exit Preview
+                  Supervisor Portal
                 </Link>
               </Button>
             )}
           </div>
         </section>
 
+        {/* Stats Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-12">
-            <section className="space-y-4">
+            
+            {/* Insights Section */}
+            <section className="space-y-6">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary" />
-                <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Personalized Insights</h2>
+                <h2 className="text-primary font-black text-[10px] uppercase tracking-[0.2em]">Personalized Insights</h2>
               </div>
               
-              <Card className="bg-card border border-border rounded-[2rem] overflow-hidden shadow-sm relative">
-                <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 blur-[60px] rounded-full -mr-24 -mt-24" />
-                <CardContent className="p-8 space-y-6 relative z-10">
-                  <div className="bg-secondary p-6 md:p-8 rounded-[1.5rem] border border-border">
-                    <p className="text-base md:text-lg text-foreground leading-relaxed font-medium">
-                      "Based on your recent tests, you're excelling in <span className="text-primary">Physics Fundamentals</span>. We suggest regular practice to maintain your rank."
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card className="bg-card border border-border rounded-[2.5rem] p-8 flex flex-col justify-between shadow-sm relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-primary/10 transition-colors" />
+                  <div className="space-y-4 relative z-10">
+                    <p className="text-lg text-foreground font-bold leading-relaxed">
+                      "You're excelling in <span className="text-primary">Physics Fundamentals</span>. Maintain this rank with daily practice."
                     </p>
+                    <Button asChild variant="link" className="p-0 h-auto text-primary text-[10px] font-black uppercase tracking-widest hover:no-underline group/btn">
+                      <Link href="/dashboard/report" className="flex items-center">
+                        Full Analytics <ChevronRight className="w-4 h-4 ml-1 group-hover/btn:translate-x-1 transition-transform" />
+                      </Link>
+                    </Button>
                   </div>
-                  <Button asChild variant="link" className="p-0 h-auto text-primary text-sm font-bold hover:no-underline group">
-                    <Link href="/dashboard/report" className="flex items-center">
-                      Full Performance Breakdown <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
+                </Card>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Card className="bg-card border border-border rounded-3xl p-6 flex items-center gap-5">
-                   <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
-                     <MonitorPlay className="w-6 h-6 text-primary" />
-                   </div>
-                   <div>
-                     <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Today's Activity</p>
-                     <h4 className="text-foreground font-bold text-xl">{formatTime(liveTodayTime)}</h4>
-                     <p className="text-[9px] text-muted-foreground mt-0.5 font-medium">Avg: {formatTime(averageTime)}/day</p>
-                   </div>
-                </Card>
-                <Card className="bg-card border border-border rounded-3xl p-6 flex items-center gap-5">
-                   <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
-                     <Activity className="w-6 h-6 text-primary" />
-                   </div>
-                   <div>
-                     <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Mock Rank</p>
-                     <h4 className="text-foreground font-bold text-2xl">{mockRank}</h4>
-                     <p className="text-[9px] text-muted-foreground mt-0.5 font-medium">Based on performance</p>
-                   </div>
-                </Card>
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="bg-secondary/50 rounded-[2rem] p-6 flex items-center gap-6 border border-border/50">
+                     <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+                       <MonitorPlay className="w-7 h-7 text-primary" />
+                     </div>
+                     <div>
+                       <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Active Today</p>
+                       <h4 className="text-foreground font-black text-xl tabular-nums">{formatTime(liveTodayTime)}</h4>
+                     </div>
+                  </div>
+                  <div className="bg-secondary/50 rounded-[2rem] p-6 flex items-center gap-6 border border-border/50">
+                     <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+                       <TrendingUp className="w-7 h-7 text-primary" />
+                     </div>
+                     <div>
+                       <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Global Rank</p>
+                       <h4 className="text-foreground font-black text-xl italic">{mockRank}</h4>
+                     </div>
+                  </div>
+                </div>
               </div>
             </section>
 
+            {/* Sessions Section */}
             <section className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Video className="w-4 h-4 text-primary" />
-                  <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Recent Sessions</h2>
+                  <h2 className="text-primary font-black text-[10px] uppercase tracking-[0.2em]">Recent Sessions</h2>
                 </div>
-                <Link href="/dashboard/sessions" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-foreground transition-colors">Library</Link>
+                <Link href="/dashboard/sessions" className="text-[10px] font-black text-muted-foreground uppercase tracking-widest hover:text-foreground transition-colors">View Library</Link>
               </div>
               
-              <div className="flex gap-6 overflow-x-auto pb-4 no-scrollbar">
+              <div className="flex gap-6 overflow-x-auto pb-6 no-scrollbar">
                 {sessionsLoading ? (
-                  [1, 2, 3].map((i) => (
-                    <div key={i} className="min-w-[320px] h-[360px] bg-secondary rounded-[2.5rem] animate-pulse" />
+                  [1, 2].map((i) => (
+                    <div key={i} className="min-w-[340px] h-[320px] bg-secondary rounded-[2.5rem] animate-pulse" />
                   ))
                 ) : (
                   dbSessions?.map((session: any, idx) => (
-                    <Card key={session.id} className={cn("min-w-[320px] md:min-w-[380px] border-none rounded-[2.5rem] overflow-hidden group transition-all duration-500 shadow-sm", idx % 3 === 0 ? "bg-[#C7D2FE]" : idx % 3 === 1 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]")}>
-                      <CardContent className="p-0">
-                        <div className="p-6 space-y-5">
-                          <Link href={`/dashboard/sessions/${session.id}`} className="block">
-                            <div className="bg-white/80 rounded-[2rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-md cursor-pointer">
-                              {session.thumbnailUrl ? (
-                                <Image src={session.thumbnailUrl} alt={session.title} fill className="object-cover transition-transform duration-700 group-hover:scale-110" unoptimized />
-                              ) : (
-                                <Play className="w-12 h-12 text-slate-900 fill-slate-900" />
-                              )}
-                            </div>
-                          </Link>
-                          <div className="space-y-1 px-2">
-                            <h4 className="font-bold text-slate-900 text-xl leading-tight truncate">{session.title}</h4>
-                            <p className="text-slate-800 text-sm font-semibold opacity-70">By {session.tutor}</p>
+                    <Card key={session.id} className={cn(
+                      "min-w-[340px] md:min-w-[400px] border-none rounded-[2.5rem] overflow-hidden group transition-all duration-500 shadow-xl shadow-black/5", 
+                      idx % 3 === 0 ? "bg-[#C7D2FE]" : idx % 3 === 1 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]"
+                    )}>
+                      <CardContent className="p-8 space-y-6">
+                        <Link href={`/dashboard/sessions/${session.id}`} className="block">
+                          <div className="bg-white/90 rounded-[1.8rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:scale-[1.02] transition-transform duration-500">
+                            {session.thumbnailUrl ? (
+                              <Image src={session.thumbnailUrl} alt={session.title} fill className="object-cover" unoptimized />
+                            ) : (
+                              <Activity className="w-10 h-10 text-slate-900 opacity-20" />
+                            )}
                           </div>
-                          <Button asChild className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 font-bold shadow-sm">
-                            <Link href={`/dashboard/sessions/${session.id}`}>
-                              {session.status === 'live' ? 'Join Now' : 'Start Watching'}
-                            </Link>
-                          </Button>
+                        </Link>
+                        <div className="space-y-1">
+                          <h4 className="font-black text-slate-900 text-2xl tracking-tight truncate leading-none">{session.title}</h4>
+                          <p className="text-slate-900 text-sm font-bold opacity-60">By {session.tutor}</p>
                         </div>
+                        <Button asChild className="w-full bg-slate-900 text-white hover:bg-slate-800 rounded-2xl h-14 font-black uppercase tracking-widest text-xs">
+                          <Link href={`/dashboard/sessions/${session.id}`}>Watch Lecture</Link>
+                        </Button>
                       </CardContent>
                     </Card>
                   ))
@@ -275,27 +284,26 @@ function DashboardContent() {
           </div>
 
           <div className="lg:col-span-4 space-y-12">
+            {/* Courses Sidebar */}
             <section className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <BookMarked className="w-4 h-4 text-primary" />
-                  <h2 className="text-primary font-bold text-xs uppercase tracking-widest">My Courses</h2>
-                </div>
+              <div className="flex items-center gap-2">
+                <BookMarked className="w-4 h-4 text-primary" />
+                <h2 className="text-primary font-black text-[10px] uppercase tracking-[0.2em]">Active Tracks</h2>
               </div>
-              <div className="grid grid-cols-1 gap-6">
+              <div className="grid grid-cols-1 gap-4">
                 {coursesLoading ? (
                   [1, 2].map(i => <div key={i} className="h-48 bg-secondary rounded-[2.5rem] animate-pulse" />)
                 ) : (
-                  dbCourses?.slice(0, 2).map((course: any) => (
-                    <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-10 relative overflow-hidden group min-h-[220px] transition-all shadow-sm" style={{ backgroundColor: course.color || '#C7D2FE' }}>
+                  dbCourses?.slice(0, 2).map((course: any, idx: number) => (
+                    <Card key={course.id} className="border-none rounded-[2.5rem] p-8 space-y-10 relative overflow-hidden group min-h-[220px] transition-all shadow-xl shadow-black/5" style={{ backgroundColor: idx === 0 ? '#C7D2FE' : '#8AC7FF' }}>
                       <div className="relative z-10 space-y-2">
-                        <div className="bg-slate-900/10 backdrop-blur-md px-4 py-1.5 rounded-full inline-block">
-                           <h4 className="font-black text-slate-900 text-2xl tracking-tighter italic uppercase">{course.targetExam}</h4>
+                        <div className="bg-slate-900/5 px-4 py-1.5 rounded-full inline-block">
+                           <h4 className="font-black text-slate-900 text-xl tracking-tight uppercase italic">{course.targetExam}</h4>
                         </div>
-                        <p className="text-slate-900 text-lg font-bold truncate leading-tight">{course.title}</p>
+                        <p className="text-slate-900 text-xl font-black leading-tight truncate">{course.title}</p>
                       </div>
-                      <Button asChild className="w-full bg-slate-900 text-white rounded-2xl h-14 font-bold relative z-10 hover:bg-slate-800">
-                        <Link href={`/dashboard/courses/${course.id}`}>View Course</Link>
+                      <Button asChild className="w-full bg-slate-900 text-white rounded-2xl h-14 font-black uppercase tracking-widest text-xs hover:bg-slate-800 relative z-10">
+                        <Link href={`/dashboard/courses/${course.id}`}>View Details</Link>
                       </Button>
                     </Card>
                   ))
@@ -303,37 +311,39 @@ function DashboardContent() {
               </div>
             </section>
 
+            {/* Tests Sidebar */}
             <section className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-primary" />
-                  <h2 className="text-primary font-bold text-xs uppercase tracking-widest">Recent Tests</h2>
+                  <h2 className="text-primary font-black text-[10px] uppercase tracking-[0.2em]">Latest Exams</h2>
                 </div>
-                <Link href="/dashboard/exams" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest hover:text-foreground">Library</Link>
+                <Link href="/dashboard/exams" className="text-[10px] font-black text-muted-foreground uppercase tracking-widest hover:text-foreground">Full List</Link>
               </div>
               <div className="space-y-4">
                 {testsLoading ? (
-                  [1, 2].map(i => <div key={i} className="h-24 bg-secondary rounded-3xl animate-pulse" />)
+                  [1, 2].map(i => <div key={i} className="h-24 bg-secondary rounded-[2rem] animate-pulse" />)
                 ) : (
                   dbTests?.map((test: any, idx) => (
-                    <Card key={test.id} className={cn("border-none rounded-[2.2rem] overflow-hidden transition-all shadow-sm", idx % 2 === 0 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]")}>
-                      <CardContent className="p-6 flex items-center justify-between gap-4">
+                    <Link key={test.id} href="/dashboard/exams" className="block">
+                      <div className={cn(
+                        "rounded-[2rem] p-6 flex items-center justify-between gap-4 transition-all hover:scale-[1.02] shadow-sm", 
+                        idx % 2 === 0 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]"
+                      )}>
                         <div className="flex items-center gap-4">
                           <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
                             <FileText className="text-slate-900 w-5 h-5" />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="font-bold text-slate-900 text-base leading-tight truncate">{test.title}</h4>
-                            <p className="text-slate-800 text-[10px] font-bold uppercase tracking-wider opacity-60">Score: {test.totalScore || 100}</p>
+                            <h4 className="font-black text-slate-900 text-base leading-tight truncate">{test.title}</h4>
+                            <p className="text-slate-900 text-[10px] font-bold uppercase tracking-widest opacity-60 flex items-center gap-1.5">
+                              <Clock className="w-3 h-3" /> {test.durationMinutes} Min
+                            </p>
                           </div>
                         </div>
-                        <Button asChild size="icon" className="bg-slate-900/10 hover:bg-slate-900/20 text-slate-900 rounded-full shrink-0">
-                          <Link href="/dashboard/exams">
-                            <ChevronRight className="w-4 h-4" />
-                          </Link>
-                        </Button>
-                      </CardContent>
-                    </Card>
+                        <ChevronRight className="w-5 h-5 text-slate-900/40" />
+                      </div>
+                    </Link>
                   ))
                 )}
               </div>

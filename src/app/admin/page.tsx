@@ -1,9 +1,8 @@
-
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { 
   ShieldCheck, 
   Loader2,
@@ -15,7 +14,8 @@ import {
   Upload,
   FileUp,
   ArrowUpRight,
-  UserCheck
+  UserCheck,
+  LayoutGrid
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,10 +28,11 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { collection, addDoc, query, orderBy, limit, where, getDocs } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { cn } from '@/lib/utils';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -68,7 +69,6 @@ export default function SuperuserDashboard() {
     }
   }, [user, authLoading, router]);
 
-  // Fetch unread leads count
   useEffect(() => {
     if (!db || !isAuthorized) return;
     const leadsRef = collection(db, 'leads');
@@ -87,7 +87,7 @@ export default function SuperuserDashboard() {
     addDoc(collection(db, 'announcements'), announcementData).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'announcements', operation: 'create', requestResourceData: announcementData }));
     });
-    toast({ title: "Sent", description: "Notification broadcasted." });
+    toast({ title: "Notification broadcasted." });
     setIsNotifyOpen(false);
     setNewAnnouncement({ title: '', content: '' });
     setIsSubmitting(false);
@@ -108,7 +108,7 @@ export default function SuperuserDashboard() {
     addDoc(collection(db, 'sessions'), sessionData).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'sessions', operation: 'create', requestResourceData: sessionData }));
     });
-    toast({ title: "Success", description: "Session added." });
+    toast({ title: "Session added." });
     setIsUploadOpen(false);
     setNewSession({ title: '', url: '' });
     setIsSubmitting(false);
@@ -126,7 +126,7 @@ export default function SuperuserDashboard() {
     addDoc(collection(db, 'courses'), courseData).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create', requestResourceData: courseData }));
     });
-    toast({ title: "Success", description: "Course uploaded successfully." });
+    toast({ title: "Course uploaded successfully." });
     setIsCourseUploadOpen(false);
     setNewCourse({ title: '', targetExam: '', price: '', description: '', thumbnailUrl: '' });
     setIsSubmitting(false);
@@ -144,188 +144,167 @@ export default function SuperuserDashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
-      <div className="max-w-2xl mx-auto pt-12 px-6 space-y-12">
+      <div className="max-w-4xl mx-auto pt-12 px-6 space-y-16">
+        
         <header className="flex items-start justify-between">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg">
-              <ShieldCheck className="w-7 h-7 text-white" />
+          <div className="flex items-center gap-6">
+            <div className="w-16 h-16 bg-slate-900 rounded-[2rem] flex items-center justify-center shadow-2xl shadow-slate-900/20">
+              <ShieldCheck className="w-8 h-8 text-white" />
             </div>
-            <div className="space-y-0.5">
-              <h1 className="text-2xl font-black text-foreground tracking-tight leading-none">Supervisor Portal</h1>
-              <p className="text-sm text-muted-foreground font-bold uppercase tracking-wider">Administrative controls.</p>
+            <div className="space-y-1">
+              <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Supervisor</h1>
+              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Administrative Core</p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={() => router.push('/dashboard?preview=true')} className="rounded-full hover:bg-card">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/dashboard?preview=true')} className="rounded-full bg-secondary h-14 w-14 hover:bg-muted">
             <ArrowLeft className="w-6 h-6" />
           </Button>
         </header>
 
-        <section className="space-y-6">
-          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Web & App Statistics</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="bg-card border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm md:row-span-2">
-              <div className="space-y-1">
-                <span className="text-sm font-black text-muted-foreground">Userbase</span>
-                <div className="text-5xl font-black text-foreground tracking-tighter">12,450</div>
+        <section className="space-y-8">
+          <div className="flex items-center gap-2">
+            <LayoutGrid className="w-4 h-4 text-primary" />
+            <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">System Statistics</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="bg-card border-none rounded-[2.5rem] p-10 flex flex-col justify-between shadow-xl shadow-black/5 h-64 md:col-span-2">
+              <div className="space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Active Userbase</span>
+                <div className="text-6xl font-black text-foreground tracking-tighter">12,450</div>
               </div>
-              <div className="flex items-center gap-2 mt-4">
-                <div className="flex items-center text-green-500 font-bold text-sm bg-green-500/10 px-2 py-1 rounded-lg">
-                  <ArrowUpRight className="w-4 h-4 mr-0.5" />
-                  (+1.2%)
+              <div className="flex items-center gap-3">
+                <div className="flex items-center text-green-500 font-black text-xs bg-green-500/10 px-3 py-1.5 rounded-xl">
+                  <ArrowUpRight className="w-4 h-4 mr-1" />
+                  +1.2%
                 </div>
-                <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Last 7 Days</span>
+                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Growth vs Last Week</span>
               </div>
             </Card>
 
-            <Card className="bg-card border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm">
-              <div className="space-y-1">
-                <span className="text-sm font-black text-muted-foreground">Activity Status</span>
-                <div className="text-2xl font-black text-foreground">99.8%</div>
-              </div>
-              <div className="flex items-center justify-between mt-2">
-                <span className="text-xs text-green-500 font-bold uppercase tracking-widest">Operational</span>
-                <div className="w-4 h-4 bg-green-500 rounded-full animate-pulse" />
-              </div>
-            </Card>
-
-            <Card className="bg-card border-none rounded-[2rem] p-8 flex flex-col justify-between shadow-sm">
-              <div className="space-y-1">
-                <span className="text-sm font-black text-muted-foreground">New Leads</span>
-                <div className="text-2xl font-black text-foreground italic uppercase">
-                  {unreadLeadsCount} Unread
+            <Card className="bg-slate-900 border-none rounded-[2.5rem] p-10 flex flex-col justify-between shadow-2xl shadow-slate-900/20 h-64">
+              <div className="space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Unread Leads</span>
+                <div className="text-5xl font-black text-white italic">
+                  {unreadLeadsCount}
                 </div>
               </div>
-              <div className="flex items-center justify-between mt-2">
-                <Button 
-                  variant="link" 
-                  className="p-0 text-xs font-black text-primary uppercase"
-                  onClick={() => router.push('/admin/leads')}
-                >
-                  View Lead Center
-                </Button>
-                <UserCheck className="w-6 h-6 text-primary" />
-              </div>
+              <Button 
+                variant="link" 
+                className="p-0 text-xs font-black text-white uppercase tracking-widest hover:no-underline group w-fit"
+                onClick={() => router.push('/admin/leads')}
+              >
+                Lead Center <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+              </Button>
             </Card>
           </div>
         </section>
 
-        <section className="space-y-6">
-          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Management & Actions</h2>
-          <div className="space-y-3">
-            <button onClick={() => router.push('/admin/leads')} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-slate-900 hover:bg-slate-800 transition-all group shadow-xl relative overflow-hidden">
-              <div className="flex items-center gap-4 relative z-10">
-                <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center">
-                  <UserCheck className="w-5 h-5 text-white" />
-                </div>
-                <div className="text-left">
-                  <span className="text-base font-black text-white block">Lead Center</span>
-                  <span className="text-[10px] font-bold text-white/50 uppercase">Follow up with potential buyers</span>
-                </div>
-              </div>
-              {unreadLeadsCount > 0 && (
-                <div className="bg-primary px-3 py-1 rounded-full text-[10px] font-black text-white relative z-10 animate-pulse">
-                  {unreadLeadsCount} NEW
-                </div>
-              )}
-              <ArrowRight className="w-5 h-5 text-white/50 group-hover:text-white transition-all relative z-10" />
-            </button>
-            <button onClick={() => router.push('/admin/exam-generator')} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-primary hover:bg-primary/90 transition-all group shadow-xl">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center">
-                  <FileUp className="w-5 h-5 text-white" />
-                </div>
-                <span className="text-base font-black text-white">Exam Forge (PDF Parser)</span>
-              </div>
-              <ArrowRight className="w-5 h-5 text-white/50 group-hover:text-white transition-all" />
-            </button>
-            <button onClick={() => setIsCourseUploadOpen(true)} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-card hover:bg-secondary transition-all group border border-border">
-              <span className="text-base font-black text-foreground">Upload courses</span>
-              <GraduationCap className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
-            </button>
-            <button onClick={() => setIsUploadOpen(true)} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-card hover:bg-secondary transition-all group border border-border">
-              <span className="text-base font-black text-foreground">Schedule sessions</span>
-              <Upload className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
-            </button>
-            <button onClick={() => setIsNotifyOpen(true)} className="w-full flex items-center justify-between p-7 rounded-[2.5rem] bg-secondary hover:bg-secondary/80 transition-all group border border-border">
-              <span className="text-base font-black text-foreground">Notify people</span>
-              <Megaphone className="w-5 h-5 text-foreground" />
-            </button>
+        <section className="space-y-8">
+          <div className="flex items-center gap-2">
+            <Megaphone className="w-4 h-4 text-primary" />
+            <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Management Suite</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <AdminActionCard 
+              onClick={() => router.push('/admin/exam-generator')}
+              icon={<FileUp className="w-6 h-6" />}
+              title="Exam Forge"
+              description="PDF-based test creation"
+              highlight
+            />
+            <AdminActionCard 
+              onClick={() => setIsCourseUploadOpen(true)}
+              icon={<GraduationCap className="w-6 h-6" />}
+              title="Upload Courses"
+              description="New learning tracks"
+            />
+            <AdminActionCard 
+              onClick={() => setIsUploadOpen(true)}
+              icon={<Upload className="w-6 h-6" />}
+              title="Schedule Sessions"
+              description="Recorded & Live classes"
+            />
+            <AdminActionCard 
+              onClick={() => setIsNotifyOpen(true)}
+              icon={<Megaphone className="w-6 h-6" />}
+              title="Broadcast"
+              description="Push system notifications"
+            />
           </div>
         </section>
       </div>
 
+      {/* Dialogs updated for Light Theme consistency */}
       <Dialog open={isNotifyOpen} onOpenChange={setIsNotifyOpen}>
-        <DialogContent className="bg-card border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-8 shadow-2xl">
-          <div className="flex justify-between items-start">
-            <div className="space-y-1">
-              <DialogTitle className="text-2xl font-black text-foreground leading-none">Notify people</DialogTitle>
-              <p className="text-xs text-muted-foreground font-bold">Broadcast message to students.</p>
-            </div>
-            <DialogClose asChild>
-              <button className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-muted transition-colors">
-                <X className="w-5 h-5 text-foreground" />
-              </button>
-            </DialogClose>
+        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl overflow-hidden">
+          <div className="space-y-2">
+            <DialogTitle className="text-3xl font-black text-foreground tracking-tight leading-none">Broadcast</DialogTitle>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Send alert to all students</p>
           </div>
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <Input placeholder="Title" className="h-16 bg-secondary border-none rounded-2xl text-lg font-bold px-6" value={newAnnouncement.title} onChange={(e) => setNewAnnouncement({...newAnnouncement, title: e.target.value})} />
-              <Input placeholder="Body" className="h-16 bg-secondary border-none rounded-2xl text-lg font-bold px-6" value={newAnnouncement.content} onChange={(e) => setNewAnnouncement({...newAnnouncement, content: e.target.value})} />
-            </div>
+          <div className="space-y-4">
+            <Input placeholder="Heading" className="h-16 bg-secondary border-none rounded-2xl text-lg font-bold px-6" value={newAnnouncement.title} onChange={(e) => setNewAnnouncement({...newAnnouncement, title: e.target.value})} />
+            <Input placeholder="Message body" className="h-16 bg-secondary border-none rounded-2xl text-lg font-bold px-6" value={newAnnouncement.content} onChange={(e) => setNewAnnouncement({...newAnnouncement, content: e.target.value})} />
           </div>
           <Button onClick={handleSendNotification} disabled={isSubmitting} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-2xl">
-            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Send out notification"}
+            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Dispatch Notification"}
           </Button>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-        <DialogContent className="bg-card border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-6 shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-black">Upload Session</DialogTitle>
-          </DialogHeader>
+        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl">
+          <DialogTitle className="text-2xl font-black">Upload Session</DialogTitle>
           <div className="space-y-4">
-            <Input placeholder="Session Title" className="h-14 bg-secondary border-none rounded-2xl" value={newSession.title} onChange={(e) => setNewSession({...newSession, title: e.target.value})} />
-            <Input placeholder="YouTube URL" className="h-14 bg-secondary border-none rounded-2xl" value={newSession.url} onChange={(e) => setNewSession({...newSession, url: e.target.value})} />
+            <Input placeholder="Title" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newSession.title} onChange={(e) => setNewSession({...newSession, title: e.target.value})} />
+            <Input placeholder="YouTube/Video Link" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newSession.url} onChange={(e) => setNewSession({...newSession, url: e.target.value})} />
           </div>
-          <Button onClick={handleAddSession} disabled={isSubmitting} className="h-14 rounded-2xl bg-primary text-white font-bold">
-            {isSubmitting ? "Uploading..." : "Add Session"}
+          <Button onClick={handleAddSession} disabled={isSubmitting} className="h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest">
+            {isSubmitting ? "Processing..." : "Add to Library"}
           </Button>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
-        <DialogContent className="bg-card border-none rounded-[2.5rem] max-w-sm p-8 flex flex-col gap-6 shadow-2xl">
-          <div className="flex justify-between items-start">
-            <div className="space-y-1">
-              <DialogTitle className="text-2xl font-black text-foreground leading-none">Upload Course</DialogTitle>
-              <p className="text-xs text-muted-foreground font-bold">Define a new learning track for students.</p>
-            </div>
-            <DialogClose asChild>
-              <button className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-muted transition-colors">
-                <X className="w-5 h-5 text-foreground" />
-              </button>
-            </DialogClose>
+        <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl">
+          <div className="space-y-2">
+            <DialogTitle className="text-2xl font-black">New Course Track</DialogTitle>
+            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Define curriculum & pricing</p>
           </div>
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Title</Label>
-              <Input placeholder="e.g. Advanced Thermodynamics" className="h-14 bg-secondary border-none rounded-2xl font-bold" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Target Exam</Label>
-              <Input placeholder="e.g. JEE Advanced" className="h-14 bg-secondary border-none rounded-2xl font-bold" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Monthly Price</Label>
-              <Input placeholder="e.g. ₹2,500" className="h-14 bg-secondary border-none rounded-2xl font-bold" value={newCourse.price} onChange={(e) => setNewCourse({...newCourse, price: e.target.value})} />
-            </div>
+            <Input placeholder="Course Title" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
+            <Input placeholder="Target Exam (e.g. NEET 2025)" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} />
+            <Input placeholder="Subscription Price" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.price} onChange={(e) => setNewCourse({...newCourse, price: e.target.value})} />
           </div>
-          <Button onClick={handleAddCourse} disabled={isSubmitting} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl">
-            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Upload Learning Track"}
+          <Button onClick={handleAddCourse} disabled={isSubmitting} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest">
+            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Deploy Course"}
           </Button>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function AdminActionCard({ onClick, icon, title, description, highlight }: { onClick: () => void, icon: React.ReactNode, title: string, description: string, highlight?: boolean }) {
+  return (
+    <button 
+      onClick={onClick}
+      className={cn(
+        "w-full flex items-center justify-between p-8 rounded-[2.5rem] transition-all group border border-border shadow-sm",
+        highlight ? "bg-primary border-none shadow-xl shadow-primary/20" : "bg-card hover:bg-secondary"
+      )}
+    >
+      <div className="flex items-center gap-6">
+        <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center transition-all", highlight ? "bg-white/10 text-white" : "bg-primary/10 text-primary group-hover:scale-110")}>
+          {icon}
+        </div>
+        <div className="text-left">
+          <span className={cn("text-lg font-black block leading-none", highlight ? "text-white" : "text-foreground")}>{title}</span>
+          <span className={cn("text-[10px] font-bold uppercase tracking-widest mt-1 block", highlight ? "text-white/60" : "text-muted-foreground")}>{description}</span>
+        </div>
+      </div>
+      <ArrowRight className={cn("w-6 h-6 transition-all group-hover:translate-x-1", highlight ? "text-white/40" : "text-muted-foreground")} />
+    </button>
   );
 }
