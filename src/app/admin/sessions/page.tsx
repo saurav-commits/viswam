@@ -1,0 +1,431 @@
+"use client";
+
+import { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { 
+  ArrowLeft, 
+  Plus, 
+  Video, 
+  Calendar, 
+  Clock, 
+  Trash2, 
+  Edit3, 
+  Search,
+  Check,
+  X,
+  Loader2,
+  GraduationCap,
+  Users,
+  VideoOff,
+  Link2,
+  AlertCircle
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle 
+} from '@/components/ui/dialog';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { useFirestore, useCollection } from '@/firebase';
+import { 
+  collection, 
+  addDoc, 
+  updateDoc, 
+  deleteDoc, 
+  doc, 
+  query, 
+  orderBy,
+  where
+} from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+import { createGoogleMeetLink, hasSchedulingConflict } from '@/lib/google-meet';
+import { format } from 'date-fns';
+
+export default function SessionManagementPage() {
+  const router = useRouter();
+  const db = useFirestore();
+  const { toast } = useToast();
+  
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isDialogOpen, setIsNotifyOpen] = useState(false);
+  const [editingSession, setEditingSession] = useState<any>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    tutor: '',
+    batchId: '',
+    courseId: '',
+    startTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
+    duration: 60,
+    status: 'upcoming' as 'upcoming' | 'live' | 'recorded' | 'canceled'
+  });
+
+  // Queries
+  const sessionsQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'));
+  }, [db]);
+
+  const batchesQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'batches'), orderBy('name', 'asc'));
+  }, [db]);
+
+  const teachersQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'users'), where('role', '==', 'teacher'));
+  }, [db]);
+
+  const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
+  const { data: batches } = useCollection(db ? batchesQuery : null);
+  const { data: teachers } = useCollection(db ? teachersQuery : null);
+
+  const filteredSessions = useMemo(() => {
+    if (!sessions) return [];
+    return sessions.filter(s => 
+      (s as any).title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (s as any).tutor.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [sessions, searchQuery]);
+
+  const handleOpenAdd = () => {
+    setEditingSession(null);
+    setFormData({
+      title: '',
+      description: '',
+      tutor: '',
+      batchId: '',
+      courseId: '',
+      startTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
+      duration: 60,
+      status: 'upcoming'
+    });
+    setIsNotifyOpen(true);
+  };
+
+  const handleOpenEdit = (session: any) => {
+    setEditingSession(session);
+    setFormData({
+      title: session.title,
+      description: session.description || '',
+      tutor: session.tutor,
+      batchId: session.batchId || '',
+      courseId: session.courseId || '',
+      startTime: session.startTime,
+      duration: session.duration || 60,
+      status: session.status
+    });
+    setIsNotifyOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!db || !formData.title || !formData.tutor) return;
+    
+    // Check conflicts
+    if (!editingSession && hasSchedulingConflict(sessions || [], formData.startTime, formData.duration)) {
+      if (!confirm("This session overlaps with another scheduled session. Proceed anyway?")) return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      let meetingLink = editingSession?.meetingLink;
+      
+      // Generate Meet Link if not already exists
+      if (!meetingLink && formData.status !== 'canceled') {
+        const meet = await createGoogleMeetLink(formData.title);
+        meetingLink = meet.meetingUrl;
+      }
+
+      const sessionData = {
+        ...formData,
+        meetingLink: meetingLink || '',
+        updatedAt: new Date().toISOString(),
+        createdAt: editingSession ? editingSession.createdAt : new Date().toISOString()
+      };
+
+      if (editingSession) {
+        await updateDoc(doc(db, 'sessions', editingSession.id), sessionData);
+        toast({ title: "Session Updated" });
+      } else {
+        const sessionRef = await addDoc(collection(db, 'sessions'), sessionData);
+        
+        // Notify Batch
+        if (formData.batchId) {
+          const notificationData = {
+            userId: 'all', // In production, target users in batchId
+            title: 'New Live Class Scheduled',
+            message: `Physics Masterclass: ${formData.title} is scheduled for ${format(new Date(formData.startTime), 'PPP p')}`,
+            type: 'announcement',
+            status: 'unread',
+            timestamp: new Date().toISOString()
+          };
+          await addDoc(collection(db, 'notifications'), notificationData);
+        }
+        
+        toast({ title: "Session Scheduled", description: "Google Meet link generated." });
+      }
+      setIsNotifyOpen(false);
+    } catch (e) {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: 'sessions',
+        operation: editingSession ? 'update' : 'create',
+        requestResourceData: formData
+      }));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!db || !confirm('Are you sure you want to delete this session?')) return;
+    try {
+      await deleteDoc(doc(db, 'sessions', id));
+      toast({ title: "Session Deleted" });
+    } catch (e) {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: 'sessions',
+        operation: 'delete'
+      }));
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background text-foreground font-body pb-24 transition-colors duration-300">
+      <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex items-center gap-6">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="space-y-1">
+            <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Live Scheduling</h1>
+            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Session & Meet Control</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <div className="relative group w-full md:w-[300px]">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+            <Input 
+              placeholder="Search sessions..." 
+              className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <Button onClick={handleOpenAdd} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-xl shadow-primary/20 hover:scale-105 transition-all">
+            <Plus className="w-5 h-5 mr-2" /> SCHEDULE LIVE
+          </Button>
+        </div>
+      </header>
+
+      <main className="max-w-[1400px] mx-auto px-6 mt-12">
+        {sessionsLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map(i => <div key={i} className="h-64 bg-secondary rounded-[3rem] animate-pulse" />)}
+          </div>
+        ) : filteredSessions.length === 0 ? (
+          <div className="py-40 text-center opacity-30 flex flex-col items-center gap-6">
+             <VideoOff className="w-20 h-20" />
+             <p className="text-2xl font-black italic uppercase tracking-tighter">No Sessions Scheduled</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {filteredSessions.map((session: any) => (
+              <Card key={session.id} className="border-none rounded-[3rem] bg-card shadow-sm p-10 flex flex-col justify-between group hover:shadow-xl transition-all duration-500 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700" />
+                
+                <div className="space-y-6 relative z-10">
+                  <div className="flex items-start justify-between">
+                    <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center">
+                      <Video className="w-7 h-7 text-primary" />
+                    </div>
+                    <span className={cn(
+                      "text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full",
+                      session.status === 'live' ? "bg-red-500 text-white animate-pulse" : 
+                      session.status === 'upcoming' ? "bg-amber-500/10 text-amber-600" : "bg-slate-500/10 text-slate-600"
+                    )}>
+                      {session.status}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-2xl font-black tracking-tight leading-none italic uppercase line-clamp-2">{session.title}</h3>
+                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2 flex items-center gap-2">
+                       <Users className="w-3 h-3 text-primary" /> Faculty: {session.tutor}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
+                    <div className="space-y-1">
+                      <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Start Time</p>
+                      <p className="text-[10px] font-bold text-foreground">{format(new Date(session.startTime), 'MMM d, p')}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Duration</p>
+                      <p className="text-[10px] font-bold text-foreground">{session.duration} Minutes</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 mt-10 relative z-10">
+                  <Button 
+                    variant="outline"
+                    className="flex-1 h-12 rounded-2xl border-primary/20 text-primary hover:bg-primary/5 font-black text-[10px] uppercase tracking-widest"
+                    onClick={() => {
+                       if (session.meetingLink) window.open(session.meetingLink, '_blank');
+                       else toast({ title: "No link available" });
+                    }}
+                  >
+                    <Link2 className="w-3.5 h-3.5 mr-2" /> JOIN MEET
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={() => handleOpenEdit(session)}
+                    className="h-12 w-12 rounded-2xl bg-secondary text-foreground hover:bg-muted"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={() => handleDelete(session.id)}
+                    className="h-12 w-12 rounded-2xl bg-destructive/10 text-destructive hover:bg-destructive/20"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </main>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsNotifyOpen}>
+        <DialogContent className="bg-card border-none rounded-[3rem] max-w-xl p-10 gap-8 shadow-2xl outline-none max-h-[90vh] overflow-y-auto">
+          <div className="space-y-2">
+            <DialogTitle className="text-2xl font-black italic uppercase">{editingSession ? 'Edit Session' : 'New Live Class'}</DialogTitle>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Google Meet Auto-Generation Enabled</p>
+          </div>
+          
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Session Title</Label>
+              <Input 
+                placeholder="e.g. Quantum Mechanics Masterclass"
+                className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
+                value={formData.title}
+                onChange={(e) => setFormData({...formData, title: e.target.value})}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assigned Faculty</Label>
+              <Select value={formData.tutor} onValueChange={(v) => setFormData({...formData, tutor: v})}>
+                <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
+                  <SelectValue placeholder="Select faculty" />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border rounded-2xl">
+                  {teachers?.map((t: any) => (
+                    <SelectItem key={t.id} value={t.displayName} className="font-bold">{t.displayName}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Date & Time</Label>
+                <Input 
+                  type="datetime-local"
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
+                  value={formData.startTime}
+                  onChange={(e) => setFormData({...formData, startTime: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Duration (Min)</Label>
+                <Input 
+                  type="number"
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
+                  value={formData.duration}
+                  onChange={(e) => setFormData({...formData, duration: parseInt(e.target.value)})}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Batch</Label>
+                <Select value={formData.batchId} onValueChange={(v) => setFormData({...formData, batchId: v})}>
+                  <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
+                    <SelectValue placeholder="All Students" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card border-border rounded-2xl">
+                    <SelectItem value="all">Public Access</SelectItem>
+                    {batches?.map((b: any) => (
+                      <SelectItem key={b.id} value={b.id} className="font-bold">{b.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Live Status</Label>
+                <Select value={formData.status} onValueChange={(v: any) => setFormData({...formData, status: v})}>
+                  <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card border-border rounded-2xl">
+                    <SelectItem value="upcoming" className="font-bold">Upcoming</SelectItem>
+                    <SelectItem value="live" className="font-bold">Live Now</SelectItem>
+                    <SelectItem value="recorded" className="font-bold">Recorded</SelectItem>
+                    <SelectItem value="canceled" className="font-bold">Canceled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Class Description</Label>
+              <Textarea 
+                placeholder="Topic breakdown and prerequisites..."
+                className="bg-secondary border-none rounded-2xl font-bold p-6 min-h-[120px]"
+                value={formData.description}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+              />
+            </div>
+          </div>
+
+          <div className="pt-4">
+            <Button 
+              onClick={handleSave} 
+              disabled={isSubmitting || !formData.title || !formData.tutor} 
+              className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102"
+            >
+              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5 mr-2" />}
+              {editingSession ? 'UPDATE SCHEDULE' : 'CONFIRM LIVE CLASS'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -27,7 +27,8 @@ import {
   Moon,
   Search,
   MoreVertical,
-  CheckCircle2
+  CheckCircle2,
+  Video
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -361,7 +362,8 @@ export default function SuperuserDashboard() {
 
           <TabsContent value="content" className="outline-none animate-in fade-in duration-500">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <AdminActionCard onClick={() => router.push('/admin/batches')} icon={<Users className="w-6 h-6" />} title="Batches" description="Class synchronization" highlight />
+              <AdminActionCard onClick={() => router.push('/admin/batches')} icon={<Users className="w-6 h-6" />} title="Batches" description="Class synchronization" />
+              <AdminActionCard onClick={() => router.push('/admin/sessions')} icon={<Video className="w-6 h-6" />} title="Live Hub" description="Meet & Scheduling" highlight />
               <AdminActionCard onClick={() => setIsCourseUploadOpen(true)} icon={<GraduationCap className="w-6 h-6" />} title="Add Course" description="New tracks" />
               <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF test creation" />
               <AdminActionCard onClick={() => setIsNotifyOpen(true)} icon={<Megaphone className="w-6 h-6" />} title="Broadcast" description="System alerts" />
