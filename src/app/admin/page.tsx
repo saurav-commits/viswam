@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -23,7 +22,9 @@ import {
   Filter,
   Calendar,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,6 +49,7 @@ import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { cn } from '@/lib/utils';
+import { useTheme } from 'next-themes';
 import { 
   BarChart, 
   Bar, 
@@ -69,11 +71,13 @@ export default function SuperuserDashboard() {
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { theme, setTheme } = useTheme();
   
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [isNotifyOpen, setIsNotifyOpen] = useState(false);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isCourseUploadOpen, setIsCourseUploadOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   
   const [newSession, setNewSession] = useState({ title: '', url: '' });
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
@@ -87,6 +91,7 @@ export default function SuperuserDashboard() {
   const { data: purchases } = useCollection(db ? collection(db, 'purchases') : null);
 
   useEffect(() => {
+    setMounted(true);
     if (authLoading) return;
     if (!user) {
       router.replace('/auth');
@@ -201,12 +206,12 @@ export default function SuperuserDashboard() {
   if (!isAuthorized) return null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body pb-24">
+    <div className="min-h-screen bg-background text-foreground font-body pb-24 transition-colors duration-300">
       <div className="max-w-[1400px] mx-auto pt-12 px-6 space-y-12">
         
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-6">
-            <div className="w-16 h-16 bg-slate-900 rounded-3xl flex items-center justify-center shadow-2xl shadow-slate-900/20">
+            <div className="w-16 h-16 bg-slate-900 dark:bg-primary rounded-3xl flex items-center justify-center shadow-2xl shadow-slate-900/20 transition-colors">
               <ShieldCheck className="w-8 h-8 text-white" />
             </div>
             <div className="space-y-1">
@@ -216,6 +221,16 @@ export default function SuperuserDashboard() {
           </div>
           
           <div className="flex items-center gap-3">
+             {mounted && (
+               <Button 
+                 variant="ghost" 
+                 size="icon" 
+                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                 className="rounded-full bg-secondary h-12 w-12 hover:bg-muted"
+               >
+                 {theme === 'dark' ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-slate-700" />}
+               </Button>
+             )}
              <Button variant="outline" className="rounded-full h-12 px-6 border-border bg-card font-bold" onClick={() => router.push('/dashboard?preview=true')}>
                <Eye className="w-4 h-4 mr-2" /> Student View
              </Button>
@@ -301,7 +316,7 @@ export default function SuperuserDashboard() {
               </div>
             </Card>
 
-            <Card className="lg:col-span-4 border-none rounded-[2.5rem] bg-slate-900 shadow-2xl p-8 space-y-8 flex flex-col justify-between">
+            <Card className="lg:col-span-4 border-none rounded-[2.5rem] bg-slate-900 dark:bg-slate-800 shadow-2xl p-8 space-y-8 flex flex-col justify-between transition-colors">
               <div className="space-y-1">
                 <h3 className="text-xl font-black text-white tracking-tight leading-none italic uppercase">Sales Opportunity</h3>
                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Incomplete checkouts</p>
