@@ -21,6 +21,7 @@ import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useMemo } from 'react';
 
 export default function SettingsPage() {
   const { user, loading: authLoading } = useUser();
@@ -40,7 +41,8 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState({
     notifications: true,
     privacy: 'public',
-    theme: 'light'
+    theme: 'light',
+    highContrast: false
   });
   const [isSaving, setIsSaving] = useState(false);
 
@@ -49,7 +51,10 @@ export default function SettingsPage() {
     if (profile) {
       const userData = profile as any;
       if (userData.settings) {
-        setSettings(userData.settings);
+        setSettings({
+          ...settings,
+          ...userData.settings
+        });
       }
     }
   }, [profile]);
@@ -177,7 +182,10 @@ export default function SettingsPage() {
               <Palette className="w-5 h-5 text-muted-foreground" />
               <span className="text-sm font-semibold">High Contrast Mode</span>
             </div>
-            <Switch checked={false} disabled />
+            <Switch 
+              checked={settings.highContrast} 
+              onCheckedChange={(v) => updateSettings({...settings, highContrast: v})}
+            />
           </Card>
         </section>
 
@@ -200,7 +208,6 @@ export default function SettingsPage() {
 }
 
 // Utility to memoize Firebase references safely
-import { useMemo } from 'react';
 function useMemoFirebase<T>(factory: () => T, deps: any[]): T {
   return useMemo(factory, deps);
 }
