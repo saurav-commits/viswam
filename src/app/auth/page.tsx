@@ -14,7 +14,8 @@ import {
   UserPlus, 
   LogIn, 
   Sparkles,
-  Chrome
+  Chrome,
+  AlertCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useFirestore, useUser } from '@/firebase';
@@ -30,6 +31,7 @@ import {
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { rateLimiter, logSecurityEvent, sanitizeInput } from '@/lib/security';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -39,6 +41,7 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
   
   const auth = useAuth();
   const db = useFirestore();
@@ -67,10 +70,10 @@ export default function AuthPage() {
       const userSnap = await getDoc(userRef);
       existingData = userSnap.data();
     } catch (e) {
-      console.warn("Could not fetch existing profile data. Might be offline or new user.");
+      console.warn("Could not fetch existing profile data.");
     }
 
-    const finalName = name || existingData?.displayName || user.displayName || 'Student';
+    const finalName = sanitizeInput(name || existingData?.displayName || user.displayName || 'Student');
 
     await setDoc(userRef, {
       uid: user.uid,
@@ -86,6 +89,13 @@ export default function AuthPage() {
 
   const handleGoogleSignIn = async () => {
     if (!auth || !db) return;
+    
+    const rl = rateLimiter.check('google_login', 3, 300000);
+    if (!rl.allowed) {
+      toast({ variant: "destructive", title: "Too many attempts", description: "Please wait 5 minutes before trying again." });
+      return;
+    }
+
     setIsLoading(true);
     const provider = new GoogleAuthProvider();
     try {
@@ -103,36 +113,46 @@ export default function AuthPage() {
     e.preventDefault();
     if (!auth || !db) return;
 
+    // Rate Limiting
+    const rl = rateLimiter.check('auth_attempt', 10, 60000);
+    if (!rl.allowed) {
+      toast({ variant: "destructive", title: "Rate Limit Exceeded", description: "Please slow down and try again in a minute." });
+      logSecurityEvent(db, { type: 'brute_force_attempt', details: `Rate limit hit for email: ${email}`, severity: 'medium' });
+      return;
+    }
+
+    if (failedAttempts >= 5) {
+      toast({ variant: "destructive", title: "Account Temporarily Locked", description: "Too many failed attempts. Please reset your password or try later." });
+      return;
+    }
+
     setIsLoading(true);
     try {
       if (authMode === 'login') {
         const result = await signInWithEmailAndPassword(auth, email, password);
         await syncUserProfile(result.user);
+        setFailedAttempts(0);
         const path = getRedirectPath(result.user.email);
         router.replace(path);
       } else if (authMode === 'signup') {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         if (result.user && displayName) {
-          await updateProfile(result.user, { displayName });
+          await updateProfile(result.user, { displayName: sanitizeInput(displayName) });
         }
         await syncUserProfile(result.user, displayName);
         router.replace('/auth/setup');
       } else {
         await sendPasswordResetEmail(auth, email);
-        toast({
-          title: "Email Sent",
-          description: "Password reset link has been sent to your email.",
-        });
+        toast({ title: "Email Sent", description: "Check your inbox for a reset link." });
         setAuthMode('login');
       }
     } catch (error: any) {
+      setFailedAttempts(prev => prev + 1);
       let message = "An error occurred. Please try again.";
-      if (error.code === 'auth/user-not-found') message = "No account found with this email.";
-      if (error.code === 'auth/wrong-password') message = "Incorrect password.";
-      if (error.code === 'auth/invalid-email') message = "Invalid email format.";
-      if (error.code === 'auth/weak-password') message = "Password should be at least 6 characters.";
-      if (error.code === 'auth/email-already-in-use') message = "Email is already registered.";
-      
+      if (error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
+        message = "Incorrect email or password.";
+        logSecurityEvent(db, { type: 'brute_force_attempt', details: `Failed login attempt for: ${email}`, severity: 'low' });
+      }
       toast({ variant: "destructive", title: "Authentication Error", description: message });
     } finally {
       setIsLoading(false);
@@ -159,22 +179,10 @@ export default function AuthPage() {
       <div className="w-full max-w-md mx-auto space-y-8 relative z-10">
         <div className="space-y-6">
           <div className="flex bg-secondary p-1 rounded-2xl border border-border">
-            <button 
-              onClick={() => setAuthMode('login')}
-              className={cn(
-                "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl transition-all font-bold text-sm",
-                authMode === 'login' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
+            <button onClick={() => setAuthMode('login')} className={cn("flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl transition-all font-bold text-sm", authMode === 'login' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-foreground")}>
               <LogIn className="w-4 h-4" /> Login
             </button>
-            <button 
-              onClick={() => setAuthMode('signup')}
-              className={cn(
-                "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl transition-all font-bold text-sm",
-                authMode === 'signup' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
+            <button onClick={() => setAuthMode('signup')} className={cn("flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl transition-all font-bold text-sm", authMode === 'signup' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:text-foreground")}>
               <UserPlus className="w-4 h-4" /> Sign Up
             </button>
           </div>
@@ -183,19 +191,18 @@ export default function AuthPage() {
             <h2 className="text-4xl md:text-5xl font-headline font-bold text-foreground tracking-tight">
               {authMode === 'login' ? 'Welcome Back' : authMode === 'signup' ? 'Create Account' : 'Reset Password'}
             </h2>
-            <p className="text-muted-foreground text-lg">
-              {authMode === 'login' ? 'Enter your credentials to continue' : authMode === 'signup' ? 'Start your physics journey' : 'Enter your email to receive a link'}
-            </p>
           </div>
         </div>
 
+        {failedAttempts > 2 && (
+          <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-2xl flex items-center gap-3 text-destructive text-sm font-bold">
+            <AlertCircle className="w-5 h-5" />
+            <span>Multiple failed attempts. Be careful!</span>
+          </div>
+        )}
+
         <div className="space-y-6">
-          <Button 
-            onClick={handleGoogleSignIn}
-            disabled={isLoading}
-            variant="outline"
-            className="w-full h-14 rounded-2xl border-border bg-card text-foreground hover:bg-accent font-bold flex items-center justify-center gap-3 transition-all"
-          >
+          <Button onClick={handleGoogleSignIn} disabled={isLoading} variant="outline" className="w-full h-14 rounded-2xl border-border bg-card text-foreground hover:bg-accent font-bold flex items-center justify-center gap-3 transition-all">
             <Chrome className="w-5 h-5 text-primary" />
             Continue with Google
           </Button>
@@ -211,32 +218,26 @@ export default function AuthPage() {
               {authMode === 'signup' && (
                 <div className="space-y-2">
                   <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
-                  <div className="relative">
-                    <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
-                    <Input 
-                      placeholder="e.g. Rahul Sharma" 
-                      className="h-14 pl-12 bg-card border-border rounded-2xl text-lg focus:border-primary/50 transition-all"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      required={authMode === 'signup'}
-                    />
-                  </div>
+                  <Input 
+                    placeholder="e.g. Rahul Sharma" 
+                    className="h-14 bg-card border-border rounded-2xl text-lg focus:border-primary/50 transition-all"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    required={authMode === 'signup'}
+                  />
                 </div>
               )}
 
               <div className="space-y-2">
                 <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em] ml-1">Email Address</Label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
-                  <Input 
-                    type="email"
-                    placeholder="name@example.com" 
-                    className="h-14 pl-12 bg-card border-border rounded-2xl text-lg focus:border-primary/50 transition-all"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
+                <Input 
+                  type="email"
+                  placeholder="name@example.com" 
+                  className="h-14 bg-card border-border rounded-2xl text-lg focus:border-primary/50 transition-all"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
               </div>
 
               {authMode !== 'forgot' && (
@@ -244,26 +245,17 @@ export default function AuthPage() {
                   <div className="flex items-center justify-between px-1">
                     <Label className="text-muted-foreground font-semibold uppercase text-[10px] tracking-[0.2em]">Password</Label>
                     {authMode === 'login' && (
-                      <button 
-                        type="button" 
-                        onClick={() => setAuthMode('forgot')}
-                        className="text-[10px] font-bold text-primary hover:underline uppercase tracking-wider"
-                      >
-                        Forgot?
-                      </button>
+                      <button type="button" onClick={() => setAuthMode('forgot')} className="text-[10px] font-bold text-primary hover:underline uppercase tracking-wider">Forgot?</button>
                     )}
                   </div>
-                  <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 z-10 pointer-events-none" />
-                    <Input 
-                      type="password"
-                      placeholder="••••••••" 
-                      className="h-14 pl-12 bg-card border-border rounded-2xl text-lg focus:border-primary/50 transition-all"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required={authMode !== 'forgot'}
-                    />
-                  </div>
+                  <Input 
+                    type="password"
+                    placeholder="••••••••" 
+                    className="h-14 bg-card border-border rounded-2xl text-lg focus:border-primary/50 transition-all"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required={authMode !== 'forgot'}
+                  />
                 </div>
               )}
             </div>
@@ -271,17 +263,6 @@ export default function AuthPage() {
             <Button type="submit" className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all" disabled={isLoading}>
               {isLoading ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : authMode === 'login' ? 'Login' : authMode === 'signup' ? 'Create Account' : 'Send Reset Link'}
             </Button>
-
-            {authMode === 'forgot' && (
-              <Button 
-                type="button" 
-                variant="ghost" 
-                className="w-full h-12 rounded-2xl text-muted-foreground"
-                onClick={() => setAuthMode('login')}
-              >
-                Back to Login
-              </Button>
-            )}
           </form>
         </div>
       </div>

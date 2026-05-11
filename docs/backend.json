@@ -27,12 +27,27 @@
       },
       "required": ["uid", "role"]
     },
+    "SecurityLog": {
+      "title": "SecurityLog",
+      "description": "Audit logs for suspicious activity and security events.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "userId": { "type": "string" },
+        "details": { "type": "string" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "platform": { "type": "string" },
+        "locationHint": { "type": "string" }
+      },
+      "required": ["type", "details", "severity", "timestamp"]
+    },
     "Notification": {
       "title": "Notification",
       "description": "In-app alerts for users.",
       "type": "object",
       "properties": {
-        "userId": { "type": "string", "description": "Recipient user ID or 'all' for broadcasts." },
+        "userId": { "type": "string" },
         "title": { "type": "string" },
         "message": { "type": "string" },
         "type": { "type": "string", "enum": ["info", "success", "warning", "announcement"] },
@@ -50,44 +65,11 @@
         "durationMinutes": { "type": "number" },
         "totalMarks": { "type": "number" },
         "status": { "type": "string", "enum": ["draft", "published"] },
-        "pdfData": { "type": "string", "description": "Base64 or URL of the exam PDF." },
-        "answerKeyPdf": { "type": "string", "description": "Base64 or URL of the answer key PDF." },
+        "pdfData": { "type": "string" },
+        "answerKeyPdf": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "pdfData", "answerKeyPdf"]
-    },
-    "ExamAttempt": {
-      "title": "ExamAttempt",
-      "description": "A student's specific attempt at an exam.",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "examId": { "type": "string" },
-        "score": { "type": "number" },
-        "totalMarks": { "type": "number" },
-        "status": { "type": "string", "enum": ["started", "completed"] },
-        "selfReportedMarks": { "type": "number" },
-        "startedAt": { "type": "string", "format": "date-time" },
-        "completedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "examId", "status"]
-    },
-    "LeadNotification": {
-      "title": "LeadNotification",
-      "description": "Information about a potential buyer who viewed a course.",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "userName": { "type": "string" },
-        "userEmail": { "type": "string" },
-        "courseId": { "type": "string" },
-        "courseTitle": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "location": { "type": "string" },
-        "platform": { "type": "string" },
-        "status": { "type": "string", "enum": ["unread", "read"] }
-      },
-      "required": ["userId", "courseId", "status"]
     },
     "Purchase": {
       "title": "Purchase",
@@ -99,9 +81,8 @@
         "courseId": { "type": "string" },
         "courseTitle": { "type": "string" },
         "amount": { "type": "number" },
-        "currency": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["success", "failed", "pending"] }
+        "status": { "type": "string", "enum": ["success", "failed", "pending"] },
+        "timestamp": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "courseId", "amount", "status"]
     }
@@ -114,6 +95,10 @@
       "schema": "UserProfile",
       "description": "User profiles and settings."
     },
+    "/securityLogs/{logId}": {
+      "schema": "SecurityLog",
+      "description": "Security audit logs."
+    },
     "/notifications/{notifId}": {
       "schema": "Notification",
       "description": "In-app user notifications."
@@ -121,14 +106,6 @@
     "/exams/{examId}": {
       "schema": "Exam",
       "description": "Generated quizzes and exams."
-    },
-    "/examAttempts/{attemptId}": {
-      "schema": "ExamAttempt",
-      "description": "Records of student test attempts."
-    },
-    "/leads/{leadId}": {
-      "schema": "LeadNotification",
-      "description": "Tracking potential course buyers."
     },
     "/purchases/{purchaseId}": {
       "schema": "Purchase",
