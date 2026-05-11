@@ -7,6 +7,8 @@ import {
   QuerySnapshot, 
   DocumentData 
 } from 'firebase/firestore';
+import { errorEmitter } from '../error-emitter';
+import { FirestorePermissionError } from '../errors';
 
 export function useCollection<T = DocumentData>(query: Query<T> | null) {
   const [data, setData] = useState<T[] | null>(null);
@@ -28,11 +30,22 @@ export function useCollection<T = DocumentData>(query: Query<T> | null) {
         }));
         setData(items);
         setLoading(false);
+        setError(null);
       },
-      (err) => {
-        console.error("Firestore useCollection error:", err);
-        setError(err);
+      async (err: any) => {
         setLoading(false);
+        setError(err);
+        
+        // Handle specific permission errors via the global emitter
+        if (err.code === 'permission-denied') {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: 'collection_query',
+            operation: 'list',
+            requestResourceData: { query: 'restricted' }
+          }));
+        } else {
+          console.error("Firestore useCollection error:", err);
+        }
       }
     );
 
