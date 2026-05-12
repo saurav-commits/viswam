@@ -91,64 +91,39 @@ export default function BatchDashboardPage(props: {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 mt-16 space-y-12 animate-slide-up">
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-          <Card className="lg:col-span-2 border-none rounded-[3rem] bg-slate-900 text-white p-12 shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[340px]">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full -mr-32 -mt-32 blur-[100px]" />
-            
-            <div className="space-y-8 relative z-10">
-              <div className="flex items-center gap-3">
-                <LayoutDashboard className="w-5 h-5 text-primary" />
-                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Strategic Overview</p>
-              </div>
-              <h2 className="text-4xl md:text-5xl font-black tracking-tight leading-tight italic uppercase">
-                Optimized study track for <span className="text-primary">{batchData.courseTitle}</span>
-              </h2>
-              <div className="flex flex-wrap gap-6 mt-4">
-                 <div className="flex items-center gap-3 bg-white/5 px-6 py-3 rounded-2xl backdrop-blur-md border border-white/10">
-                    <Calendar className="w-4 h-4 text-primary" />
-                    <span className="text-sm font-bold uppercase tracking-tight">{batchData.schedule}</span>
-                 </div>
-                 <div className="flex items-center gap-3 bg-white/5 px-6 py-3 rounded-2xl backdrop-blur-md border border-white/10">
-                    <Clock className="w-4 h-4 text-primary" />
-                    <span className="text-sm font-bold uppercase tracking-tight">{batchData.timing}</span>
-                 </div>
-              </div>
-            </div>
-
-            <Button asChild className="w-fit bg-white text-slate-900 hover:bg-slate-100 rounded-full h-14 px-10 font-black uppercase tracking-widest text-xs mt-10">
-               <Link href={`/dashboard/courses/${batchData.courseId}`}>
-                  ENTER COURSE TRACK <ArrowRight className="w-4 h-4 ml-2" />
-               </Link>
-            </Button>
-          </Card>
-
-          <div className="space-y-6">
-             <StatMiniCard 
-               icon={<Users className="w-5 h-5" />} 
-               label="Enrolled Students" 
-               value={batchData.studentCount || 0} 
-               trend="High Occupancy" 
-             />
-             <StatMiniCard 
-               icon={<Activity className="w-5 h-5" />} 
-               label="Batch Progress" 
-               value="12%" 
-               trend="On Schedule" 
-             />
-             <StatMiniCard 
-               icon={<TrendingUp className="w-5 h-5" />} 
-               label="Avg. Accuracy" 
-               value="84%" 
-               trend="+4.2% Week" 
-               primary
-             />
-          </div>
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+           <StatMiniCard 
+             icon={<Users className="w-5 h-5" />} 
+             label="Enrolled Students" 
+             value={batchData.studentCount || 0} 
+             trend="High Occupancy" 
+           />
+           <StatMiniCard 
+             icon={<Activity className="w-5 h-5" />} 
+             label="Batch Progress" 
+             value="12%" 
+             trend="On Schedule" 
+           />
+           <StatMiniCard 
+             icon={<TrendingUp className="w-5 h-5" />} 
+             label="Avg. Accuracy" 
+             value="84%" 
+             trend="+4.2% Week" 
+             primary
+           />
         </section>
 
         <section className="space-y-8">
-           <div className="flex items-center gap-3">
-             <Video className="w-5 h-5 text-primary" />
-             <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">Next Session</h2>
+           <div className="flex items-center justify-between px-1">
+             <div className="flex items-center gap-3">
+               <Video className="w-5 h-5 text-primary" />
+               <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">Schedule & Hub</h2>
+             </div>
+             <Button asChild variant="link" className="text-primary font-black text-[10px] uppercase tracking-widest">
+                <Link href={`/dashboard/courses/${batchData.courseId}`}>
+                  View Track <ArrowRight className="w-3 h-3 ml-1" />
+                </Link>
+             </Button>
            </div>
            
            <Card className="border-none rounded-[3rem] bg-secondary/50 p-10 flex flex-col md:flex-row items-center justify-between gap-10 group border border-border/50 hover:bg-secondary transition-colors">
@@ -157,13 +132,20 @@ export default function BatchDashboardPage(props: {
                    <Video className="w-10 h-10 text-primary" />
                 </div>
                 <div>
-                   <h3 className="text-2xl font-black tracking-tight leading-none italic uppercase">Wave Optics Mastery</h3>
-                   <p className="text-muted-foreground text-sm font-bold uppercase tracking-widest mt-2">Faculty: PVV Satyanarayana • Tomorrow, {batchData.timing.split('-')[0]}</p>
+                   <h3 className="text-2xl font-black tracking-tight leading-none italic uppercase">Next Academic Session</h3>
+                   <p className="text-muted-foreground text-sm font-bold uppercase tracking-widest mt-2">
+                     {batchData.schedule} • {batchData.timing}
+                   </p>
                 </div>
               </div>
-              <Button className="h-16 px-12 rounded-full bg-primary text-white font-black uppercase tracking-widest text-xs shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
-                 REMIND ME
-              </Button>
+              <div className="flex items-center gap-4">
+                 <Button variant="outline" className="h-16 px-10 rounded-full border-primary/20 text-primary font-black uppercase tracking-widest text-[10px]">
+                    PLANNER
+                 </Button>
+                 <Button className="h-16 px-12 rounded-full bg-primary text-white font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
+                    REMIND ME
+                 </Button>
+              </div>
            </Card>
         </section>
       </main>
