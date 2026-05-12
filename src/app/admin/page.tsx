@@ -260,8 +260,8 @@ export default function SuperuserDashboard() {
               <StatCard label="Abandoned Carts" value={stats.abandonedCount} trend="Pending" icon={<AlertCircle className="w-5 h-5" />} />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <Card className="lg:col-span-8 border-none rounded-[2.5rem] bg-card shadow-sm p-8 space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-1 gap-8">
+              <Card className="border-none rounded-[2.5rem] bg-card shadow-sm p-8 space-y-8">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-xl font-black tracking-tight">Recovery Funnel</h3>
@@ -276,7 +276,7 @@ export default function SuperuserDashboard() {
                     </div>
                   </div>
                 </div>
-                <div className="h-[300px] w-full">
+                <div className="h-[400px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartData}>
                       <defs>
@@ -294,20 +294,6 @@ export default function SuperuserDashboard() {
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
-              </Card>
-
-              <Card className="lg:col-span-4 border-none rounded-[2.5rem] bg-slate-900 dark:bg-slate-800 shadow-2xl p-8 space-y-8 flex flex-col justify-between transition-colors">
-                <div className="space-y-1">
-                  <h3 className="text-xl font-black text-white tracking-tight leading-none italic uppercase">Sales Opportunity</h3>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Incomplete checkouts</p>
-                </div>
-                <div className="flex-1 flex flex-col justify-center gap-6">
-                  <div className="text-7xl font-black text-white italic tabular-nums leading-none">{stats.abandonedCount}</div>
-                  <p className="text-sm text-slate-300 font-medium leading-relaxed">Students who initiated payment but left. High-intent opportunities for recovery.</p>
-                </div>
-                <button onClick={() => router.push('/admin/leads')} className="w-full h-14 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-black uppercase tracking-widest text-xs flex items-center justify-center">
-                  Go to Recovery Center <ArrowRight className="w-4 h-4 ml-2" />
-                </button>
               </Card>
             </div>
           </TabsContent>
