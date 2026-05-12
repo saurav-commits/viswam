@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/request';
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -7,9 +7,11 @@ export function middleware(request: NextRequest) {
   // 1. Set Security Headers
   const response = NextResponse.next();
   response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('X-XSS-Protection', '1; mode=block');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  // Note: X-Frame-Options is removed to allow WebView embedding. 
+  // Modern browsers use Content-Security-Policy: frame-ancestors which is set in next.config.ts
 
   // 2. Protect Admin Routes (Routing layer)
   if (pathname.startsWith('/admin')) {
