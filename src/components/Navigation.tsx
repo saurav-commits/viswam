@@ -69,6 +69,7 @@ export function SidebarNav() {
             src={LOGO_URL} 
             alt="Viswam Physics Logo" 
             fill 
+            sizes="48px"
             className="object-contain p-1"
             unoptimized
           />
@@ -240,6 +241,7 @@ export function TopNav({ title }: { title: string }) {
                     src={LOGO_URL} 
                     alt="Viswam Physics Logo" 
                     fill 
+                    sizes="48px"
                     className="object-contain p-1"
                     unoptimized
                   />

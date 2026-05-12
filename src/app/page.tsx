@@ -84,6 +84,7 @@ export default function GreetPage() {
             src={landingGraphic.imageUrl} 
             alt="Viswam Physics Logo" 
             fill 
+            sizes="384px"
             className="object-contain relative z-10" 
             priority
           />

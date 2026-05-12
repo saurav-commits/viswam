@@ -169,6 +169,7 @@ function SessionGrid({ sessions, emptyMessage = "The intelligence database retur
                       src={session.thumbnailUrl} 
                       alt={session.title} 
                       fill 
+                      sizes="426px"
                       className="object-cover transition-transform duration-1000 group-hover:scale-110"
                       unoptimized
                     />

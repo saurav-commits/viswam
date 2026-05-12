@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, use, useEffect, useState } from 'react';
@@ -92,6 +91,12 @@ export default function CourseDetailPage(props: {
     );
   }
 
+  const thumbnails = [
+    { url: course?.thumbnailUrl || 'https://picsum.photos/seed/c1/600/400', hint: 'physics lab' },
+    { url: 'https://picsum.photos/seed/c2/600/400', hint: 'study material' },
+    { url: 'https://picsum.photos/seed/c3/600/400', hint: 'classroom' },
+  ];
+
   if (!course) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
@@ -100,12 +105,6 @@ export default function CourseDetailPage(props: {
       </div>
     );
   }
-
-  const thumbnails = [
-    { url: course.thumbnailUrl || 'https://picsum.photos/seed/c1/600/400', hint: 'physics lab' },
-    { url: 'https://picsum.photos/seed/c2/600/400', hint: 'study material' },
-    { url: 'https://picsum.photos/seed/c3/600/400', hint: 'classroom' },
-  ];
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body flex flex-col">
@@ -168,6 +167,7 @@ export default function CourseDetailPage(props: {
                       src={thumb.url} 
                       alt="Course Highlight" 
                       fill 
+                      sizes="400px"
                       className="object-cover transition-transform duration-1000 group-hover:scale-110"
                       unoptimized
                     />
@@ -283,16 +283,5 @@ function CheckItem({ label }: { label: string }) {
        </div>
        <span className="text-xs font-bold text-foreground uppercase tracking-tight">{label}</span>
     </div>
-  );
-}
-
-function QuickTab({ icon, label }: { icon: React.ReactNode, label: string }) {
-  return (
-    <button className="flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-secondary border border-border whitespace-nowrap hover:bg-card transition-all group">
-      <div className="p-1 rounded-lg group-hover:scale-110 transition-transform">
-        {icon}
-      </div>
-      <span className="text-sm font-bold text-foreground">{label}</span>
-    </button>
   );
 }

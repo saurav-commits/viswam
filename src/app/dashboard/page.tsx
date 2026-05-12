@@ -243,7 +243,7 @@ function DashboardContent() {
                         <Link href={`/dashboard/sessions/${session.id}`} className="block">
                           <div className="bg-white/95 rounded-[2.5rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:scale-[1.03] transition-all duration-700">
                             {session.thumbnailUrl ? (
-                              <Image src={session.thumbnailUrl} alt={session.title} fill className="object-cover" unoptimized />
+                              <Image src={session.thumbnailUrl} alt={session.title} fill sizes="420px" className="object-cover" unoptimized />
                             ) : (
                               <Activity className="w-12 h-12 text-slate-900 opacity-20" />
                             )}
