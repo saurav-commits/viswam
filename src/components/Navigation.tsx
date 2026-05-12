@@ -29,7 +29,7 @@ import { NotificationCenter } from './NotificationCenter';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
-const LOGO_URL = "https://dm-data.1024tera.com/thumbnail/ba784cf6f1413185867abf4ffab83d22?fid=81366603786490-250528-141327765438173&time=1778508000&rt=sh&sign=FDTAER-DCb740ccc5511e5e8fedcff06b081203-h3tLBEFUaksjPelt6TUZcBX1QH8%3D&expires=8h&chkv=0&chkbd=0&chkpc=&dp-logid=8801799115482282920&dp-callid=0&size=c850_u580&quality=100&vuk=-&ft=video";
+const LOGO_URL = "https://i.ibb.co/JRknMTph/image.png";
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -69,7 +69,7 @@ export function SidebarNav() {
             src={LOGO_URL} 
             alt="Viswam Physics Logo" 
             fill 
-            className="object-cover"
+            className="object-contain p-1"
             unoptimized
           />
         </div>
@@ -240,7 +240,7 @@ export function TopNav({ title }: { title: string }) {
                     src={LOGO_URL} 
                     alt="Viswam Physics Logo" 
                     fill 
-                    className="object-cover"
+                    className="object-contain p-1"
                     unoptimized
                   />
                 </div>
