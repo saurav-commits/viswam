@@ -120,7 +120,6 @@ export default function SuperuserDashboard() {
     const successfulPurchases = purchases?.filter((p: any) => p.status === 'success') || [];
     const pendingPurchases = purchases?.filter((p: any) => p.status === 'pending') || [];
     
-    const totalRevenue = successfulPurchases.reduce((acc, curr: any) => acc + (curr.amount || 0), 0) || 0;
     const totalLeads = leads?.length || 0;
     const totalUsers = allUsers?.length || 0;
     
@@ -130,7 +129,6 @@ export default function SuperuserDashboard() {
       : 0;
 
     return {
-      totalRevenue,
       totalLeads,
       totalUsers,
       recoveryRate,
@@ -286,8 +284,8 @@ export default function SuperuserDashboard() {
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontBold: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
-                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontBold: 700, fill: 'hsl(var(--muted-foreground))' }} />
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} />
                       <ChartTooltip contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
                       <Area type="monotone" dataKey="sales" stroke="hsl(var(--primary))" strokeWidth={3} fillOpacity={1} fill="url(#colorSales)" />
                       <Area type="monotone" dataKey="abandoned" stroke="#ef4444" strokeWidth={2} fillOpacity={0.1} />
