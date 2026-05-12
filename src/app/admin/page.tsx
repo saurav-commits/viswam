@@ -17,7 +17,6 @@ import {
   LayoutGrid,
   TrendingUp,
   Users,
-  CreditCard,
   Eye,
   Filter,
   Calendar,
@@ -255,8 +254,7 @@ export default function SuperuserDashboard() {
           </TabsList>
 
           <TabsContent value="stats" className="space-y-12 outline-none">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <StatCard label="Total Revenue" value={`₹${stats.totalRevenue.toLocaleString()}`} trend="+12.5%" icon={<CreditCard className="w-5 h-5" />} primary />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <StatCard label="Recovery Rate" value={`${stats.recoveryRate}%`} trend="Checkouts" icon={<RefreshCw className="w-5 h-5" />} />
               <StatCard label="Potential Leads" value={stats.totalLeads} trend="Intent Tracking" icon={<TrendingUp className="w-5 h-5" />} />
               <StatCard label="Abandoned Carts" value={stats.abandonedCount} trend="Pending" icon={<AlertCircle className="w-5 h-5" />} />
