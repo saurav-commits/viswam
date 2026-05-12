@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -16,6 +17,21 @@
         "bio": { "type": "string", "description": "Professional bio for teachers." },
         "experience": { "type": "string", "description": "Teaching experience details." },
         "isPublic": { "type": "boolean", "description": "Whether the profile is visible to the public (Teachers only)." },
+        "purchasedCourses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "courseId": { "type": "string" },
+              "courseName": { "type": "string" },
+              "purchaseDate": { "type": "string", "format": "date-time" },
+              "autoPay": { "type": "boolean" },
+              "paymentStatus": { "type": "string", "enum": ["active", "expired", "failed"] },
+              "nextBillingDate": { "type": "string", "format": "date-time" },
+              "access": { "type": "boolean" }
+            }
+          }
+        },
         "settings": {
           "type": "object",
           "properties": {

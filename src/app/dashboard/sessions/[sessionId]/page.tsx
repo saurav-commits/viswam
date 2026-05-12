@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useMemo, use } from 'react';
+import { useMemo, use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc } from '@/firebase';
+import { useFirestore, useDoc, useUser } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { 
   ArrowLeft, 
@@ -14,7 +14,9 @@ import {
   Flag, 
   MessageSquare,
   Loader2,
-  User
+  User,
+  Lock,
+  AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -29,15 +31,39 @@ export default function VideoWatchPage(props: {
   const sessionId = params.sessionId;
   
   const db = useFirestore();
+  const { user } = useUser();
 
   const sessionRef = useMemo(() => {
     if (!db || !sessionId) return null;
     return doc(db, 'sessions', sessionId);
   }, [db, sessionId]);
 
-  const { data: session, loading } = useDoc(sessionRef);
+  const profileRef = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user?.uid]);
 
-  if (loading) {
+  const { data: session, loading: sessionLoading } = useDoc(sessionRef);
+  const { data: profile, loading: profileLoading } = useDoc(profileRef);
+
+  const hasAccess = useMemo(() => {
+    if (!session || !profile) return false;
+    const purchased = (profile as any).purchasedCourses || [];
+    const courseId = (session as any).courseId;
+    
+    // Admins always have access
+    if ((profile as any).role === 'superuser') return true;
+    
+    // Find matching course and check expiry
+    const courseAccess = purchased.find((c: any) => c.courseId === courseId);
+    if (!courseAccess || !courseAccess.access) return false;
+    
+    const now = new Date();
+    const expiry = new Date(courseAccess.nextBillingDate);
+    return now <= expiry;
+  }, [session, profile]);
+
+  if (sessionLoading || profileLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -54,10 +80,34 @@ export default function VideoWatchPage(props: {
     );
   }
 
-  const isYoutube = session.videoUrl.includes('youtube.com') || session.videoUrl.includes('youtu.be');
+  if (!hasAccess) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center space-y-8 max-w-md mx-auto">
+        <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center mx-auto">
+           <Lock className="w-12 h-12 text-primary" />
+        </div>
+        <div className="space-y-2">
+           <h2 className="text-3xl font-black italic uppercase tracking-tighter">Premium Access Only</h2>
+           <p className="text-muted-foreground font-medium">This lecture belongs to a proprietary physics track. Please activate the module to view.</p>
+        </div>
+        <div className="w-full space-y-3">
+          <Button 
+            className="w-full h-16 rounded-2xl bg-primary text-white font-black uppercase tracking-widest shadow-xl"
+            onClick={() => router.push(`/dashboard/courses/${(session as any).courseId}`)}
+          >
+            ACTIVATE MODULE
+          </Button>
+          <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => router.back()}>Return to Library</Button>
+        </div>
+      </div>
+    );
+  }
+
+  const videoUrl = (session as any).videoUrl || "";
+  const isYoutube = videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be');
   const videoSrc = isYoutube 
-    ? `https://www.youtube.com/embed/${session.videoUrl.split('v=')[1]?.split('&')[0] || session.videoUrl.split('/').pop()}?autoplay=1`
-    : session.videoUrl;
+    ? `https://www.youtube.com/embed/${videoUrl.split('v=')[1]?.split('&')[0] || videoUrl.split('/').pop()}?autoplay=1`
+    : videoUrl;
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-12">
@@ -82,27 +132,34 @@ export default function VideoWatchPage(props: {
 
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:items-start">
         <div className="lg:col-span-8 space-y-6">
-          <div className="rounded-[2rem] overflow-hidden border-4 border-primary aspect-video bg-black shadow-2xl relative group">
-            {isYoutube ? (
-              <iframe 
-                className="w-full h-full"
-                src={videoSrc}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
+          <div className="rounded-[2.5rem] overflow-hidden border-4 border-primary aspect-video bg-black shadow-2xl relative group">
+            {videoUrl ? (
+               isYoutube ? (
+                <iframe 
+                  className="w-full h-full"
+                  src={videoSrc}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <video 
+                  className="w-full h-full object-contain" 
+                  controls 
+                  autoPlay 
+                  src={videoSrc} 
+                />
+              )
             ) : (
-              <video 
-                className="w-full h-full object-contain" 
-                controls 
-                autoPlay 
-                src={videoSrc} 
-              />
+              <div className="w-full h-full flex flex-col items-center justify-center space-y-4">
+                 <AlertCircle className="w-12 h-12 text-primary opacity-30" />
+                 <p className="text-white/40 font-black uppercase text-[10px] tracking-widest italic">Lecture Video Not Found</p>
+              </div>
             )}
           </div>
 
-          <Card className="rounded-[2.5rem] bg-card border-none p-8 shadow-xl">
+          <Card className="rounded-[2.5rem] bg-card border-none p-10 shadow-xl">
             <div className="space-y-4">
-              <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tight text-foreground leading-tight">
+              <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-foreground leading-tight italic">
                 {session.title}
               </h1>
               <div className="flex items-center gap-3 text-muted-foreground text-sm font-bold uppercase tracking-wider">
@@ -138,8 +195,8 @@ export default function VideoWatchPage(props: {
             <InteractionButton icon={<MessageSquare className="w-6 h-6" />} label="Feedback" />
           </div>
 
-          <Card className="rounded-[2.5rem] bg-secondary border-none p-8 space-y-6">
-            <h3 className="font-bold text-foreground uppercase tracking-widest text-xs">About this Session</h3>
+          <Card className="rounded-[2.5rem] bg-secondary border-none p-10 space-y-6">
+            <h3 className="font-bold text-foreground uppercase tracking-widest text-xs">Academic breakdown</h3>
             <p className="text-muted-foreground text-base leading-relaxed font-medium">
               {session.description || `${session.title} is a specialized study track designed to bridge the gap between theoretical understanding and practical application in physics.`}
             </p>

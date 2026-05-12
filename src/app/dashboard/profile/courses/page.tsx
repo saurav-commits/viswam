@@ -1,9 +1,10 @@
+
 "use client";
 
 import { useMemo, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { 
   ArrowLeft, 
   BookOpen, 
@@ -12,14 +13,15 @@ import {
   ChevronRight,
   Loader2,
   GraduationCap,
-  Sparkles
+  Sparkles,
+  AlertCircle,
+  Calendar
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
+import { format } from 'date-fns';
 
 export default function MyLearningTracksPage() {
   const { user } = useUser();
@@ -31,18 +33,16 @@ export default function MyLearningTracksPage() {
     setMounted(true);
   }, []);
 
-  // 1. Get successful purchases for this user
-  const enrollmentQuery = useMemo(() => {
+  const profileRef = useMemo(() => {
     if (!db || !user?.uid) return null;
-    return query(
-      collection(db, 'purchases'), 
-      where('userId', '==', user.uid),
-      where('status', '==', 'success'),
-      orderBy('timestamp', 'desc')
-    );
+    return doc(db, 'users', user.uid);
   }, [db, user?.uid]);
 
-  const { data: enrollments, loading: enrollmentsLoading } = useCollection(db ? enrollmentQuery : null);
+  const { data: profile, loading: profileLoading } = useDoc(profileRef);
+
+  const enrolledCourses = useMemo(() => {
+    return (profile as any)?.purchasedCourses || [];
+  }, [profile]);
 
   if (!mounted) return null;
 
@@ -59,25 +59,25 @@ export default function MyLearningTracksPage() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
-            <h1 className="text-3xl md:text-5xl font-black text-foreground tracking-tighter leading-none italic uppercase">My Tracks</h1>
-            <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Enrolled Curriculum</p>
+            <h1 className="text-3xl md:text-5xl font-black text-foreground tracking-tighter leading-none italic uppercase">Active Tracks</h1>
+            <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Premium Subscriptions</p>
           </div>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-6 mt-16 space-y-12">
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-          {enrollmentsLoading ? (
+          {profileLoading ? (
             [1, 2, 3].map(i => <div key={i} className="h-[400px] bg-secondary rounded-[3.5rem] animate-pulse" />)
-          ) : !enrollments || enrollments.length === 0 ? (
+          ) : !enrolledCourses || enrolledCourses.length === 0 ? (
             <div className="col-span-full py-40 text-center opacity-30 flex flex-col items-center gap-6">
               <div className="w-24 h-24 bg-secondary rounded-full flex items-center justify-center">
                 <GraduationCap className="w-12 h-12" />
               </div>
               <div className="space-y-2">
-                <p className="text-2xl font-black italic uppercase tracking-tighter">No Active Tracks</p>
+                <p className="text-2xl font-black italic uppercase tracking-tighter">No Active Subscriptions</p>
                 <p className="text-sm font-bold uppercase tracking-widest max-w-xs mx-auto">
-                  You haven't enrolled in any specialized physics modules yet.
+                  You haven't activated any specialized physics modules yet.
                 </p>
                 <Button 
                   onClick={() => router.push('/dashboard/courses')}
@@ -88,8 +88,8 @@ export default function MyLearningTracksPage() {
               </div>
             </div>
           ) : (
-            enrollments.map((track: any, idx) => (
-              <EnrolledTrackCard key={track.id} track={track} index={idx} />
+            enrolledCourses.map((track: any, idx: number) => (
+              <EnrolledTrackCard key={track.courseId} track={track} index={idx} />
             ))
           )}
         </section>
@@ -101,14 +101,18 @@ export default function MyLearningTracksPage() {
 function EnrolledTrackCard({ track, index }: { track: any, index: number }) {
   const router = useRouter();
   
-  // Simulated progress for demonstration, in production this would be calculated from lessons
-  const progress = useMemo(() => Math.floor(Math.random() * 40) + 10, []);
+  const isExpired = useMemo(() => {
+    const now = new Date();
+    const expiry = new Date(track.nextBillingDate);
+    return now > expiry || track.paymentStatus !== 'active';
+  }, [track]);
 
   return (
     <Card 
       className={cn(
         "border-none rounded-[3.5rem] overflow-hidden group transition-all duration-700 hover:-translate-y-4 flex flex-col h-full shadow-[0_40px_80px_-20px_rgba(0,0,0,0.05)] hover:shadow-2xl",
-        index % 3 === 0 ? "bg-[#C7D2FE]" : index % 3 === 1 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]"
+        index % 3 === 0 ? "bg-[#C7D2FE]" : index % 3 === 1 ? "bg-[#EE8B60]" : "bg-[#8AC7FF]",
+        isExpired && "grayscale contrast-75"
       )}
     >
       <CardContent className="p-10 flex flex-col h-full space-y-10">
@@ -116,33 +120,39 @@ function EnrolledTrackCard({ track, index }: { track: any, index: number }) {
           <div className="w-16 h-16 bg-white/30 rounded-[1.5rem] flex items-center justify-center shrink-0 shadow-inner group-hover:rotate-12 transition-transform duration-500">
             <BookOpen className="w-8 h-8 text-slate-900" />
           </div>
-          <div className="bg-slate-900 text-white font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] flex items-center gap-1.5">
-            <Sparkles className="w-3 h-3 text-primary" /> Active
-          </div>
+          {isExpired ? (
+            <div className="bg-destructive text-white font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] flex items-center gap-1.5">
+              <AlertCircle className="w-3 h-3" /> Expired
+            </div>
+          ) : (
+            <div className="bg-slate-900 text-white font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-primary animate-pulse" /> Active
+            </div>
+          )}
         </div>
 
         <div className="space-y-4 flex-grow">
           <h3 className="text-3xl font-black text-slate-900 leading-tight italic uppercase tracking-tighter line-clamp-2">
-            {track.courseTitle}
+            {track.courseName}
           </h3>
           
           <div className="space-y-3 pt-4">
              <div className="flex justify-between items-end text-[10px] font-black uppercase text-slate-900/60">
-               <span>Curriculum Progress</span>
-               <span className="text-slate-900">{progress}%</span>
+               <span>Next Billing Cycle</span>
+               <span className="text-slate-900">{format(new Date(track.nextBillingDate), 'MMM d, yyyy')}</span>
              </div>
-             <Progress value={progress} className="h-2.5 bg-slate-900/10" />
+             <Progress value={isExpired ? 0 : 100} className="h-2.5 bg-slate-900/10" />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-6 pt-8 border-t border-slate-900/10">
            <div className="space-y-1">
               <div className="flex items-center gap-2 text-slate-900/40">
-                 <Clock className="w-3 h-3" />
+                 <Calendar className="w-3 h-3" />
                  <p className="text-[9px] font-black uppercase tracking-widest">Enrolled On</p>
               </div>
               <p className="text-xs font-black text-slate-900 uppercase">
-                {new Date(track.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                {format(new Date(track.purchaseDate), 'MMM d')}
               </p>
            </div>
            <div className="space-y-1">
@@ -150,15 +160,20 @@ function EnrolledTrackCard({ track, index }: { track: any, index: number }) {
                  <TrendingUp className="w-3 h-3" />
                  <p className="text-[9px] font-black uppercase tracking-widest">Status</p>
               </div>
-              <p className="text-xs font-black text-slate-900 uppercase">On Schedule</p>
+              <p className="text-xs font-black text-slate-900 uppercase">
+                {isExpired ? 'Payment Due' : 'Authorized'}
+              </p>
            </div>
         </div>
 
         <Button 
           onClick={() => router.push(`/dashboard/courses/${track.courseId}`)}
-          className="w-full h-16 rounded-[1.5rem] bg-slate-900 text-white hover:bg-slate-800 font-black uppercase tracking-widest text-[10px] shadow-xl group/btn transition-all active:scale-95"
+          className={cn(
+            "w-full h-16 rounded-[1.5rem] font-black uppercase tracking-widest text-[10px] shadow-xl group/btn transition-all active:scale-95",
+            isExpired ? "bg-destructive text-white" : "bg-slate-900 text-white hover:bg-slate-800"
+          )}
         >
-          RESUME TRACK <ChevronRight className="w-4 h-4 ml-2 group-hover/btn:translate-x-1 transition-transform" />
+          {isExpired ? 'RENEW TRACK' : 'OPEN MODULE'} <ChevronRight className="w-4 h-4 ml-2 group-hover/btn:translate-x-1 transition-transform" />
         </Button>
       </CardContent>
     </Card>

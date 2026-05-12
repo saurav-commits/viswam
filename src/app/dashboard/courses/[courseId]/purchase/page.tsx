@@ -4,19 +4,21 @@
 import { useMemo, use, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser } from '@/firebase';
-import { doc, collection, setDoc, addDoc, serverTimestamp, DocumentReference } from 'firebase/firestore';
+import { doc, collection, setDoc, addDoc, serverTimestamp, DocumentReference, arrayUnion, updateDoc } from 'firebase/firestore';
 import { 
   ArrowLeft, 
-  Share2, 
   ChevronRight,
   Loader2,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  CreditCard,
+  Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { addMonths } from 'date-fns';
 
 export default function CoursePurchasePage(props: { 
   params: Promise<{ courseId: string }> 
@@ -96,41 +98,61 @@ export default function CoursePurchasePage(props: {
     if (!db || !user || !course || !pricing || !purchaseRef.current) return;
     setIsProcessing(true);
 
+    const now = new Date();
+    const nextBillingDate = addMonths(now, 1);
+
     const successData = {
       status: 'success',
       paymentStage: 'completed',
-      completedAt: new Date().toISOString()
+      completedAt: now.toISOString()
+    };
+
+    const courseAccessData = {
+      courseId: courseId,
+      courseName: (course as any).title,
+      purchaseDate: now.toISOString(),
+      autoPay: true,
+      paymentStatus: 'active',
+      nextBillingDate: nextBillingDate.toISOString(),
+      access: true
     };
 
     const notificationData = {
       userId: user.uid,
       title: 'Course Purchased!',
-      message: `Welcome to ${ (course as any).title }. Your learning journey starts now!`,
+      message: `Welcome to ${(course as any).title}. Your premium physics track is now active. Next billing: ${nextBillingDate.toLocaleDateString()}`,
       type: 'success',
       status: 'unread',
-      timestamp: new Date().toISOString()
+      timestamp: now.toISOString()
     };
 
-    // Finalize the purchase and send notification
-    Promise.all([
-      setDoc(purchaseRef.current, successData, { merge: true }),
-      addDoc(collection(db, 'notifications'), notificationData)
-    ])
-      .then(() => {
-        toast({
-          title: "Purchase Successful",
-          description: "Welcome to the course! Redirecting to library...",
-        });
-        setTimeout(() => router.push('/dashboard/courses'), 2000);
-      })
-      .catch(async () => {
-        setIsProcessing(false);
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: purchaseRef.current!.path,
-          operation: 'update',
-          requestResourceData: successData
-        }));
+    try {
+      // 1. Finalize the purchase record
+      await setDoc(purchaseRef.current, successData, { merge: true });
+
+      // 2. Add course to User Profile purchasedCourses array
+      const userRef = doc(db, 'users', user.uid);
+      await updateDoc(userRef, {
+        purchasedCourses: arrayUnion(courseAccessData)
       });
+
+      // 3. Send notification
+      await addDoc(collection(db, 'notifications'), notificationData);
+
+      toast({
+        title: "Access Granted",
+        description: `Welcome to the ${(course as any).title} track.`,
+      });
+
+      setTimeout(() => router.push(`/dashboard/courses/${courseId}`), 1500);
+    } catch (err: any) {
+      setIsProcessing(false);
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: 'multiple_paths',
+        operation: 'update',
+        requestResourceData: { successData, courseAccessData }
+      }));
+    }
   };
 
   if (loading || !mounted) {
@@ -169,54 +191,61 @@ export default function CoursePurchasePage(props: {
         </div>
       </header>
 
-      <main className="flex-1 px-6 space-y-8 max-w-lg mx-auto w-full pt-4">
-        <div className="flex items-start gap-4 py-6 border-b border-border">
-          <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center shrink-0">
-             <span className="text-xl font-bold text-primary">?</span>
+      <main className="flex-1 px-6 space-y-8 max-w-lg mx-auto w-full pt-4 pb-40">
+        <div className="text-center space-y-2">
+          <div className="w-16 h-16 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-4">
+             <CreditCard className="w-8 h-8 text-primary" />
           </div>
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium text-muted-foreground">Need help with payment?</p>
-            <button className="text-sm font-bold text-primary flex items-center gap-1">
-              Talk to a counselor <ChevronRight className="w-4 h-4" />
-            </button>
+          <h1 className="text-3xl font-black italic uppercase tracking-tighter">Premium Enrollment</h1>
+          <p className="text-muted-foreground text-sm font-medium">Activate your specialized physics learning track.</p>
+        </div>
+
+        <div className="bg-card rounded-[2.5rem] border border-border p-8 space-y-6 shadow-sm">
+          <div className="flex items-center justify-between pb-6 border-b border-border">
+            <div className="space-y-1">
+              <h3 className="font-black text-xl uppercase italic leading-none">{(course as any).title}</h3>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Monthly Subscription</p>
+            </div>
+            <div className="text-right">
+              <p className="text-2xl font-black text-foreground italic">{formatCurrency(pricing.total)}</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <BreakdownRow label="Course Fee" value={formatCurrency(pricing.basePrice)} />
+            <BreakdownRow label="Taxes (GST 12%)" value={formatCurrency(pricing.gstFee)} />
+            <BreakdownRow label="Platform Charges" value={formatCurrency(pricing.platformFee + pricing.internetFee)} />
+            <div className="pt-4 border-t border-border flex justify-between items-center">
+              <span className="text-lg font-black uppercase italic">Total Due</span>
+              <span className="text-2xl font-black text-primary italic">{formatCurrency(pricing.total)}</span>
+            </div>
           </div>
         </div>
 
-        <div className="space-y-6">
-          <h2 className="text-xl font-black text-foreground uppercase tracking-tight italic">Pricing details</h2>
-          
-          <div className="space-y-4">
-             <div className="bg-primary/10 rounded-2xl p-6 flex justify-between items-center border border-primary/20">
-               <span className="text-base font-bold text-muted-foreground">Total Amount</span>
-               <span className="text-lg font-black text-foreground">{formatCurrency(pricing.total)}</span>
-             </div>
-
-             <div className="bg-card rounded-2xl p-6 space-y-4 border border-border shadow-sm">
-               <BreakdownRow label="Course Price" value={formatCurrency(pricing.basePrice)} />
-               <BreakdownRow label="Internet Handling" value={formatCurrency(pricing.internetFee)} />
-               <BreakdownRow label="G.S.T (12%)" value={formatCurrency(pricing.gstFee)} />
-               <BreakdownRow label="Platform fee" value={formatCurrency(pricing.platformFee)} />
-               <BreakdownRow label="Discount" value={pricing.discount > 0 ? `-${formatCurrency(pricing.discount)}` : formatCurrency(pricing.discount)} />
-             </div>
+        <div className="p-6 bg-secondary/50 rounded-[2rem] border border-border flex items-start gap-4">
+          <Lock className="w-5 h-5 text-primary mt-0.5" />
+          <div className="space-y-1">
+            <h4 className="text-sm font-black uppercase tracking-tight italic">Access Guaranteed</h4>
+            <p className="text-xs text-muted-foreground leading-relaxed font-medium">
+              Upon successful payment, all premium lectures, PDFs, and tests for this module will be unlocked instantly.
+            </p>
           </div>
         </div>
       </main>
 
-      <div className="p-6 pb-10 max-w-lg mx-auto w-full">
-        <div className="bg-card/80 backdrop-blur-3xl border border-border rounded-[2.5rem] p-4 flex items-center justify-between shadow-2xl">
-          <div className="pl-6">
-            <p className="text-foreground font-black text-2xl leading-none">
-              {formatCurrency(pricing.total)}
-            </p>
-            <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mt-1.5 opacity-60">per month</p>
+      <div className="fixed bottom-0 left-0 right-0 p-6 bg-background/80 backdrop-blur-xl border-t border-border z-50">
+        <div className="max-w-lg mx-auto flex items-center justify-between gap-6">
+          <div className="hidden sm:block">
+            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Pay Amount</p>
+            <p className="text-xl font-black italic">{formatCurrency(pricing.total)}</p>
           </div>
           <Button 
-            className="rounded-full bg-primary hover:bg-primary/90 text-white font-black px-10 h-16 text-sm uppercase tracking-widest shadow-2xl transition-all active:scale-95 disabled:opacity-50"
+            className="flex-1 rounded-full bg-primary hover:bg-primary/90 text-white font-black px-10 h-16 text-sm uppercase tracking-widest shadow-2xl transition-all active:scale-95 disabled:opacity-50"
             onClick={handlePurchase}
             disabled={isProcessing}
           >
             {isProcessing ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <CheckCircle2 className="w-5 h-5 mr-2" />}
-            {isProcessing ? "PROCESSING..." : "PAY SECURELY"}
+            {isProcessing ? "PROCESSING..." : "ACTIVATE NOW"}
           </Button>
         </div>
       </div>
@@ -227,8 +256,8 @@ export default function CoursePurchasePage(props: {
 function BreakdownRow({ label, value }: { label: string, value: string }) {
   return (
     <div className="flex justify-between items-center text-sm">
-      <span className="font-medium text-muted-foreground">{label}</span>
-      <span className="font-bold text-foreground">{value}</span>
+      <span className="font-bold text-muted-foreground uppercase tracking-tighter text-[10px]">{label}</span>
+      <span className="font-black text-foreground">{value}</span>
     </div>
   );
 }
