@@ -28,7 +28,8 @@ import {
   MoreVertical,
   CheckCircle2,
   Video,
-  Camera
+  Camera,
+  Image as ImageIcon
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -391,27 +392,47 @@ export default function SuperuserDashboard() {
 
       <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
-          <DialogTitle className="text-2xl font-black italic uppercase">New Persistent Track</DialogTitle>
+          <div className="space-y-2">
+            <DialogTitle className="text-2xl font-black italic uppercase">New Persistent Track</DialogTitle>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Configure module metadata</p>
+          </div>
           
           <div className="space-y-6">
-            <div 
-              onClick={() => fileInputRef.current?.click()}
-              className="relative aspect-video rounded-2xl bg-secondary border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 cursor-pointer group hover:bg-secondary/80 overflow-hidden"
-            >
-              {courseThumbFile ? (
-                <div className="absolute inset-0">
-                  <img src={URL.createObjectURL(courseThumbFile)} className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                    <CheckCircle2 className="w-10 h-10 text-white" />
+            <div className="space-y-4">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assets & Visuals</Label>
+              <div 
+                className="relative aspect-video rounded-3xl bg-secondary border-2 border-dashed border-border flex flex-col items-center justify-center gap-3 group hover:border-primary/50 transition-all overflow-hidden"
+              >
+                {courseThumbFile ? (
+                  <div className="absolute inset-0">
+                    <img src={URL.createObjectURL(courseThumbFile)} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <ImageIcon className="w-10 h-10 text-white" />
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <>
-                  <Camera className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Course Thumbnail</span>
-                </>
-              )}
-              <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={(e) => setCourseThumbFile(e.target.files?.[0] || null)} />
+                ) : (
+                  <div className="text-center space-y-2">
+                    <Camera className="w-8 h-8 text-muted-foreground mx-auto" />
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase">No thumbnail selected</p>
+                  </div>
+                )}
+              </div>
+              
+              <Button 
+                onClick={() => fileInputRef.current?.click()}
+                variant="outline"
+                className="w-full h-12 rounded-2xl border-primary/20 bg-primary/5 text-primary font-black uppercase tracking-widest text-[10px] flex items-center gap-2 hover:bg-primary/10"
+              >
+                <ImageIcon className="w-4 h-4" />
+                Upload Course Thumbnail
+              </Button>
+              <input 
+                type="file" 
+                ref={fileInputRef} 
+                className="hidden" 
+                accept="image/*" 
+                onChange={(e) => setCourseThumbFile(e.target.files?.[0] || null)} 
+              />
             </div>
 
             {isSubmitting && uploadProgress > 0 && (
@@ -432,7 +453,7 @@ export default function SuperuserDashboard() {
             </div>
           </div>
 
-          <Button onClick={handleAddCourse} disabled={isSubmitting || !newCourse.title} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20">
+          <Button onClick={handleAddCourse} disabled={isSubmitting || !newCourse.title} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102">
             {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Deploy to Hub"}
           </Button>
         </DialogContent>
