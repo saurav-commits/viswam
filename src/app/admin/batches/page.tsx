@@ -289,7 +289,7 @@ export default function BatchManagementPage() {
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assigned Course</Label>
               <Select value={formData.courseId} onValueChange={(v) => setFormData({...formData, courseId: v})}>
                 <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
-                  <SelectValue placeholder="Select course track" />
+                  <SelectValue placeholder="select course to upload this batch" />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border rounded-2xl">
                   {courses?.map((c: any) => (
