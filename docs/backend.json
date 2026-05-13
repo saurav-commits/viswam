@@ -80,7 +80,7 @@
     },
     "Session": {
       "title": "Session",
-      "description": "A live or recorded academic class session.",
+      "description": "A live or recorded academic class session with video streaming capabilities.",
       "type": "object",
       "properties": {
         "title": { "type": "string" },
@@ -91,8 +91,10 @@
         "startTime": { "type": "string", "format": "date-time" },
         "duration": { "type": "number" },
         "meetingLink": { "type": "string" },
+        "videoUrl": { "type": "string", "description": "Permanent cloud storage URL for the lecture video." },
         "thumbnailUrl": { "type": "string" },
-        "status": { "type": "string", "enum": ["upcoming", "live", "recorded", "canceled"] }
+        "status": { "type": "string", "enum": ["upcoming", "live", "recorded", "canceled"] },
+        "viewCount": { "type": "number", "default": 0 }
       },
       "required": ["title", "tutor", "startTime", "status"]
     },
