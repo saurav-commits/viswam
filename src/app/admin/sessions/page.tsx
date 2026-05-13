@@ -20,7 +20,8 @@ import {
   Link2,
   AlertCircle,
   UploadCloud,
-  Camera
+  Camera,
+  CheckCircle2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -203,11 +204,16 @@ export default function SessionManagementPage() {
         createdAt: editingSession ? editingSession.createdAt : new Date().toISOString()
       };
 
+      // Non-blocking write for instant deployment feel
       if (editingSession) {
-        await updateDoc(doc(db, 'sessions', editingSession.id), sessionData);
+        updateDoc(doc(db, 'sessions', editingSession.id), sessionData).catch((e) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `sessions/${editingSession.id}`, operation: 'update', requestResourceData: sessionData }));
+        });
         toast({ title: "Session Updated" });
       } else {
-        await addDoc(collection(db, 'sessions'), sessionData);
+        addDoc(collection(db, 'sessions'), sessionData).catch((e) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'sessions', operation: 'create', requestResourceData: sessionData }));
+        });
         
         // Notify Batch logic
         const notificationData = {
@@ -218,16 +224,13 @@ export default function SessionManagementPage() {
           status: 'unread',
           timestamp: new Date().toISOString()
         };
-        await addDoc(collection(db, 'notifications'), notificationData);
+        addDoc(collection(db, 'notifications'), notificationData);
         
         toast({ title: "Session Scheduled", description: "All assets hosted in Cloud Storage." });
       }
       setIsNotifyOpen(false);
     } catch (e) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'sessions',
-        operation: 'write'
-      }));
+      toast({ variant: "destructive", title: "Deployment Error", description: "Check logs for details." });
     } finally {
       setIsSubmitting(false);
       setVideoProgress(0);
@@ -237,15 +240,10 @@ export default function SessionManagementPage() {
 
   const handleDelete = async (id: string) => {
     if (!db || !confirm('Are you sure you want to delete this session permanently?')) return;
-    try {
-      await deleteDoc(doc(db, 'sessions', id));
-      toast({ title: "Session Deleted" });
-    } catch (e) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'sessions',
-        operation: 'delete'
-      }));
-    }
+    deleteDoc(doc(db, 'sessions', id)).catch((e) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `sessions/${id}`, operation: 'delete' }));
+    });
+    toast({ title: "Session Deleted" });
   };
 
   return (

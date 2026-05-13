@@ -126,37 +126,40 @@ export default function BatchManagementPage() {
       createdAt: editingBatch ? editingBatch.createdAt : new Date().toISOString()
     };
 
-    try {
-      if (editingBatch) {
-        await updateDoc(doc(db, 'batches', editingBatch.id), batchData);
-        toast({ title: "Batch Updated" });
-      } else {
-        await addDoc(collection(db, 'batches'), batchData);
-        toast({ title: "Batch Created" });
-      }
-      setIsNotifyOpen(false);
-    } catch (e) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'batches',
-        operation: editingBatch ? 'update' : 'create',
-        requestResourceData: batchData
-      }));
-    } finally {
-      setIsSubmitting(false);
+    // Trigger writes without await for instant UI update
+    if (editingBatch) {
+      updateDoc(doc(db, 'batches', editingBatch.id), batchData).catch((e) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: `batches/${editingBatch.id}`,
+          operation: 'update',
+          requestResourceData: batchData
+        }));
+      });
+      toast({ title: "Batch Updated" });
+    } else {
+      addDoc(collection(db, 'batches'), batchData).catch((e) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'batches',
+          operation: 'create',
+          requestResourceData: batchData
+        }));
+      });
+      toast({ title: "Batch Created" });
     }
+
+    setIsNotifyOpen(false);
+    setIsSubmitting(false);
   };
 
   const handleDelete = async (id: string) => {
     if (!db || !confirm('Are you sure you want to delete this batch?')) return;
-    try {
-      await deleteDoc(doc(db, 'batches', id));
-      toast({ title: "Batch Deleted" });
-    } catch (e) {
+    deleteDoc(doc(db, 'batches', id)).catch((e) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'batches',
+        path: `batches/${id}`,
         operation: 'delete'
       }));
-    }
+    });
+    toast({ title: "Batch Deleted" });
   };
 
   return (

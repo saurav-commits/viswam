@@ -158,15 +158,13 @@ export default function SuperuserDashboard() {
 
   const handlePromoteToTeacher = async (userId: string) => {
     if (!db) return;
-    try {
-      await updateDoc(doc(db, 'users', userId), {
-        role: 'teacher',
-        isPublic: false
-      });
-      toast({ title: "Role Updated", description: "User is now a teacher." });
-    } catch (e) {
-      console.error(e);
-    }
+    updateDoc(doc(db, 'users', userId), {
+      role: 'teacher',
+      isPublic: false
+    }).catch((e) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `users/${userId}`, operation: 'update' }));
+    });
+    toast({ title: "Role Updated", description: "User is now a teacher." });
   };
 
   const handleSendNotification = () => {
@@ -180,9 +178,11 @@ export default function SuperuserDashboard() {
       status: 'unread',
       timestamp: new Date().toISOString()
     };
+    
     addDoc(collection(db, 'notifications'), notificationData).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'notifications', operation: 'create', requestResourceData: notificationData }));
     });
+    
     toast({ title: "Broadcast Sent" });
     setIsNotifyOpen(false);
     setNewAnnouncement({ title: '', content: '' });
@@ -213,7 +213,10 @@ export default function SuperuserDashboard() {
         popularityScore: 0
       };
 
-      await addDoc(collection(db, 'courses'), courseData);
+      // Initiation without awaiting for instant deployment feel
+      addDoc(collection(db, 'courses'), courseData).catch((e) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create', requestResourceData: courseData }));
+      });
       
       toast({ title: "Course Live", description: "Module and assets are permanently stored." });
       setIsCourseUploadOpen(false);
@@ -221,7 +224,7 @@ export default function SuperuserDashboard() {
       setCourseThumbFile(null);
       setUploadProgress(0);
     } catch (e) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create' }));
+      toast({ variant: "destructive", title: "Upload Failed", description: "Could not upload assets." });
     } finally {
       setIsSubmitting(false);
     }
@@ -298,7 +301,7 @@ export default function SuperuserDashboard() {
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartData}>
                       <defs>
-                        <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+                        <linearGradient id="colorSales" x1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
                           <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
                         </linearGradient>

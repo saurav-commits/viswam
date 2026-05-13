@@ -94,17 +94,21 @@ export default function ExamForgePage() {
         createdAt: new Date().toISOString()
       };
 
-      // Save to Firestore
-      await addDoc(collection(db, 'exams'), examData);
+      // Non-blocking write for instant deployment feel
+      addDoc(collection(db, 'exams'), examData).catch((e: any) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'exams',
+          operation: 'create',
+          requestResourceData: examData
+        }));
+      });
 
       toast({ title: 'Exam Published', description: 'Test is now live and stored permanently.' });
       router.push('/admin');
     } catch (e: any) {
+      toast({ variant: "destructive", title: "Publishing Failed", description: "Could not host exam assets." });
+    } finally {
       setIsSaving(false);
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'exams',
-        operation: 'create',
-      }));
     }
   };
 
