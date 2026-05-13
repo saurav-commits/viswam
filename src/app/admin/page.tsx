@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useStorage } from '@/firebase';
 import { 
   ShieldCheck, 
   Loader2,
@@ -27,7 +27,8 @@ import {
   Search,
   MoreVertical,
   CheckCircle2,
-  Video
+  Video,
+  Camera
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
 import { 
   collection, 
   addDoc, 
@@ -70,15 +72,18 @@ import {
 } from 'recharts';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { uploadFile } from '@/lib/storage';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
+  const storage = useStorage();
   const router = useRouter();
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [isNotifyOpen, setIsNotifyOpen] = useState(false);
@@ -87,7 +92,9 @@ export default function SuperuserDashboard() {
   const [userSearchQuery, setUserSearchQuery] = useState('');
   
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
-  const [newCourse, setNewCourse] = useState({ title: '', targetExam: '', price: '', description: '', thumbnailUrl: '' });
+  const [newCourse, setNewCourse] = useState({ title: '', targetExam: '', price: '', description: '' });
+  const [courseThumbFile, setCourseThumbFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -181,22 +188,42 @@ export default function SuperuserDashboard() {
     setIsSubmitting(false);
   };
 
-  const handleAddCourse = () => {
-    if (!db || !newCourse.title || !newCourse.targetExam) return;
+  const handleAddCourse = async () => {
+    if (!db || !storage || !newCourse.title || !newCourse.targetExam) return;
     setIsSubmitting(true);
-    const courseData = {
-      ...newCourse,
-      color: '#8AC7FF',
-      createdAt: new Date().toISOString(),
-      thumbnailUrl: newCourse.thumbnailUrl || `https://picsum.photos/seed/${Math.random()}/600/400`
-    };
-    addDoc(collection(db, 'courses'), courseData).catch(async () => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create', requestResourceData: courseData }));
-    });
-    toast({ title: "Course Live" });
-    setIsCourseUploadOpen(false);
-    setNewCourse({ title: '', targetExam: '', price: '', description: '', thumbnailUrl: '' });
-    setIsSubmitting(false);
+    
+    try {
+      let thumbnailUrl = `https://picsum.photos/seed/${Math.random()}/600/400`;
+      
+      if (courseThumbFile) {
+        thumbnailUrl = await uploadFile(
+          storage, 
+          `courses/thumbnails/${Date.now()}_${courseThumbFile.name}`, 
+          courseThumbFile, 
+          setUploadProgress
+        );
+      }
+
+      const courseData = {
+        ...newCourse,
+        thumbnailUrl,
+        color: '#8AC7FF',
+        createdAt: new Date().toISOString(),
+        popularityScore: 0
+      };
+
+      await addDoc(collection(db, 'courses'), courseData);
+      
+      toast({ title: "Course Live", description: "Module and assets are permanently stored." });
+      setIsCourseUploadOpen(false);
+      setNewCourse({ title: '', targetExam: '', price: '', description: '' });
+      setCourseThumbFile(null);
+      setUploadProgress(0);
+    } catch (e) {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create' }));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (authLoading || isAuthorized === null) {
@@ -220,7 +247,7 @@ export default function SuperuserDashboard() {
             </div>
             <div className="space-y-1">
               <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Superuser</h1>
-              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Command Center</p>
+              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Persistent Data Node</p>
             </div>
           </div>
           
@@ -264,14 +291,6 @@ export default function SuperuserDashboard() {
                   <div>
                     <h3 className="text-xl font-black tracking-tight">Recovery Funnel</h3>
                     <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest mt-1">Successful vs. Abandoned Checkouts</p>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2 text-[10px] font-bold text-primary uppercase">
-                      <div className="w-2 h-2 rounded-full bg-primary" /> Success
-                    </div>
-                    <div className="flex items-center gap-2 text-[10px] font-bold text-red-500 uppercase">
-                      <div className="w-2 h-2 rounded-full bg-red-500" /> Abandoned
-                    </div>
                   </div>
                 </div>
                 <div className="h-[400px] w-full">
@@ -346,8 +365,8 @@ export default function SuperuserDashboard() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <AdminActionCard onClick={() => router.push('/admin/batches')} icon={<Users className="w-6 h-6" />} title="Batches" description="Class synchronization" />
               <AdminActionCard onClick={() => router.push('/admin/sessions')} icon={<Video className="w-6 h-6" />} title="Live Hub" description="Meet & Scheduling" highlight />
-              <AdminActionCard onClick={() => setIsCourseUploadOpen(true)} icon={<GraduationCap className="w-6 h-6" />} title="Add Course" description="New tracks" />
-              <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF test creation" />
+              <AdminActionCard onClick={() => setIsCourseUploadOpen(true)} icon={<GraduationCap className="w-6 h-6" />} title="Add Course" description="New permanent tracks" />
+              <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF cloud hosting" />
               <AdminActionCard onClick={() => setIsNotifyOpen(true)} icon={<Megaphone className="w-6 h-6" />} title="Broadcast" description="System alerts" />
             </div>
           </TabsContent>
@@ -372,14 +391,49 @@ export default function SuperuserDashboard() {
 
       <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
-          <DialogTitle className="text-2xl font-black">New Course</DialogTitle>
-          <div className="space-y-4">
-            <Input placeholder="Course Title" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
-            <Input placeholder="Target Exam" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} />
-            <Input placeholder="Price (e.g. 2500)" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.price} onChange={(e) => setNewCourse({...newCourse, price: e.target.value})} />
+          <DialogTitle className="text-2xl font-black italic uppercase">New Persistent Track</DialogTitle>
+          
+          <div className="space-y-6">
+            <div 
+              onClick={() => fileInputRef.current?.click()}
+              className="relative aspect-video rounded-2xl bg-secondary border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 cursor-pointer group hover:bg-secondary/80 overflow-hidden"
+            >
+              {courseThumbFile ? (
+                <div className="absolute inset-0">
+                  <img src={URL.createObjectURL(courseThumbFile)} className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                    <CheckCircle2 className="w-10 h-10 text-white" />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Camera className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Course Thumbnail</span>
+                </>
+              )}
+              <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={(e) => setCourseThumbFile(e.target.files?.[0] || null)} />
+            </div>
+
+            {isSubmitting && uploadProgress > 0 && (
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                   <span>Uploading Assets</span>
+                   <span>{Math.round(uploadProgress)}%</span>
+                </div>
+                <Progress value={uploadProgress} className="h-1" />
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <Input placeholder="Course Title" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
+              <Input placeholder="Target Exam (NEET, JEE, etc)" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} />
+              <Input placeholder="Price (e.g. 2500)" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.price} onChange={(e) => setNewCourse({...newCourse, price: e.target.value})} />
+              <Input placeholder="Short Description" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.description} onChange={(e) => setNewCourse({...newCourse, description: e.target.value})} />
+            </div>
           </div>
-          <Button onClick={handleAddCourse} disabled={isSubmitting} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest">
-            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Deploy Course"}
+
+          <Button onClick={handleAddCourse} disabled={isSubmitting || !newCourse.title} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20">
+            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Deploy to Hub"}
           </Button>
         </DialogContent>
       </Dialog>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -18,13 +18,16 @@ import {
   Users,
   VideoOff,
   Link2,
-  AlertCircle
+  AlertCircle,
+  UploadCloud,
+  Camera
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
 import { 
   Dialog, 
   DialogContent, 
@@ -38,7 +41,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useStorage } from '@/firebase';
 import { 
   collection, 
   addDoc, 
@@ -55,16 +58,27 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { createGoogleMeetLink, hasSchedulingConflict } from '@/lib/google-meet';
 import { format } from 'date-fns';
+import { uploadFile } from '@/lib/storage';
 
 export default function SessionManagementPage() {
   const router = useRouter();
   const db = useFirestore();
+  const storage = useStorage();
   const { toast } = useToast();
+  
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const thumbInputRef = useRef<HTMLInputElement>(null);
   
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsNotifyOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // File states
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [thumbFile, setThumbFile] = useState<File | null>(null);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [thumbProgress, setThumbProgress] = useState(0);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -107,6 +121,8 @@ export default function SessionManagementPage() {
 
   const handleOpenAdd = () => {
     setEditingSession(null);
+    setVideoFile(null);
+    setThumbFile(null);
     setFormData({
       title: '',
       description: '',
@@ -122,6 +138,8 @@ export default function SessionManagementPage() {
 
   const handleOpenEdit = (session: any) => {
     setEditingSession(session);
+    setVideoFile(null);
+    setThumbFile(null);
     setFormData({
       title: session.title,
       description: session.description || '',
@@ -136,9 +154,9 @@ export default function SessionManagementPage() {
   };
 
   const handleSave = async () => {
-    if (!db || !formData.title || !formData.tutor) return;
+    if (!db || !storage || !formData.title || !formData.tutor) return;
     
-    // Check conflicts
+    // Check conflicts for new sessions
     if (!editingSession && hasSchedulingConflict(sessions || [], formData.startTime, formData.duration)) {
       if (!confirm("This session overlaps with another scheduled session. Proceed anyway?")) return;
     }
@@ -147,9 +165,31 @@ export default function SessionManagementPage() {
 
     try {
       let meetingLink = editingSession?.meetingLink;
+      let videoUrl = editingSession?.videoUrl || '';
+      let thumbnailUrl = editingSession?.thumbnailUrl || '';
       
-      // Generate Meet Link if not already exists
-      if (!meetingLink && formData.status !== 'canceled') {
+      // 1. Upload Video if recorded
+      if (videoFile) {
+        videoUrl = await uploadFile(
+          storage, 
+          `sessions/videos/${Date.now()}_${videoFile.name}`, 
+          videoFile, 
+          setVideoProgress
+        );
+      }
+
+      // 2. Upload Thumbnail
+      if (thumbFile) {
+        thumbnailUrl = await uploadFile(
+          storage, 
+          `sessions/thumbs/${Date.now()}_${thumbFile.name}`, 
+          thumbFile, 
+          setThumbProgress
+        );
+      }
+
+      // 3. Generate Meet Link for upcoming/live
+      if (!meetingLink && formData.status !== 'canceled' && formData.status !== 'recorded') {
         const meet = await createGoogleMeetLink(formData.title);
         meetingLink = meet.meetingUrl;
       }
@@ -157,6 +197,8 @@ export default function SessionManagementPage() {
       const sessionData = {
         ...formData,
         meetingLink: meetingLink || '',
+        videoUrl,
+        thumbnailUrl,
         updatedAt: new Date().toISOString(),
         createdAt: editingSession ? editingSession.createdAt : new Date().toISOString()
       };
@@ -165,37 +207,36 @@ export default function SessionManagementPage() {
         await updateDoc(doc(db, 'sessions', editingSession.id), sessionData);
         toast({ title: "Session Updated" });
       } else {
-        const sessionRef = await addDoc(collection(db, 'sessions'), sessionData);
+        await addDoc(collection(db, 'sessions'), sessionData);
         
-        // Notify Batch
-        if (formData.batchId) {
-          const notificationData = {
-            userId: 'all', // In production, target users in batchId
-            title: 'New Live Class Scheduled',
-            message: `Physics Masterclass: ${formData.title} is scheduled for ${format(new Date(formData.startTime), 'PPP p')}`,
-            type: 'announcement',
-            status: 'unread',
-            timestamp: new Date().toISOString()
-          };
-          await addDoc(collection(db, 'notifications'), notificationData);
-        }
+        // Notify Batch logic
+        const notificationData = {
+          userId: 'all',
+          title: 'Class Node Synchronized',
+          message: `Physics Masterclass: ${formData.title} is now in the persistent hub.`,
+          type: 'announcement',
+          status: 'unread',
+          timestamp: new Date().toISOString()
+        };
+        await addDoc(collection(db, 'notifications'), notificationData);
         
-        toast({ title: "Session Scheduled", description: "Google Meet link generated." });
+        toast({ title: "Session Scheduled", description: "All assets hosted in Cloud Storage." });
       }
       setIsNotifyOpen(false);
     } catch (e) {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: 'sessions',
-        operation: editingSession ? 'update' : 'create',
-        requestResourceData: formData
+        operation: 'write'
       }));
     } finally {
       setIsSubmitting(false);
+      setVideoProgress(0);
+      setThumbProgress(0);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Are you sure you want to delete this session?')) return;
+    if (!db || !confirm('Are you sure you want to delete this session permanently?')) return;
     try {
       await deleteDoc(doc(db, 'sessions', id));
       toast({ title: "Session Deleted" });
@@ -215,8 +256,8 @@ export default function SessionManagementPage() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
-            <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Live Scheduling</h1>
-            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Session & Meet Control</p>
+            <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Live Hub</h1>
+            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Persistent Content Node</p>
           </div>
         </div>
 
@@ -231,7 +272,7 @@ export default function SessionManagementPage() {
             />
           </div>
           <Button onClick={handleOpenAdd} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-xl shadow-primary/20 hover:scale-105 transition-all">
-            <Plus className="w-5 h-5 mr-2" /> SCHEDULE LIVE
+            <Plus className="w-5 h-5 mr-2" /> ADD SESSION
           </Button>
         </div>
       </header>
@@ -244,7 +285,7 @@ export default function SessionManagementPage() {
         ) : filteredSessions.length === 0 ? (
           <div className="py-40 text-center opacity-30 flex flex-col items-center gap-6">
              <VideoOff className="w-20 h-20" />
-             <p className="text-2xl font-black italic uppercase tracking-tighter">No Sessions Scheduled</p>
+             <p className="text-2xl font-black italic uppercase tracking-tighter">No Active Nodes</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -260,7 +301,7 @@ export default function SessionManagementPage() {
                     <span className={cn(
                       "text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full",
                       session.status === 'live' ? "bg-red-500 text-white animate-pulse" : 
-                      session.status === 'upcoming' ? "bg-amber-500/10 text-amber-600" : "bg-slate-500/10 text-slate-600"
+                      session.status === 'recorded' ? "bg-green-500/10 text-green-600" : "bg-slate-500/10 text-slate-600"
                     )}>
                       {session.status}
                     </span>
@@ -269,7 +310,7 @@ export default function SessionManagementPage() {
                   <div>
                     <h3 className="text-2xl font-black tracking-tight leading-none italic uppercase line-clamp-2">{session.title}</h3>
                     <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2 flex items-center gap-2">
-                       <Users className="w-3 h-3 text-primary" /> Faculty: {session.tutor}
+                       <Users className="w-3 h-3 text-primary" /> {session.tutor}
                     </p>
                   </div>
 
@@ -279,8 +320,8 @@ export default function SessionManagementPage() {
                       <p className="text-[10px] font-bold text-foreground">{format(new Date(session.startTime), 'MMM d, p')}</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Duration</p>
-                      <p className="text-[10px] font-bold text-foreground">{session.duration} Minutes</p>
+                      <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Type</p>
+                      <p className="text-[10px] font-bold text-foreground">{session.videoUrl ? 'VOD' : 'Meet Link'}</p>
                     </div>
                   </div>
                 </div>
@@ -289,20 +330,9 @@ export default function SessionManagementPage() {
                   <Button 
                     variant="outline"
                     className="flex-1 h-12 rounded-2xl border-primary/20 text-primary hover:bg-primary/5 font-black text-[10px] uppercase tracking-widest"
-                    onClick={() => {
-                       if (session.meetingLink) window.open(session.meetingLink, '_blank');
-                       else toast({ title: "No link available" });
-                    }}
-                  >
-                    <Link2 className="w-3.5 h-3.5 mr-2" /> JOIN MEET
-                  </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
                     onClick={() => handleOpenEdit(session)}
-                    className="h-12 w-12 rounded-2xl bg-secondary text-foreground hover:bg-muted"
                   >
-                    <Edit3 className="w-4 h-4" />
+                    CONFIG
                   </Button>
                   <Button 
                     variant="ghost" 
@@ -322,108 +352,117 @@ export default function SessionManagementPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsNotifyOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-xl p-10 gap-8 shadow-2xl outline-none max-h-[90vh] overflow-y-auto">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black italic uppercase">{editingSession ? 'Edit Session' : 'New Live Class'}</DialogTitle>
-            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Google Meet Auto-Generation Enabled</p>
+            <DialogTitle className="text-2xl font-black italic uppercase">{editingSession ? 'Update Node' : 'Initialize Node'}</DialogTitle>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Permanent cloud asset hosting enabled</p>
           </div>
           
           <div className="space-y-6">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Thumbnail (IMG)</Label>
+                <div 
+                  onClick={() => thumbInputRef.current?.click()}
+                  className="h-24 bg-secondary rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer group"
+                >
+                  <input type="file" ref={thumbInputRef} className="hidden" accept="image/*" onChange={(e) => setThumbFile(e.target.files?.[0] || null)} />
+                  {thumbFile ? <CheckCircle2 className="w-6 h-6 text-green-500" /> : <Camera className="w-6 h-6 text-muted-foreground" />}
+                  {isSubmitting && thumbProgress > 0 && <Progress value={thumbProgress} className="w-1/2 h-1 mt-2" />}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lecture File (MP4)</Label>
+                <div 
+                  onClick={() => videoInputRef.current?.click()}
+                  className="h-24 bg-secondary rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer group"
+                >
+                  <input type="file" ref={videoInputRef} className="hidden" accept="video/mp4" onChange={(e) => setVideoFile(e.target.files?.[0] || null)} />
+                  {videoFile ? <CheckCircle2 className="w-6 h-6 text-green-500" /> : <UploadCloud className="w-6 h-6 text-muted-foreground" />}
+                  {isSubmitting && videoProgress > 0 && <Progress value={videoProgress} className="w-1/2 h-1 mt-2" />}
+                </div>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Session Title</Label>
               <Input 
-                placeholder="e.g. Quantum Mechanics Masterclass"
+                placeholder="e.g. Wave Optics Fundamentals"
                 className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
                 value={formData.title}
                 onChange={(e) => setFormData({...formData, title: e.target.value})}
               />
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assigned Faculty</Label>
-              <Select value={formData.tutor} onValueChange={(v) => setFormData({...formData, tutor: v})}>
-                <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
-                  <SelectValue placeholder="Select faculty" />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border rounded-2xl">
-                  {teachers?.map((t: any) => (
-                    <SelectItem key={t.id} value={t.displayName} className="font-bold">{t.displayName}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Date & Time</Label>
-                <Input 
-                  type="datetime-local"
-                  className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
-                  value={formData.startTime}
-                  onChange={(e) => setFormData({...formData, startTime: e.target.value})}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Duration (Min)</Label>
-                <Input 
-                  type="number"
-                  className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
-                  value={formData.duration}
-                  onChange={(e) => setFormData({...formData, duration: parseInt(e.target.value)})}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Batch</Label>
-                <Select value={formData.batchId} onValueChange={(v) => setFormData({...formData, batchId: v})}>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assigned Faculty</Label>
+                <Select value={formData.tutor} onValueChange={(v) => setFormData({...formData, tutor: v})}>
                   <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
-                    <SelectValue placeholder="All Students" />
+                    <SelectValue placeholder="Select faculty" />
                   </SelectTrigger>
                   <SelectContent className="bg-card border-border rounded-2xl">
-                    <SelectItem value="all">Public Access</SelectItem>
-                    {batches?.map((b: any) => (
-                      <SelectItem key={b.id} value={b.id} className="font-bold">{b.name}</SelectItem>
+                    {teachers?.map((t: any) => (
+                      <SelectItem key={t.id} value={t.displayName} className="font-bold">{t.displayName}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Live Status</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status</Label>
                 <Select value={formData.status} onValueChange={(v: any) => setFormData({...formData, status: v})}>
                   <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent className="bg-card border-border rounded-2xl">
-                    <SelectItem value="upcoming" className="font-bold">Upcoming</SelectItem>
-                    <SelectItem value="live" className="font-bold">Live Now</SelectItem>
-                    <SelectItem value="recorded" className="font-bold">Recorded</SelectItem>
-                    <SelectItem value="canceled" className="font-bold">Canceled</SelectItem>
+                    <SelectItem value="upcoming">Upcoming</SelectItem>
+                    <SelectItem value="live">Live</SelectItem>
+                    <SelectItem value="recorded">Recorded (VOD)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Class Description</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Course/Batch</Label>
+              <Select value={formData.courseId} onValueChange={(v) => setFormData({...formData, courseId: v})}>
+                <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
+                  <SelectValue placeholder="Link to module" />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border rounded-2xl">
+                  {batches?.map((b: any) => (
+                    <SelectItem key={b.id} value={b.courseId} className="font-bold">{b.name} ({b.courseTitle})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Node Description</Label>
               <Textarea 
-                placeholder="Topic breakdown and prerequisites..."
-                className="bg-secondary border-none rounded-2xl font-bold p-6 min-h-[120px]"
+                placeholder="Topic breakdown..."
+                className="bg-secondary border-none rounded-2xl font-bold p-6 min-h-[100px]"
                 value={formData.description}
                 onChange={(e) => setFormData({...formData, description: e.target.value})}
               />
             </div>
           </div>
 
-          <div className="pt-4">
-            <Button 
-              onClick={handleSave} 
-              disabled={isSubmitting || !formData.title || !formData.tutor} 
-              className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102"
-            >
-              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5 mr-2" />}
-              {editingSession ? 'UPDATE SCHEDULE' : 'CONFIRM LIVE CLASS'}
-            </Button>
-          </div>
+          <Button 
+            onClick={handleSave} 
+            disabled={isSubmitting || !formData.title} 
+            className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102"
+          >
+            {isSubmitting ? (
+              <div className="flex items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>UPLOADING ASSETS...</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Check className="w-5 h-5 mr-2" />
+                <span>DEPLOY PERMANENT NODE</span>
+              </div>
+            )}
+          </Button>
         </DialogContent>
       </Dialog>
     </div>
