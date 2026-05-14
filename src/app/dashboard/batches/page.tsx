@@ -46,14 +46,14 @@ export default function BatchDiscoveryHub() {
 
   return (
     <>
-      <TopNav title="Physics Hub" />
+      <TopNav title="Learning Hub" />
       <div className="p-6 md:p-12 space-y-16 max-w-7xl mx-auto w-full pb-32 animate-slide-up">
         
         <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-10">
           <div className="space-y-4">
             <h1 className="text-5xl md:text-7xl font-black text-foreground tracking-tighter leading-none italic uppercase">Study Groups</h1>
             <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-2xl opacity-80 leading-relaxed">
-              Find and synchronize with your specialized physics module groups.
+              Find and synchronize with your specialized academic module groups.
             </p>
           </div>
           

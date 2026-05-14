@@ -151,7 +151,7 @@ export default function CoursesLibrary() {
                   <Search className="w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 </div>
                 <Input 
-                  placeholder="Search physics modules..." 
+                  placeholder="Search academic modules..." 
                   className="w-full h-16 pl-16 pr-12 bg-secondary/80 border-none rounded-[1.5rem] text-lg font-bold focus-visible:ring-2 focus-visible:ring-primary/20 tap-highlight-none"
                   value={searchQuery}
                   onChange={(e) => {

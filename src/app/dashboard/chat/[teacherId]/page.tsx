@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState, useEffect, use } from 'react';
@@ -11,7 +10,7 @@ import {
   Loader2, 
   User, 
   Paperclip, 
-  MoreVertical,
+  MoreVertical, 
   ShieldCheck,
   CheckCircle2
 } from 'lucide-react';
@@ -44,11 +43,11 @@ export default function TeacherChatPage(props: {
 
   const { data: teacher, loading: teacherLoading } = useDoc(teacherRef);
 
-  // Mock messages for UI demonstration as we don't have a specific chat collection in backend.json yet
+  // Mock messages for UI demonstration
   const mockMessages = [
-    { id: '1', text: "Hello! I have a doubt regarding the Quantum Tunneling derivation we did today.", senderId: 'user', timestamp: new Date(Date.now() - 3600000).toISOString() },
+    { id: '1', text: "Hello! I have a doubt regarding the latest module derivation we did today.", senderId: 'user', timestamp: new Date(Date.now() - 3600000).toISOString() },
     { id: '2', text: "Sure, which specific step is causing confusion? Is it the boundary condition application?", senderId: teacherId, timestamp: new Date(Date.now() - 3500000).toISOString() },
-    { id: '3', text: "Yes, exactly. The coefficient matching at x=0.", senderId: 'user', timestamp: new Date(Date.now() - 3400000).toISOString() },
+    { id: '3', text: "Yes, exactly. The coefficient matching at the origin.", senderId: 'user', timestamp: new Date(Date.now() - 3400000).toISOString() },
   ];
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -56,7 +55,6 @@ export default function TeacherChatPage(props: {
     if (!message.trim() || !user || isSending) return;
 
     setIsSending(true);
-    // In a production app, we would add to a 'messages' collection
     await new Promise(r => setTimeout(r, 500));
     setMessage('');
     setIsSending(false);
@@ -103,7 +101,7 @@ export default function TeacherChatPage(props: {
                 <CheckCircle2 className="w-3.5 h-3.5 text-primary fill-primary/10" />
               </div>
               <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-1.5 flex items-center gap-2">
-                <ShieldCheck className="w-3 h-3 text-primary" /> Verified Physics Faculty
+                <ShieldCheck className="w-3 h-3 text-primary" /> Verified Faculty
               </p>
             </div>
           </div>

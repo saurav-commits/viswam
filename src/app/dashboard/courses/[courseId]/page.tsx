@@ -92,7 +92,7 @@ export default function CourseDetailPage(props: {
   }
 
   const thumbnails = [
-    { url: course?.thumbnailUrl || 'https://picsum.photos/seed/c1/600/400', hint: 'physics lab' },
+    { url: course?.thumbnailUrl || 'https://picsum.photos/seed/c1/600/400', hint: 'learning lab' },
     { url: 'https://picsum.photos/seed/c2/600/400', hint: 'study material' },
     { url: 'https://picsum.photos/seed/c3/600/400', hint: 'classroom' },
   ];
@@ -188,7 +188,7 @@ export default function CourseDetailPage(props: {
             <div className="space-y-4">
               <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">Intelligence Overview</h2>
               <p className="text-muted-foreground leading-relaxed text-xl font-medium">
-                {course.description || "This specialized course offers a deep dive into advanced physics concepts tailored specifically for entrance exams."}
+                {course.description || "This specialized course offers a deep dive into advanced academic concepts tailored specifically for entrance exams."}
               </p>
             </div>
 

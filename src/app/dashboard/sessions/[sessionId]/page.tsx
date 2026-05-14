@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, use, useEffect, useState } from 'react';
@@ -20,12 +19,14 @@ import {
   Clock,
   Eye,
   CheckCircle2,
-  Calendar
+  Calendar,
+  FileVideo
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 export default function VideoWatchPage(props: { 
   params: Promise<{ sessionId: string }>,
@@ -106,7 +107,7 @@ export default function VideoWatchPage(props: {
         </div>
         <div className="space-y-3">
            <h2 className="text-4xl font-black italic uppercase tracking-tighter">Premium Access Node</h2>
-           <p className="text-muted-foreground font-medium leading-relaxed">This lecture belongs to a proprietary physics track. Please activate the module to establish a connection.</p>
+           <p className="text-muted-foreground font-medium leading-relaxed">This lecture belongs to a proprietary academic track. Please activate the module to establish a connection.</p>
         </div>
         <div className="w-full space-y-4">
           <Button 
@@ -186,7 +187,7 @@ export default function VideoWatchPage(props: {
             
             <div className="space-y-6 relative z-10">
               <div className="flex flex-wrap items-center gap-3">
-                 <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">Physics Masterclass</span>
+                 <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">Academic Masterclass</span>
                  <div className="flex items-center gap-1.5 text-muted-foreground text-[9px] font-bold uppercase tracking-widest">
                     <Eye className="w-3.5 h-3.5" /> {sessionData.viewCount || 0} Synchronizations
                  </div>
@@ -212,7 +213,7 @@ export default function VideoWatchPage(props: {
                 </div>
                 <div>
                   <h4 className="font-black text-xl text-foreground uppercase italic tracking-tighter leading-none">{sessionData.tutor}</h4>
-                  <p className="text-[10px] text-primary font-black uppercase tracking-widest mt-1.5">Lead Physics Faculty</p>
+                  <p className="text-[10px] text-primary font-black uppercase tracking-widest mt-1.5">Viswam Physics Faculty</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -242,7 +243,7 @@ export default function VideoWatchPage(props: {
             </h3>
             <div className="space-y-4">
               <p className="text-muted-foreground text-sm leading-relaxed font-medium italic">
-                "{sessionData.description || `This proprietary module provides an intensive deep-dive into advanced concepts. Designed for high-rank conversion in NEET and JEE exams.`}"
+                "{sessionData.description || `This proprietary module provides an intensive deep-dive into advanced concepts. Designed for high-rank conversion in competitive exams.`}"
               </p>
               
               <div className="space-y-3 pt-4">
@@ -280,26 +281,5 @@ function InteractionButton({ icon, label }: { icon: React.ReactNode, label: stri
       </div>
       <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest group-hover:text-primary transition-colors">{label}</span>
     </button>
-  );
-}
-
-function FileVideo(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M15 12 11 9v6z" />
-      <path d="m16.03 16.35 4.67 3.29a1 1 0 0 0 1.3-1.64l-4.7-3.32" />
-      <rect width="14" height="18" x="3" y="3" rx="2" />
-    </svg>
   );
 }

@@ -53,7 +53,7 @@ export default function BatchDashboardPage(props: {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6">
         <h2 className="text-3xl font-black italic uppercase tracking-tighter">Batch Not Found</h2>
-        <Button onClick={() => router.back()} className="rounded-full bg-primary h-14 px-10 font-bold">Return to Physics Hub</Button>
+        <Button onClick={() => router.back()} className="rounded-full bg-primary h-14 px-10 font-bold">Return to Hub</Button>
       </div>
     );
   }

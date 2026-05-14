@@ -108,7 +108,7 @@ export default function PublicProfilePage(props: { params: Promise<{ username: s
               <div className="space-y-4">
                 <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary">Academic Philosophy</h3>
                 <p className="text-xl text-foreground font-medium leading-relaxed italic">
-                  "{teacher.bio || "Physics is not just about equations; it is about understanding the fundamental laws that govern our universe. My mission is to simplify complexity for elite aspirants."}"
+                  "{teacher.bio || "Academic excellence is about understanding the fundamental laws that govern our universe. My mission is to simplify complexity for elite aspirants."}"
                 </p>
               </div>
 
@@ -119,7 +119,7 @@ export default function PublicProfilePage(props: { params: Promise<{ username: s
                    </div>
                    <div>
                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Professional Background</p>
-                     <p className="font-bold text-lg">{teacher.experience || "Senior Faculty of Advanced Physics"}</p>
+                     <p className="font-bold text-lg">{teacher.experience || "Senior Faculty of Advanced Studies"}</p>
                    </div>
                 </div>
                 <div className="flex items-center gap-4">

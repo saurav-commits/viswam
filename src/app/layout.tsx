@@ -9,7 +9,7 @@ import { EyeProtectManager } from '@/components/EyeProtectManager';
 
 export const metadata: Metadata = {
   title: 'Viswam Physics',
-  description: 'Comprehensive physics learning and performance platform.',
+  description: 'Comprehensive academic learning and performance platform.',
 };
 
 export default function RootLayout({

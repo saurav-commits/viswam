@@ -96,7 +96,7 @@ export default function SessionsLibrary() {
           <div className="space-y-4">
             <h1 className="text-5xl md:text-7xl font-black text-foreground tracking-tighter leading-none italic uppercase">Learning Tracks</h1>
             <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-2xl opacity-80 leading-relaxed">
-              Proprietary lectures from India's elite physics faculty. Your dedicated asset nodes.
+              Proprietary lectures from India's Viswam Physics faculty. Your dedicated asset nodes.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">

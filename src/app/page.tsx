@@ -68,7 +68,7 @@ export default function GreetPage() {
         <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-700">
           <div className="flex items-center justify-center gap-2 text-primary font-black uppercase tracking-[0.3em] text-[9px] md:text-[11px]">
             <Sparkles className="w-3 h-3 md:w-4 md:h-4" />
-            Physics Excellence
+            Academic Excellence
           </div>
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-headline font-black leading-none tracking-tighter text-foreground uppercase">
             Viswam Physics

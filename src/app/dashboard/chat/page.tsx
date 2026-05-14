@@ -53,7 +53,7 @@ export default function ChatHubPage() {
             Consult Faculty
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-2xl">
-            Establish a secure link with verified physics experts for instant academic doubt resolution.
+            Establish a secure link with verified Viswam Physics experts for instant academic doubt resolution.
           </p>
         </section>
 

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -42,7 +41,7 @@ export default function PerformanceReportPage() {
     const topicStats: Record<string, { total: number, score: number, count: number }> = {};
     
     testResults.forEach((r: any) => {
-      const topics = r.topics || ['General Physics'];
+      const topics = r.topics || ['General Studies'];
       topics.forEach((t: string) => {
         if (!topicStats[t]) topicStats[t] = { total: 0, score: 0, count: 0 };
         topicStats[t].score += r.score;
