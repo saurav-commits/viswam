@@ -75,8 +75,7 @@ export function SidebarNav() {
           />
         </div>
         <div className="flex flex-col">
-          <span className="font-headline font-black text-xl tracking-tight leading-none text-white italic">VISWAM</span>
-          <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Physics</span>
+          <span className="font-headline font-black text-xl tracking-tight leading-none text-white italic uppercase">Viswam Physics</span>
         </div>
       </div>
 
@@ -247,8 +246,7 @@ export function TopNav({ title }: { title: string }) {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-headline font-black text-2xl text-white tracking-tight leading-none italic">VISWAM</span>
-                  <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mt-1">Physics</span>
+                  <span className="font-headline font-black text-2xl text-white tracking-tight leading-none italic uppercase">Viswam Physics</span>
                 </div>
               </div>
               <nav className="flex-1 space-y-3">

@@ -70,8 +70,8 @@ export default function GreetPage() {
             <Sparkles className="w-3 h-3 md:w-4 md:h-4" />
             Physics Excellence
           </div>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-headline font-black leading-none tracking-tighter text-foreground">
-            Viswam <span className="text-primary italic">Physics</span>
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-headline font-black leading-none tracking-tighter text-foreground uppercase">
+            Viswam Physics
           </h1>
           <p className="text-muted-foreground text-base md:text-xl font-medium max-w-xl mx-auto leading-relaxed px-4">
             The specialized learning track for elite <span className="text-foreground font-bold">NEET</span> and <span className="text-foreground font-bold">JEE</span> aspirants.
