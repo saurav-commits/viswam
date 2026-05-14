@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Menu,
   GraduationCap,
+  MessageSquare,
   ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ const navItems = [
   { name: 'Exams', href: '/dashboard/exams', icon: FileText },
   { name: 'Sessions', href: '/dashboard/sessions', icon: Video },
   { name: 'Courses', href: '/dashboard/courses', icon: GraduationCap },
+  { name: 'Chat', href: '/dashboard/chat', icon: MessageSquare },
   { name: 'Performance', href: '/dashboard/report', icon: Sparkles },
 ];
 
@@ -81,7 +83,7 @@ export function SidebarNav() {
 
       <nav className="flex-1 space-y-2">
         {navItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
           return (
             <Link
               key={item.href}
@@ -186,8 +188,8 @@ export function MobileNav() {
   
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-sidebar/95 backdrop-blur-2xl border-t border-sidebar-border z-50 px-6 flex items-center justify-between pb-safe">
-      {navItems.slice(0, 4).map((item) => {
-        const isActive = pathname === item.href;
+      {navItems.slice(0, 5).map((item) => {
+        const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
         return (
           <Link 
             key={item.href} 
@@ -251,7 +253,7 @@ export function TopNav({ title }: { title: string }) {
               </div>
               <nav className="flex-1 space-y-3">
                 {navItems.map((item) => {
-                  const isActive = pathname === item.href;
+                  const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
                   return (
                     <Link
                       key={item.href}

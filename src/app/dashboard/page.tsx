@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -19,9 +18,7 @@ import {
   TrendingUp,
   Clock,
   LayoutDashboard,
-  MessageSquare,
-  User,
-  Search
+  MessageSquare
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -31,15 +28,6 @@ import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, query, limit, orderBy, doc, where } from 'firebase/firestore';
 import { DailyQuiz } from '@/components/DailyQuiz';
 import { Skeleton } from '@/components/ui/skeleton';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle,
-  DialogTrigger 
-} from '@/components/ui/dialog';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Input } from '@/components/ui/input';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -52,8 +40,6 @@ function DashboardContent() {
 
   const [liveTodayTime, setLiveTodayTime] = useState<number>(0);
   const [mounted, setMounted] = useState(false);
-  const [isChatDialogOpen, setIsChatDialogOpen] = useState(false);
-  const [teacherSearch, setTeacherSearch] = useState('');
 
   const isAdmin = useMemo(() => {
     return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
@@ -124,23 +110,10 @@ function DashboardContent() {
     return query(collection(db, 'testResults'), where('userId', '==', user.uid), limit(50));
   }, [db, user?.uid]);
 
-  const teachersQuery = useMemo(() => {
-    if (!db) return null;
-    return query(collection(db, 'users'), where('role', '==', 'teacher'));
-  }, [db]);
-
   const { data: dbSessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
   const { data: dbCourses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
   const { data: dbTests, loading: testsLoading } = useCollection(db ? testsQuery : null);
   const { data: userResults } = useCollection(db ? testResultsQuery : null);
-  const { data: teachers } = useCollection(db ? teachersQuery : null);
-
-  const filteredTeachers = useMemo(() => {
-    if (!teachers) return [];
-    return teachers.filter((t: any) => 
-      t.displayName?.toLowerCase().includes(teacherSearch.toLowerCase())
-    );
-  }, [teachers, teacherSearch]);
 
   const mockRank = useMemo(() => {
     if (!userResults || !mounted) return '#--';
@@ -195,64 +168,12 @@ function DashboardContent() {
               </Link>
             </Button>
             
-            <Dialog open={isChatDialogOpen} onOpenChange={setIsChatDialogOpen}>
-              <DialogTrigger asChild>
-                <Button size="lg" variant="outline" className="h-16 px-12 rounded-full border-border bg-card hover:bg-secondary font-black text-sm uppercase tracking-widest transition-all shadow-sm">
-                  <MessageSquare className="w-5 h-5 mr-3 text-primary" />
-                  Chat with Teacher
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-0 overflow-hidden shadow-2xl">
-                <div className="p-8 space-y-6">
-                  <DialogHeader className="text-left space-y-2">
-                    <DialogTitle className="text-2xl font-black italic uppercase tracking-tight">Select Faculty</DialogTitle>
-                    <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest leading-none">Instant Academic Resolution</p>
-                  </DialogHeader>
-                  
-                  <div className="relative">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input 
-                      placeholder="Find instructor..."
-                      className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold"
-                      value={teacherSearch}
-                      onChange={(e) => setTeacherSearch(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="space-y-3 max-h-[400px] overflow-y-auto no-scrollbar pr-1">
-                    {filteredTeachers.length === 0 ? (
-                      <div className="py-12 text-center opacity-30">
-                        <User className="w-12 h-12 mx-auto mb-4" />
-                        <p className="font-bold uppercase text-[10px] tracking-widest">No faculty found</p>
-                      </div>
-                    ) : (
-                      filteredTeachers.map((teacher: any) => (
-                        <button
-                          key={teacher.id}
-                          onClick={() => {
-                            router.push(`/dashboard/chat/${teacher.id}`);
-                            setIsChatDialogOpen(false);
-                          }}
-                          className="w-full flex items-center justify-between p-4 rounded-3xl bg-secondary hover:bg-primary/10 transition-all group"
-                        >
-                          <div className="flex items-center gap-4">
-                            <Avatar className="w-12 h-12 border-2 border-background">
-                              <AvatarImage src={teacher.photoUrl} />
-                              <AvatarFallback className="bg-primary/20 text-primary font-black">{teacher.displayName?.[0]}</AvatarFallback>
-                            </Avatar>
-                            <div className="text-left">
-                              <h4 className="font-black text-sm uppercase tracking-tight leading-none">{teacher.displayName}</h4>
-                              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1.5">{teacher.experience || 'Physics Expert'}</p>
-                            </div>
-                          </div>
-                          <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
+            <Button asChild size="lg" variant="outline" className="h-16 px-12 rounded-full border-border bg-card hover:bg-secondary font-black text-sm uppercase tracking-widest transition-all shadow-sm">
+              <Link href="/dashboard/chat">
+                <MessageSquare className="w-5 h-5 mr-3 text-primary" />
+                Faculty Hub
+              </Link>
+            </Button>
             
             {isAdmin && (
               <Button asChild size="lg" variant="outline" className="h-16 px-12 rounded-full border-cyan-500/20 text-cyan-500 hover:bg-cyan-500/5 font-black text-sm uppercase tracking-widest transition-all shadow-sm">
