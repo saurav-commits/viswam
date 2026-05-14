@@ -17,7 +17,9 @@ import {
   FileText,
   Key,
   GraduationCap,
-  ArrowRight
+  ArrowRight,
+  ShieldAlert,
+  Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -45,7 +47,13 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
     return doc(db, 'exams', examId);
   }, [db, examId]);
 
+  const profileRef = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user?.uid]);
+
   const { data: exam, loading: examLoading } = useDoc(examRef);
+  const { data: profile } = useDoc(profileRef);
 
   useEffect(() => {
     if (exam && timeLeft === null && phase === 'test') {
@@ -101,7 +109,6 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
       topics: ['Paper-based Exam']
     };
 
-    // Non-blocking writes with guaranteed values
     addDoc(collection(db, 'examAttempts'), attemptData)
       .catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -130,6 +137,9 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
 
   if (!exam) return <div className="min-h-screen bg-background flex items-center justify-center">Exam not found.</div>;
 
+  const displayName = (profile as any)?.displayName || user?.displayName || 'Student';
+  const userEmail = user?.email || 'Unauthorized';
+
   if (phase === 'results') {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 space-y-8 animate-in zoom-in-95 duration-500">
@@ -157,15 +167,15 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body flex flex-col">
-      <header className="sticky top-0 bg-card border-b border-border z-50 p-4 md:px-8">
+    <div className="min-h-screen bg-background text-foreground font-body flex flex-col overflow-hidden">
+      <header className="sticky top-0 bg-card border-b border-border z-50 p-4 md:px-8 shrink-0">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
              <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full">
                <X className="w-5 h-5" />
              </Button>
              <div className="hidden md:block">
-               <h2 className="font-black text-xl tracking-tight leading-none">{exam.title}</h2>
+               <h2 className="font-black text-xl tracking-tight leading-none uppercase italic">{exam.title}</h2>
                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">
                  {phase === 'test' ? 'Examination Phase' : phase === 'answer_key' ? 'Self Review Phase' : 'Grading Phase'}
                </p>
@@ -183,7 +193,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
           ) : (
             <div className="flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-xl">
                <CheckCircle2 className="w-4 h-4" />
-               <span className="text-xs font-black uppercase tracking-widest">Time Completed</span>
+               <span className="text-xs font-black uppercase tracking-widest">Assessment Mode</span>
             </div>
           )}
 
@@ -198,51 +208,56 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl mx-auto w-full p-4 md:p-8 space-y-8">
-        {phase === 'test' && (
-          <div className="h-[calc(100vh-180px)] w-full rounded-[2.5rem] overflow-hidden border-4 border-secondary bg-black shadow-2xl relative">
-            <iframe 
-              src={exam.pdfData} 
-              className="w-full h-full border-none"
-              title="Exam Paper"
-            />
-            <div className="absolute top-6 left-6 pointer-events-none">
-               <div className="bg-card/80 backdrop-blur-md px-4 py-2 rounded-xl text-foreground text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
-                 <FileText className="w-3 h-3" /> Question Paper
+      <main className="flex-1 w-full bg-slate-900 relative overflow-hidden flex flex-col md:flex-row gap-6 p-0 md:p-6">
+        {(phase === 'test' || phase === 'answer_key') && (
+          <div className="flex-1 relative rounded-none md:rounded-[2.5rem] overflow-hidden border-0 md:border-8 border-secondary/20 bg-slate-800 shadow-2xl flex flex-col">
+            
+            {/* Secure PDF Hub */}
+            <div className="relative flex-1 overflow-hidden select-none">
+              <iframe 
+                src={`${phase === 'test' ? exam.pdfData : exam.answerKeyPdf}#toolbar=0&navpanes=0&scrollbar=0`} 
+                className="w-full h-full border-none pointer-events-auto"
+                title="Secure Exam Node"
+                onContextMenu={(e) => e.preventDefault()}
+              />
+
+              {/* Watermark Protection Layer */}
+              <div className="absolute inset-0 z-20 pointer-events-none opacity-[0.03] overflow-hidden select-none flex flex-wrap content-start justify-center gap-x-40 gap-y-40 py-20 rotate-[-20deg] scale-150">
+                {Array.from({ length: 30 }).map((_, i) => (
+                  <div key={i} className="flex flex-col items-center">
+                    <span className="text-4xl font-black uppercase text-white">{displayName}</span>
+                    <span className="text-[10px] font-bold text-white/50">{userEmail}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Secure Label */}
+              <div className="absolute top-6 left-6 pointer-events-none z-30">
+                 <div className="bg-slate-950/80 backdrop-blur-md border border-white/10 px-4 py-2 rounded-xl text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                   <Lock className="w-3 h-3 text-primary" /> {phase === 'test' ? 'Question Paper' : 'Official Key'}
+                 </div>
+              </div>
+            </div>
+
+            {/* Footer Alert */}
+            <div className="p-4 bg-slate-950/90 flex items-center justify-between shrink-0">
+               <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-[9px] font-black text-white/40 uppercase tracking-widest">Exfiltration Guard Enabled</span>
                </div>
+               <span className="text-[8px] font-bold text-white/10 uppercase tracking-[0.3em]">SECURE ASSESMENT PROTOCOL v1.0</span>
             </div>
           </div>
         )}
 
         {phase === 'answer_key' && (
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <Card className="bg-card border-none rounded-[3rem] p-6 shadow-xl space-y-8">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-primary/10 rounded-[1rem] flex items-center justify-center">
-                    <Key className="w-6 h-6 text-primary" />
-                  </div>
-                  <div className="space-y-0.5">
-                    <h1 className="text-xl font-black text-foreground">Official Answer Key</h1>
-                    <p className="text-muted-foreground text-xs font-medium">Compare your responses with the correct answers.</p>
-                  </div>
-                </div>
-                <Button 
-                  onClick={() => setPhase('grading')}
-                  className="h-12 px-8 rounded-full bg-primary text-white font-black uppercase tracking-widest group shadow-lg"
-                >
-                  Enter Marks <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </div>
-
-              <div className="h-[calc(100vh-250px)] w-full rounded-[2rem] overflow-hidden border-4 border-primary/20 bg-black shadow-inner">
-                <iframe 
-                  src={exam.answerKeyPdf} 
-                  className="w-full h-full border-none"
-                  title="Answer Key"
-                />
-              </div>
-            </Card>
+          <div className="fixed bottom-10 right-10 z-50">
+             <Button 
+                onClick={() => setPhase('grading')}
+                className="h-20 px-10 rounded-[2rem] bg-primary text-white font-black uppercase tracking-widest shadow-[0_30px_60px_-10px_rgba(var(--primary),0.5)] group hover:scale-105 active:scale-95 transition-all"
+              >
+                Proceed to Grading <ArrowRight className="w-5 h-5 ml-3 group-hover:translate-x-1 transition-transform" />
+              </Button>
           </div>
         )}
 
@@ -254,7 +269,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
               </div>
               
               <div className="space-y-2">
-                <h2 className="text-3xl font-black text-foreground tracking-tight">Report Your Marks</h2>
+                <h2 className="text-3xl font-black text-foreground tracking-tight italic uppercase">Report Your Marks</h2>
                 <p className="text-muted-foreground font-medium">Enter the total marks you obtained after review.</p>
               </div>
 
@@ -267,7 +282,7 @@ export default function ExamPlayerPage(props: { params: Promise<{ examId: string
                       placeholder="0"
                       value={selfReportedMarks}
                       onChange={(e) => setSelfReportedMarks(e.target.value)}
-                      className="h-20 text-4xl font-black text-center bg-secondary border-none rounded-[2rem] focus-visible:ring-primary/20"
+                      className="h-20 text-4xl font-black text-center bg-secondary border-none rounded-[2rem] focus-visible:ring-primary/20 shadow-inner"
                     />
                     <div className="absolute right-6 top-1/2 -translate-y-1/2 text-muted-foreground font-black text-xl">
                       / {exam.totalMarks || 100}
