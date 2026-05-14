@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -43,7 +42,7 @@ export default function SessionsLibrary() {
 
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(50));
+    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(100));
   }, [db]);
 
   const coursesQuery = useMemo(() => {
@@ -91,7 +90,7 @@ export default function SessionsLibrary() {
   return (
     <>
       <TopNav title="Academic Library" />
-      <div className="p-6 md:p-12 space-y-16 max-w-7xl mx-auto w-full pb-32 animate-slide-up">
+      <div className="p-6 md:p-12 space-y-16 max-w-[1440px] mx-auto w-full pb-32 animate-slide-up">
         
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-10">
           <div className="space-y-4">
@@ -101,7 +100,7 @@ export default function SessionsLibrary() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
-            <div className="relative flex-1 lg:w-[350px] group">
+            <div className="relative flex-1 lg:w-[400px] group">
               <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input 
                 placeholder="Search concepts..." 
@@ -127,16 +126,16 @@ export default function SessionsLibrary() {
         </div>
 
         <Tabs defaultValue="all" className="space-y-16">
-          <TabsList className="bg-secondary/50 p-1.5 rounded-full h-16 w-full lg:w-auto grid grid-cols-4 lg:inline-flex lg:gap-3 shadow-inner">
-            <TabsTrigger value="all" className="rounded-full px-10 data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Hub</TabsTrigger>
-            <TabsTrigger value="live" className="rounded-full px-10 data-[state=active]:bg-red-500 data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Live</TabsTrigger>
-            <TabsTrigger value="recorded" className="rounded-full px-10 data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Archive</TabsTrigger>
-            <TabsTrigger value="upcoming" className="rounded-full px-10 data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Soon</TabsTrigger>
+          <TabsList className="bg-secondary/50 p-1.5 rounded-full h-16 w-full lg:w-auto overflow-x-auto no-scrollbar flex shadow-inner">
+            <TabsTrigger value="all" className="flex-1 lg:flex-none rounded-full px-10 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Library Hub</TabsTrigger>
+            <TabsTrigger value="live" className="flex-1 lg:flex-none rounded-full px-10 min-w-max data-[state=active]:bg-red-500 data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Live Nodes</TabsTrigger>
+            <TabsTrigger value="recorded" className="flex-1 lg:flex-none rounded-full px-10 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Archives</TabsTrigger>
+            <TabsTrigger value="upcoming" className="flex-1 lg:flex-none rounded-full px-10 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Upcoming</TabsTrigger>
           </TabsList>
 
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-10">
-              {[1, 2, 3].map(i => (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
+              {[1, 2, 3, 4].map(i => (
                 <div key={i} className="aspect-[4/5] bg-secondary rounded-[3.5rem] p-10 space-y-8 animate-pulse" />
               ))}
             </div>
@@ -178,7 +177,7 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 xl:gap-10">
       {sessions.map((session, idx) => (
         <Card 
           key={session.id} 
@@ -188,7 +187,7 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
           )}
         >
           <CardContent className="p-0 flex flex-col h-full">
-            <div className="p-10 space-y-8 flex flex-col h-full">
+            <div className="p-8 md:p-10 space-y-8 flex flex-col h-full">
               <Link href={`/dashboard/sessions/${session.id}`} className="block tap-highlight-none">
                 <div className="bg-white/95 rounded-[2.5rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-xl group-hover:scale-[1.02] transition-all duration-700 cursor-pointer border-4 border-transparent group-hover:border-white/50">
                   {session.thumbnailUrl ? (
@@ -196,7 +195,7 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
                       src={session.thumbnailUrl} 
                       alt={session.title} 
                       fill 
-                      sizes="426px"
+                      sizes="(max-width: 768px) 100vw, 400px"
                       className="object-cover transition-transform duration-1000 group-hover:scale-110"
                       unoptimized
                     />
@@ -211,20 +210,20 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
                     {session.status === 'live' && (
                       <div className="flex items-center gap-2 bg-red-600 px-4 py-1.5 rounded-full shadow-2xl ring-4 ring-white/20">
                         <Radio className="w-3 h-3 text-white animate-pulse" />
-                        <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live Transmission</span>
+                        <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live</span>
                       </div>
                     )}
                     {session.videoUrl && session.status !== 'live' && (
                       <div className="flex items-center gap-2 bg-slate-900/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-900" />
-                        <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest">Permanent Archive</span>
+                        <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest">Archive</span>
                       </div>
                     )}
                   </div>
 
                   <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <div className="w-20 h-20 rounded-full bg-white/95 flex items-center justify-center translate-y-6 group-hover:translate-y-0 transition-all duration-700 shadow-2xl">
-                      <Play className="w-8 h-8 text-slate-900 fill-slate-900 ml-1.5" />
+                    <div className="w-16 h-16 rounded-full bg-white/95 flex items-center justify-center translate-y-6 group-hover:translate-y-0 transition-all duration-700 shadow-2xl">
+                      <Play className="w-6 h-6 text-slate-900 fill-slate-900 ml-1" />
                     </div>
                   </div>
                 </div>
@@ -232,15 +231,15 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
               
               <div className="space-y-4 px-1 flex-grow">
                 <div className="flex justify-between items-start gap-4">
-                   <h4 className="font-black text-slate-900 text-3xl leading-[1.1] italic tracking-tighter uppercase line-clamp-2">{session.title}</h4>
+                   <h4 className="font-black text-slate-900 text-2xl md:text-3xl leading-[1.1] italic tracking-tighter uppercase line-clamp-2">{session.title}</h4>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 mt-2">
-                  <div className="flex items-center gap-2 bg-slate-900/5 px-3 py-1.5 rounded-xl">
-                    <Clock className="w-4 h-4 text-slate-800" />
-                    <span className="text-[10px] font-black text-slate-900 uppercase tracking-widest">{session.duration} MIN</span>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <div className="flex items-center gap-2 bg-slate-900/5 px-2.5 py-1 rounded-lg">
+                    <Clock className="w-3.5 h-3.5 text-slate-800" />
+                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">{session.duration}M</span>
                   </div>
-                  <div className="flex items-center gap-2 bg-slate-900/5 px-3 py-1.5 rounded-xl">
-                    <span className="text-[10px] font-black text-slate-900 uppercase tracking-widest">BY {session.tutor}</span>
+                  <div className="flex items-center gap-2 bg-slate-900/5 px-2.5 py-1 rounded-lg">
+                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">BY {session.tutor?.split(' ')[0]}</span>
                   </div>
                 </div>
               </div>

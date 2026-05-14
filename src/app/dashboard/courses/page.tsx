@@ -130,23 +130,23 @@ export default function CoursesLibrary() {
 
   const trendingCourses = useMemo(() => {
     if (!courses) return [];
-    return [...courses].sort((a, b) => ((b as any).popularityScore || 0) - ((a as any).popularityScore || 0)).slice(0, 6);
+    return [...courses].sort((a, b) => ((b as any).popularityScore || 0) - ((a as any).popularityScore || 0)).slice(0, 8);
   }, [courses]);
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-32">
       <TopNav title="Discovery Hub" />
       
-      <main className="max-w-7xl mx-auto px-6 pt-12 space-y-16 animate-slide-up">
+      <main className="max-w-[1440px] mx-auto px-6 pt-12 space-y-16 animate-slide-up">
         <section className="space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <div className="space-y-3">
               <h1 className="text-5xl md:text-7xl font-black tracking-tighter leading-none italic uppercase">Explore tracks</h1>
               <p className="text-muted-foreground text-lg font-bold uppercase tracking-[0.3em] opacity-60">Path to Excellence</p>
             </div>
             
-            <div className="flex items-center gap-4 w-full md:w-auto">
-              <div className="relative group flex-1 md:w-[450px]">
+            <div className="flex items-center gap-4 w-full lg:w-auto">
+              <div className="relative group flex-1 lg:w-[500px]">
                 <div className="absolute left-6 top-1/2 -translate-y-1/2">
                   <Search className="w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 </div>
@@ -227,16 +227,16 @@ export default function CoursesLibrary() {
           </div>
         </section>
 
-        <Tabs defaultValue="foryou" className="space-y-16">
-          <TabsList className="bg-secondary/50 p-1.5 rounded-full w-full max-w-lg mx-auto md:mx-0 shadow-inner">
-            <TabsTrigger value="foryou" className="flex-1 rounded-full font-black uppercase text-[10px] tracking-[0.2em] h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all shadow-sm">
+        <Tabs defaultValue="all" className="space-y-16">
+          <TabsList className="bg-secondary/50 p-1.5 rounded-full w-full max-w-2xl mx-auto lg:mx-0 shadow-inner overflow-x-auto no-scrollbar flex">
+            <TabsTrigger value="foryou" className="flex-1 min-w-max rounded-full font-black uppercase text-[10px] tracking-[0.2em] h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all shadow-sm">
               <Sparkles className="w-4 h-4 mr-2" /> For You
             </TabsTrigger>
-            <TabsTrigger value="trending" className="flex-1 rounded-full font-black uppercase text-[10px] tracking-[0.2em] h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all shadow-sm">
+            <TabsTrigger value="trending" className="flex-1 min-w-max rounded-full font-black uppercase text-[10px] tracking-[0.2em] h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all shadow-sm">
               <TrendingUp className="w-4 h-4 mr-2" /> Trending
             </TabsTrigger>
-            <TabsTrigger value="all" className="flex-1 rounded-full font-black uppercase text-[10px] tracking-[0.2em] h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all shadow-sm">
-              <LayoutGrid className="w-4 h-4 mr-2" /> Browse
+            <TabsTrigger value="all" className="flex-1 min-w-max rounded-full font-black uppercase text-[10px] tracking-[0.2em] h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all shadow-sm">
+              <LayoutGrid className="w-4 h-4 mr-2" /> Browse Hub
             </TabsTrigger>
           </TabsList>
 
@@ -247,7 +247,7 @@ export default function CoursesLibrary() {
                   <History className="w-5 h-5 text-primary" />
                   <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">Continue Learning</h3>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                   {recentlyViewed.map(course => <CourseCard key={(course as any).id} course={course} compact />)}
                 </div>
               </section>
@@ -258,23 +258,23 @@ export default function CoursesLibrary() {
                 <Sparkles className="w-5 h-5 text-primary" />
                 <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">Tailored Insights</h3>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {loading ? <LoadingGrid count={3} /> : recommendedCourses.map(course => <CourseCard key={(course as any).id} course={course} highlight />)}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                {loading ? <LoadingGrid count={4} /> : recommendedCourses.map(course => <CourseCard key={(course as any).id} course={course} highlight />)}
               </div>
             </section>
           </TabsContent>
 
           <TabsContent value="trending" className="outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-               {loading ? <LoadingGrid count={6} /> : trendingCourses.map((course, idx) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
+               {loading ? <LoadingGrid count={8} /> : trendingCourses.map((course, idx) => (
                  <CourseCard key={(course as any).id} course={course} rank={idx + 1} />
                ))}
             </div>
           </TabsContent>
 
           <TabsContent value="all" className="outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-               {loading ? <LoadingGrid count={6} /> : sortedAndFilteredCourses.length === 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+               {loading ? <LoadingGrid count={12} /> : sortedAndFilteredCourses.length === 0 ? (
                  <div className="col-span-full py-40 text-center opacity-30 flex flex-col items-center gap-6">
                     <div className="w-24 h-24 bg-secondary rounded-full flex items-center justify-center">
                       <BookMarked className="w-12 h-12" />
@@ -338,7 +338,7 @@ function CourseCard({ course, compact, highlight, rank }: { course: any, compact
           </div>
           
           <div className="space-y-3">
-            <h3 className={cn("text-3xl font-black leading-none tracking-tighter italic uppercase", highlight ? "text-white" : "text-foreground")}>
+            <h3 className={cn("text-2xl md:text-3xl font-black leading-tight tracking-tighter italic uppercase", highlight ? "text-white" : "text-foreground")}>
               {course.title}
             </h3>
             <div className={cn(
@@ -352,7 +352,7 @@ function CourseCard({ course, compact, highlight, rank }: { course: any, compact
 
         {!compact && (
           <div className="flex items-center justify-between mt-10 pt-8 border-t border-current/10">
-            <span className="text-2xl font-black italic">{course.price || '₹2,500'}</span>
+            <span className="text-xl md:text-2xl font-black italic">{course.price || '₹2,500'}</span>
             <div className={cn(
               "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-500",
               highlight ? "bg-white text-primary" : "bg-secondary text-primary group-hover:bg-primary group-hover:text-white group-hover:rotate-45"
@@ -370,7 +370,7 @@ function LoadingGrid({ count }: { count: number }) {
   return (
     <>
       {[...Array(count)].map((_, i) => (
-        <div key={i} className="h-64 bg-secondary rounded-[3rem] animate-pulse" />
+        <div key={i} className="h-72 bg-secondary rounded-[3rem] animate-pulse" />
       ))}
     </>
   );
