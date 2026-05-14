@@ -60,7 +60,7 @@ export default function MyLearningTracksPage() {
           </Button>
           <div className="space-y-1">
             <h1 className="text-3xl md:text-5xl font-black text-foreground tracking-tighter leading-none italic uppercase">Active Tracks</h1>
-            <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Premium Subscriptions</p>
+            <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Signed-up Courses</p>
           </div>
         </div>
       </header>
