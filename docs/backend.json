@@ -98,6 +98,22 @@
       },
       "required": ["title", "tutor", "startTime", "status"]
     },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "Proprietary PDFs and notes for students.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "courseId": { "type": "string" },
+        "batchId": { "type": "string" },
+        "description": { "type": "string" },
+        "fileSize": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "fileUrl", "courseId"]
+    },
     "SecurityLog": {
       "title": "SecurityLog",
       "description": "Audit logs for suspicious activity and security events.",
@@ -177,6 +193,10 @@
     "/sessions/{sessionId}": {
       "schema": "Session",
       "description": "Live and recorded classes."
+    },
+    "/studyMaterials/{materialId}": {
+      "schema": "StudyMaterial",
+      "description": "Notes and PDFs for academic modules."
     },
     "/securityLogs/{logId}": {
       "schema": "SecurityLog",

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -29,7 +30,8 @@ import {
   CheckCircle2,
   Video,
   Camera,
-  Image as ImageIcon
+  Image as ImageIcon,
+  BookMarked
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -370,6 +372,7 @@ export default function SuperuserDashboard() {
               <AdminActionCard onClick={() => router.push('/admin/batches')} icon={<Users className="w-6 h-6" />} title="Batches" description="Class synchronization" />
               <AdminActionCard onClick={() => router.push('/admin/sessions')} icon={<Video className="w-6 h-6" />} title="Live Hub" description="Meet & Scheduling" highlight />
               <AdminActionCard onClick={() => setIsCourseUploadOpen(true)} icon={<GraduationCap className="w-6 h-6" />} title="Add Course" description="New permanent tracks" />
+              <AdminActionCard onClick={() => router.push('/admin/resources')} icon={<BookMarked className="w-6 h-6" />} title="Resources" description="PDF & Note Hub" highlight />
               <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF cloud hosting" />
               <AdminActionCard onClick={() => setIsNotifyOpen(true)} icon={<Megaphone className="w-6 h-6" />} title="Broadcast" description="System alerts" />
             </div>
