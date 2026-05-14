@@ -276,20 +276,20 @@ export default function SuperuserDashboard() {
         </header>
 
         <Tabs defaultValue="stats" className="space-y-12">
-          <TabsList className="bg-secondary p-1 rounded-full w-fit">
+          <TabsList className="bg-secondary p-1.5 rounded-full w-fit mb-8">
             <TabsTrigger value="stats" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8">Insights</TabsTrigger>
             <TabsTrigger value="users" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8">User Control</TabsTrigger>
             <TabsTrigger value="content" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8">Modules</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="stats" className="space-y-12 outline-none">
+          <TabsContent value="stats" className="mt-0 outline-none">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <StatCard label="Recovery Rate" value={`${stats.recoveryRate}%`} trend="Checkouts" icon={<RefreshCw className="w-5 h-5" />} />
               <StatCard label="Potential Leads" value={stats.totalLeads} trend="Intent Tracking" icon={<TrendingUp className="w-5 h-5" />} />
               <StatCard label="Abandoned Carts" value={stats.abandonedCount} trend="Pending" icon={<AlertCircle className="w-5 h-5" />} />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-1 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-1 gap-8 mt-12">
               <Card className="border-none rounded-[2.5rem] bg-card shadow-sm p-8 space-y-8">
                 <div className="flex items-center justify-between">
                   <div>
@@ -319,8 +319,8 @@ export default function SuperuserDashboard() {
             </div>
           </TabsContent>
 
-          <TabsContent value="users" className="space-y-8 outline-none animate-in fade-in duration-500">
-            <div className="flex items-center justify-between gap-4">
+          <TabsContent value="users" className="mt-0 outline-none animate-in fade-in duration-500">
+            <div className="flex items-center justify-between gap-4 mb-8">
               <div className="relative group flex-1 max-w-md">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input 
@@ -365,7 +365,7 @@ export default function SuperuserDashboard() {
             </div>
           </TabsContent>
 
-          <TabsContent value="content" className="outline-none animate-in fade-in duration-500">
+          <TabsContent value="content" className="mt-0 outline-none animate-in fade-in duration-500">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <AdminActionCard onClick={() => router.push('/admin/batches')} icon={<Users className="w-6 h-6" />} title="Batches" description="Class synchronization" />
               <AdminActionCard onClick={() => router.push('/admin/sessions')} icon={<Video className="w-6 h-6" />} title="Live Hub" description="Meet & Scheduling" highlight />

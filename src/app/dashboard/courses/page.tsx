@@ -227,8 +227,8 @@ export default function CoursesLibrary() {
           </div>
         </section>
 
-        <Tabs defaultValue="all" className="space-y-16">
-          <TabsList className="bg-secondary/50 p-1.5 rounded-full w-full max-w-2xl mx-auto lg:mx-0 shadow-inner overflow-x-auto no-scrollbar flex">
+        <Tabs defaultValue="all" className="space-y-12">
+          <TabsList className="bg-secondary/50 p-1.5 rounded-full w-full max-w-2xl mx-auto lg:mx-0 shadow-inner overflow-x-auto no-scrollbar flex mb-8">
             <TabsTrigger value="foryou" className="flex-1 min-w-max rounded-full font-black uppercase text-[10px] tracking-[0.2em] h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all shadow-sm">
               <Sparkles className="w-4 h-4 mr-2" /> For You
             </TabsTrigger>
@@ -240,7 +240,7 @@ export default function CoursesLibrary() {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="foryou" className="space-y-16 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <TabsContent value="foryou" className="space-y-16 mt-0 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
             {recentlyViewed.length > 0 && (
               <section className="space-y-8">
                 <div className="flex items-center gap-3 px-1">
@@ -264,7 +264,7 @@ export default function CoursesLibrary() {
             </section>
           </TabsContent>
 
-          <TabsContent value="trending" className="outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <TabsContent value="trending" className="mt-0 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
                {loading ? <LoadingGrid count={8} /> : trendingCourses.map((course, idx) => (
                  <CourseCard key={(course as any).id} course={course} rank={idx + 1} />
@@ -272,7 +272,7 @@ export default function CoursesLibrary() {
             </div>
           </TabsContent>
 
-          <TabsContent value="all" className="outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <TabsContent value="all" className="mt-0 outline-none animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                {loading ? <LoadingGrid count={12} /> : sortedAndFilteredCourses.length === 0 ? (
                  <div className="col-span-full py-40 text-center opacity-30 flex flex-col items-center gap-6">

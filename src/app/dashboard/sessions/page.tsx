@@ -125,12 +125,12 @@ export default function SessionsLibrary() {
           </div>
         </div>
 
-        <Tabs defaultValue="all" className="space-y-16">
-          <TabsList className="bg-secondary/50 p-1.5 rounded-full h-16 w-full lg:w-auto overflow-x-auto no-scrollbar flex shadow-inner">
-            <TabsTrigger value="all" className="flex-1 lg:flex-none rounded-full px-10 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Library Hub</TabsTrigger>
-            <TabsTrigger value="live" className="flex-1 lg:flex-none rounded-full px-10 min-w-max data-[state=active]:bg-red-500 data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Live Nodes</TabsTrigger>
-            <TabsTrigger value="recorded" className="flex-1 lg:flex-none rounded-full px-10 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Archives</TabsTrigger>
-            <TabsTrigger value="upcoming" className="flex-1 lg:flex-none rounded-full px-10 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Upcoming</TabsTrigger>
+        <Tabs defaultValue="all" className="space-y-4">
+          <TabsList className="bg-secondary/50 p-1.5 rounded-full h-16 w-full lg:w-auto overflow-x-auto no-scrollbar flex shadow-inner mb-8">
+            <TabsTrigger value="all" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Library Hub</TabsTrigger>
+            <TabsTrigger value="live" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-red-500 data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Live Nodes</TabsTrigger>
+            <TabsTrigger value="recorded" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Archives</TabsTrigger>
+            <TabsTrigger value="upcoming" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Upcoming</TabsTrigger>
           </TabsList>
 
           {loading ? (
@@ -140,7 +140,7 @@ export default function SessionsLibrary() {
               ))}
             </div>
           ) : (
-            <div className="mt-0 outline-none">
+            <div className="outline-none">
               <TabsContent value="all" className="mt-0">
                 <SessionGrid sessions={filteredSessions} />
               </TabsContent>
