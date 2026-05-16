@@ -31,7 +31,9 @@ import {
   Video,
   Camera,
   Image as ImageIcon,
-  BookMarked
+  BookMarked,
+  Trash2,
+  UserX
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -54,6 +56,7 @@ import {
   limit,
   doc,
   updateDoc,
+  deleteDoc,
   serverTimestamp
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -100,6 +103,8 @@ export default function SuperuserDashboard() {
   const { data: leads } = useCollection(db ? collection(db, 'leads') : null);
   const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
   const { data: purchases } = useCollection(db ? collection(db, 'purchases') : null);
+  const { data: courses } = useCollection(db ? collection(db, 'courses') : null);
+  const { data: exams } = useCollection(db ? collection(db, 'exams') : null);
 
   useEffect(() => {
     setMounted(true);
@@ -159,6 +164,28 @@ export default function SuperuserDashboard() {
         updatedAt: new Date().toISOString()
       });
       toast({ title: "Role Updated", description: "User is now a teacher." });
+    } catch (e) {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `users/${userId}`, operation: 'update' }));
+    }
+  };
+
+  const handleDeleteItem = async (col: string, id: string) => {
+    if (!db || !confirm(`Permanently remove this ${col.slice(0, -1)}?`)) return;
+    try {
+      await deleteDoc(doc(db, col, id));
+      toast({ title: "Item Removed", description: "The record has been purged forever." });
+    } catch (e) {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `${col}/${id}`, operation: 'delete' }));
+    }
+  };
+
+  const handleResetAvatar = async (userId: string) => {
+    if (!db || !confirm('Remove this user\'s custom avatar?')) return;
+    try {
+      await updateDoc(doc(db, 'users', userId), {
+        photoUrl: ''
+      });
+      toast({ title: "Avatar Removed" });
     } catch (e) {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `users/${userId}`, operation: 'update' }));
     }
@@ -287,6 +314,7 @@ export default function SuperuserDashboard() {
             <TabsTrigger value="stats" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8 h-12">Insights</TabsTrigger>
             <TabsTrigger value="users" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8 h-12">User Control</TabsTrigger>
             <TabsTrigger value="content" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8 h-12">Modules</TabsTrigger>
+            <TabsTrigger value="manager" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8 h-12">Asset Manager</TabsTrigger>
           </TabsList>
 
           <TabsContent value="stats" className="mt-0 outline-none">
@@ -366,6 +394,17 @@ export default function SuperuserDashboard() {
                         Promote to Teacher
                       </Button>
                     )}
+                    {u.photoUrl && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleResetAvatar(u.id)}
+                        className="h-10 w-10 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20"
+                        title="Remove Avatar"
+                      >
+                        <UserX className="w-4 h-4" />
+                      </Button>
+                    )}
                   </div>
                 </Card>
               ))}
@@ -380,6 +419,79 @@ export default function SuperuserDashboard() {
               <AdminActionCard onClick={() => router.push('/admin/resources')} icon={<BookMarked className="w-6 h-6" />} title="Resources" description="PDF & Note Hub" highlight />
               <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF Supabase hosting" />
               <AdminActionCard onClick={() => setIsNotifyOpen(true)} icon={<Megaphone className="w-6 h-6" />} title="Broadcast" description="System alerts" />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="manager" className="mt-0 space-y-12 animate-in fade-in duration-500">
+            <section className="space-y-6">
+               <div className="flex items-center justify-between px-1">
+                 <div className="flex items-center gap-3">
+                   <GraduationCap className="w-5 h-5 text-primary" />
+                   <h3 className="text-xl font-black italic uppercase">Course Tracks</h3>
+                 </div>
+               </div>
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                 {courses?.map((c: any) => (
+                   <Card key={c.id} className="p-6 bg-card border border-border rounded-3xl flex items-center justify-between group hover:border-primary/30 transition-all">
+                      <div className="flex items-center gap-4 overflow-hidden">
+                        <div className="w-12 h-12 rounded-xl overflow-hidden bg-secondary relative shrink-0">
+                          <img src={c.thumbnailUrl} className="w-full h-full object-cover" />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-sm truncate uppercase">{c.title}</h4>
+                          <p className="text-[10px] font-black text-primary uppercase tracking-widest">{c.targetExam}</p>
+                        </div>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleDeleteItem('courses', c.id)}
+                        className="h-10 w-10 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                   </Card>
+                 ))}
+               </div>
+            </section>
+
+            <section className="space-y-6">
+               <div className="flex items-center justify-between px-1">
+                 <div className="flex items-center gap-3">
+                   <FileText className="w-5 h-5 text-primary" />
+                   <h3 className="text-xl font-black italic uppercase">Published Exams</h3>
+                 </div>
+                 <Button variant="link" onClick={() => router.push('/admin/exam-generator')} className="text-xs font-black uppercase text-primary">Add New</Button>
+               </div>
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                 {exams?.map((e: any) => (
+                   <Card key={e.id} className="p-6 bg-card border border-border rounded-3xl flex items-center justify-between group hover:border-primary/30 transition-all">
+                      <div className="flex items-center gap-4 overflow-hidden">
+                        <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                          <FileText className="w-6 h-6 text-primary" />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-sm truncate uppercase">{e.title}</h4>
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase">{e.durationMinutes} Min • {e.totalMarks} Marks</p>
+                        </div>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleDeleteItem('exams', e.id)}
+                        className="h-10 w-10 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                   </Card>
+                 ))}
+               </div>
+            </section>
+
+            <div className="p-8 bg-secondary/50 rounded-[2.5rem] border border-dashed border-border text-center">
+               <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
+                 Resources & Sessions can be managed on their respective hubs from the Modules tab.
+               </p>
             </div>
           </TabsContent>
         </Tabs>
