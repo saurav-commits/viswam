@@ -29,6 +29,7 @@ import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, query, limit, orderBy, doc, where } from 'firebase/firestore';
 import { DailyQuiz } from '@/components/DailyQuiz';
 import { Skeleton } from '@/components/ui/skeleton';
+import { supabase } from '@/lib/supabase';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -41,6 +42,12 @@ function DashboardContent() {
 
   const [liveTodayTime, setLiveTodayTime] = useState<number>(0);
   const [mounted, setMounted] = useState(false);
+  
+  // Supabase Data States
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [courses, setCourses] = useState<any[]>([]);
+  const [exams, setExams] = useState<any[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
 
   const isAdmin = useMemo(() => {
     return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
@@ -57,7 +64,28 @@ function DashboardContent() {
     if (isAdmin && !isPreview) {
       router.replace('/admin');
     }
+
+    // Fetch permanent academic data from Supabase
+    fetchAcademicData();
   }, [user, authLoading, router, isAdmin, isPreview]);
+
+  const fetchAcademicData = async () => {
+    setDataLoading(true);
+    try {
+      const [sessionsRes, coursesRes, examsRes] = await Promise.all([
+        supabase.from('sessions').select('*').order('start_time', { ascending: false }).limit(2),
+        supabase.from('courses').select('*').order('created_at', { ascending: false }).limit(4),
+        supabase.from('exams').select('*').order('created_at', { ascending: false }).limit(4)
+      ]);
+      setSessions(sessionsRes.data || []);
+      setCourses(coursesRes.data || []);
+      setExams(examsRes.data || []);
+    } catch (e) {
+      console.error("Supabase Sync Error:", e);
+    } finally {
+      setDataLoading(false);
+    }
+  };
 
   const profileRef = useMemo(() => {
     if (!db || !user?.uid) return null;
@@ -91,30 +119,11 @@ function DashboardContent() {
     return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
-  // REAL-TIME QUERIES (Using onSnapshot for instant discovery)
-  const sessionsQuery = useMemo(() => {
-    if (!db) return null;
-    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(5));
-  }, [db]);
-
-  const coursesQuery = useMemo(() => {
-    if (!db) return null;
-    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(4));
-  }, [db]);
-
-  const testsQuery = useMemo(() => {
-    if (!db) return null;
-    return query(collection(db, 'exams'), orderBy('createdAt', 'desc'), limit(4));
-  }, [db]);
-
   const testResultsQuery = useMemo(() => {
     if (!db || !user?.uid) return null;
     return query(collection(db, 'testResults'), where('userId', '==', user.uid), limit(50));
   }, [db, user?.uid]);
 
-  const { data: dbSessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
-  const { data: dbCourses, loading: coursesLoading } = useCollection(db ? coursesQuery : null);
-  const { data: dbTests, loading: testsLoading } = useCollection(db ? testsQuery : null);
   const { data: userResults } = useCollection(db ? testResultsQuery : null);
 
   const mockRank = useMemo(() => {
@@ -150,7 +159,7 @@ function DashboardContent() {
           <div className="space-y-4">
             <div className="flex items-center gap-3 text-primary font-black uppercase tracking-[0.3em] text-[10px]">
               <LayoutDashboard className="w-4 h-4" />
-              Intelligence Feed • Persistent Data
+              Intelligence Feed • Supabase Persistent Data
             </div>
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-headline font-black text-foreground tracking-tighter leading-none italic">
               Hello, {firstName}!
@@ -158,7 +167,7 @@ function DashboardContent() {
             <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-2xl leading-relaxed">
               {isPreview 
                 ? "Exploring the high-performance real-time environment." 
-                : "Your specialized academic nodes are synchronized. All tracks are now live."}
+                : "Your specialized academic nodes are synchronized from the durable master database."}
             </p>
           </div>
           
@@ -223,7 +232,7 @@ function DashboardContent() {
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-8">
-                {sessionsLoading ? (
+                {dataLoading ? (
                   [1, 2].map((i) => (
                     <div key={i} className="p-10 bg-secondary rounded-[3rem] space-y-8 animate-pulse">
                       <Skeleton className="aspect-video w-full rounded-[2rem]" />
@@ -234,8 +243,10 @@ function DashboardContent() {
                       <Skeleton className="h-16 w-full rounded-2xl" />
                     </div>
                   ))
+                ) : sessions.length === 0 ? (
+                  <p className="text-sm text-muted-foreground italic px-2">No active sessions found.</p>
                 ) : (
-                  dbSessions?.slice(0, 2).map((session: any, idx) => (
+                  sessions.map((session: any, idx) => (
                     <Card key={session.id} className={cn(
                       "border-none rounded-[3rem] overflow-hidden group transition-all duration-700 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.05)] hover:-translate-y-3 hover:shadow-2xl h-full flex flex-col", 
                       idx % 2 === 0 ? "bg-[#C7D2FE]" : "bg-[#EE8B60]"
@@ -243,8 +254,8 @@ function DashboardContent() {
                       <CardContent className="p-8 md:p-10 space-y-8 flex flex-col h-full">
                         <Link href={`/dashboard/sessions/${session.id}`} className="block">
                           <div className="bg-white/95 rounded-[2.5rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-lg group-hover:scale-[1.03] transition-all duration-700">
-                            {session.thumbnailUrl ? (
-                              <Image src={session.thumbnailUrl} alt={session.title} fill sizes="(max-width: 768px) 100vw, 400px" className="object-cover" unoptimized />
+                            {session.thumbnail_url ? (
+                              <Image src={session.thumbnail_url} alt={session.title} fill sizes="(max-width: 768px) 100vw, 400px" className="object-cover" unoptimized />
                             ) : (
                               <Activity className="w-12 h-12 text-slate-900 opacity-20" />
                             )}
@@ -273,7 +284,7 @@ function DashboardContent() {
                 <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Active Tracks</h2>
               </div>
               <div className="grid grid-cols-1 gap-6">
-                {coursesLoading ? (
+                {dataLoading ? (
                   [1, 2].map(i => (
                     <div key={i} className="h-56 p-10 bg-secondary rounded-[3rem] space-y-10">
                       <div className="space-y-3">
@@ -283,12 +294,14 @@ function DashboardContent() {
                       <Skeleton className="h-16 w-full rounded-2xl" />
                     </div>
                   ))
+                ) : courses.length === 0 ? (
+                   <p className="text-sm text-muted-foreground italic px-2">No courses available.</p>
                 ) : (
-                  dbCourses?.map((course: any, idx: number) => (
+                  courses.map((course: any, idx: number) => (
                     <Card key={course.id} className="border-none rounded-[3rem] p-8 space-y-8 relative overflow-hidden group min-h-[220px] transition-all duration-500 shadow-xl hover:-translate-y-2 hover:shadow-2xl" style={{ backgroundColor: idx % 2 === 0 ? '#C7D2FE' : '#8AC7FF' }}>
                       <div className="relative z-10 space-y-3">
                         <div className="bg-slate-900/10 px-4 py-1 rounded-full inline-block">
-                           <h4 className="font-black text-slate-900 text-lg tracking-tighter uppercase italic">{course.targetExam}</h4>
+                           <h4 className="font-black text-slate-900 text-lg tracking-tighter uppercase italic">{course.target_exam}</h4>
                         </div>
                         <p className="text-slate-900 text-xl font-black leading-tight tracking-tight mt-2 line-clamp-2">{course.title}</p>
                       </div>
@@ -310,10 +323,12 @@ function DashboardContent() {
                 <Link href="/dashboard/exams" className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] hover:text-primary transition-colors">Portal</Link>
               </div>
               <div className="space-y-4">
-                {testsLoading ? (
+                {dataLoading ? (
                   [1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-[2rem]" />)
+                ) : exams.length === 0 ? (
+                  <p className="text-sm text-muted-foreground italic px-2">No exams found.</p>
                 ) : (
-                  dbTests?.map((test: any, idx) => (
+                  exams.map((test: any, idx) => (
                     <Link key={test.id} href="/dashboard/exams" className="block tap-highlight-none">
                       <div className={cn(
                         "rounded-[2rem] p-6 flex items-center justify-between gap-4 transition-all duration-500 hover:scale-[1.03] shadow-sm hover:shadow-xl", 
@@ -327,7 +342,7 @@ function DashboardContent() {
                             <h4 className="font-black text-slate-900 text-base leading-tight truncate uppercase italic tracking-tighter">{test.title}</h4>
                             <div className="flex items-center gap-3 mt-1">
                               <p className="text-slate-900 text-[8px] font-black uppercase tracking-[0.2em] opacity-60 flex items-center gap-1">
-                                <Clock className="w-3 h-3" /> {test.durationMinutes} MIN
+                                <Clock className="w-3 h-3" /> {test.duration_minutes} MIN
                               </p>
                             </div>
                           </div>
