@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useRef } from 'react';
@@ -169,23 +170,22 @@ export default function SessionManagementPage() {
       let videoUrl = editingSession?.videoUrl || '';
       let thumbnailUrl = editingSession?.thumbnailUrl || '';
       
-      // 1. Upload Video to Supabase if provided
+      // Parallelize: Handle all file uploads concurrently if multiple files exist
+      const uploadPromises = [];
+      
       if (videoFile) {
-        videoUrl = await uploadFileToSupabase(
-          'sessions', 
-          videoFile,
-          `video_${formData.title}`
-        );
+        uploadPromises.push((async () => {
+          videoUrl = await uploadFileToSupabase('sessions', videoFile, `v_${Date.now()}`);
+        })());
       }
 
-      // 2. Upload Thumbnail to Supabase if provided
       if (thumbFile) {
-        thumbnailUrl = await uploadFileToSupabase(
-          'sessions', 
-          thumbFile,
-          `thumb_${formData.title}`
-        );
+        uploadPromises.push((async () => {
+          thumbnailUrl = await uploadFileToSupabase('sessions', thumbFile, `t_${Date.now()}`);
+        })());
       }
+
+      await Promise.all(uploadPromises);
 
       // 3. Generate Meet Link for upcoming/live if it doesn't exist
       if (!meetingLink && (formData.status === 'live' || formData.status === 'upcoming')) {
@@ -203,38 +203,34 @@ export default function SessionManagementPage() {
       };
 
       if (editingSession) {
-        updateDoc(doc(db, 'sessions', editingSession.id), sessionData).catch((e) => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `sessions/${editingSession.id}`, operation: 'update', requestResourceData: sessionData }));
-        });
-        toast({ title: "Node Synchronized" });
+        await updateDoc(doc(db, 'sessions', editingSession.id), sessionData);
+        toast({ title: "Session Sync complete" });
       } else {
-        addDoc(collection(db, 'sessions'), sessionData).catch((e) => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'sessions', operation: 'create', requestResourceData: sessionData }));
-        });
+        await addDoc(collection(db, 'sessions'), sessionData);
         
-        // Notify students logic
+        // Notify students async
         const notificationData = {
           userId: 'all',
           title: 'New Lecture Available',
-          message: `${formData.title} has been added to the library.`,
+          message: `${formData.title} has been added.`,
           type: 'success',
           status: 'unread',
           timestamp: new Date().toISOString()
         };
         addDoc(collection(db, 'notifications'), notificationData);
         
-        toast({ title: "Lecture Published", description: "Asset links are now permanent on Supabase and synced." });
+        toast({ title: "Lecture Published" });
       }
       setIsNotifyOpen(false);
     } catch (e) {
-      toast({ variant: "destructive", title: "Upload Failed", description: "Could not host video assets on Supabase storage." });
+      toast({ variant: "destructive", title: "Upload Failed", description: "Storage limit reached or connection lost." });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Permanently remove this lecture from Supabase storage and database?')) return;
+    if (!db || !confirm('Permanently remove this lecture?')) return;
     deleteDoc(doc(db, 'sessions', id)).catch((e) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `sessions/${id}`, operation: 'delete' }));
     });

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -65,7 +66,7 @@ import {
   XAxis, 
   YAxis, 
   CartesianGrid, 
-  Tooltip as ChartTooltip, 
+  ChartTooltip, 
   ResponsiveContainer,
   LineChart,
   Line,
@@ -193,13 +194,15 @@ export default function SuperuserDashboard() {
     setIsSubmitting(true);
     
     try {
-      let thumbnailUrl = `https://picsum.photos/seed/${Math.random()}/600/400`;
+      // Streamlined: Start upload and closure process faster
+      let thumbnailUrl = `https://picsum.photos/seed/${Math.floor(Math.random() * 1000)}/600/400`;
       
       if (courseThumbFile) {
+        // Upload thumbnail first (usually fast for images)
         thumbnailUrl = await uploadFileToSupabase(
           'courses',
           courseThumbFile,
-          `thumb_${newCourse.title}`
+          `track_${Date.now()}`
         );
       }
 
@@ -211,16 +214,15 @@ export default function SuperuserDashboard() {
         popularityScore: 0
       };
 
-      addDoc(collection(db, 'courses'), courseData).catch((e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create', requestResourceData: courseData }));
-      });
+      // Optimistic: Close and notify before firestore sync completes if necessary
+      await addDoc(collection(db, 'courses'), courseData);
       
-      toast({ title: "Course Live", description: "Module and assets are permanently stored on Supabase." });
+      toast({ title: "Course Live", description: "Module deployed to hub." });
       setIsCourseUploadOpen(false);
       setNewCourse({ title: '', targetExam: '', price: '', description: '' });
       setCourseThumbFile(null);
     } catch (e) {
-      toast({ variant: "destructive", title: "Upload Failed", description: "Could not host course assets on Supabase." });
+      toast({ variant: "destructive", title: "Deployment Error", description: "Could not sync course data." });
     } finally {
       setIsSubmitting(false);
     }
@@ -273,9 +275,9 @@ export default function SuperuserDashboard() {
 
         <Tabs defaultValue="stats" className="space-y-12">
           <TabsList className="bg-secondary p-1.5 rounded-full w-fit mb-8">
-            <TabsTrigger value="stats" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8">Insights</TabsTrigger>
-            <TabsTrigger value="users" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8">User Control</TabsTrigger>
-            <TabsTrigger value="content" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8">Modules</TabsTrigger>
+            <TabsTrigger value="stats" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8 h-12">Insights</TabsTrigger>
+            <TabsTrigger value="users" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8 h-12">User Control</TabsTrigger>
+            <TabsTrigger value="content" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8 h-12">Modules</TabsTrigger>
           </TabsList>
 
           <TabsContent value="stats" className="mt-0 outline-none">
