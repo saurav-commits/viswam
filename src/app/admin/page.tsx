@@ -58,7 +58,8 @@ import {
   doc,
   updateDoc,
   deleteDoc,
-  serverTimestamp
+  serverTimestamp,
+  onSnapshot
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -106,7 +107,7 @@ export default function SuperuserDashboard() {
   const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
   const { data: purchases } = useCollection(db ? collection(db, 'purchases') : null);
   
-  // Use state for Supabase-driven content
+  // Real-time courses from Firestore (Durable)
   const [courses, setCourses] = useState<any[]>([]);
   const [exams, setExams] = useState<any[]>([]);
   const [contentLoading, setContentLoading] = useState(true);
@@ -122,25 +123,19 @@ export default function SuperuserDashboard() {
     setIsAuthorized(hasAccess);
     if (!hasAccess) router.replace('/dashboard');
     
-    // Fetch permanent data from Supabase
-    fetchSupabaseData();
-  }, [user, authLoading, router]);
-
-  const fetchSupabaseData = async () => {
-    setContentLoading(true);
-    try {
-      const [coursesRes, examsRes] = await Promise.all([
-        supabase.from('courses').select('*').order('created_at', { ascending: false }),
-        supabase.from('exams').select('*').order('created_at', { ascending: false })
-      ]);
-      setCourses(coursesRes.data || []);
-      setExams(examsRes.data || []);
-    } catch (e) {
-      console.error("Supabase Fetch Error:", e);
-    } finally {
-      setContentLoading(false);
+    // Subscribe to durable records
+    if (db) {
+      const q = query(collection(db, 'courses'), orderBy('createdAt', 'desc'));
+      const unsubscribe = onSnapshot(q, (snapshot) => {
+        const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setCourses(docs);
+        setContentLoading(false);
+      }, (error) => {
+        console.error("Firestore Courses Sync Failed", error);
+      });
+      return () => unsubscribe();
     }
-  };
+  }, [user, authLoading, router, db]);
 
   const filteredUsers = useMemo(() => {
     if (!allUsers) return [];
@@ -193,15 +188,13 @@ export default function SuperuserDashboard() {
     }
   };
 
-  const handleDeleteItem = async (table: string, id: string) => {
-    if (!confirm(`Permanently remove this ${table.slice(0, -1)}?`)) return;
+  const handleDeleteItem = async (col: string, id: string) => {
+    if (!db || !confirm(`Permanently remove this ${col.slice(0, -1)}?`)) return;
     try {
-      const { error } = await supabase.from(table).delete().eq('id', id);
-      if (error) throw error;
-      toast({ title: "Item Removed", description: "The record has been purged from Supabase." });
-      fetchSupabaseData(); // Refresh list
+      await deleteDoc(doc(db, col, id));
+      toast({ title: "Item Removed", description: "The record has been purged from the master database." });
     } catch (e) {
-      toast({ variant: "destructive", title: "Deletion Failed", description: "Could not remove record from Supabase." });
+      toast({ variant: "destructive", title: "Deletion Failed", description: "Could not remove record." });
     }
   };
 
@@ -243,7 +236,7 @@ export default function SuperuserDashboard() {
 
   const handleAddCourse = async () => {
     if (!newCourse.title || !newCourse.targetExam) {
-      toast({ variant: "destructive", title: "Missing Information", description: "Title and Target Exam are required." });
+      window.alert("Validation Error: Title and Target Exam are required.");
       return;
     }
     
@@ -252,40 +245,47 @@ export default function SuperuserDashboard() {
     try {
       let thumbnailUrl = `https://picsum.photos/seed/${Math.floor(Math.random() * 1000)}/600/400`;
       
+      // 1. Storage Phase: Upload to Supabase
       if (courseThumbFile) {
-        thumbnailUrl = await uploadFileToSupabase(
-          'courses',
-          courseThumbFile,
-          `course_thumb_${Date.now()}`
-        );
+        try {
+          thumbnailUrl = await uploadFileToSupabase(
+            'courses',
+            courseThumbFile,
+            `course_thumb_${Date.now()}`
+          );
+        } catch (uploadErr: any) {
+          window.alert("Supabase Storage Error: " + uploadErr.message);
+          throw uploadErr;
+        }
       }
 
+      // 2. Database Phase: Record in Firestore (Durable)
       const courseData = {
         title: newCourse.title,
-        target_exam: newCourse.targetExam,
+        targetExam: newCourse.targetExam,
         price: newCourse.price || '₹2,500',
         description: newCourse.description,
-        thumbnail_url: thumbnailUrl,
-        popularity_score: 0,
-        created_at: new Date().toISOString()
+        thumbnailUrl: thumbnailUrl,
+        popularityScore: 0,
+        createdAt: new Date().toISOString()
       };
 
-      const { data, error } = await supabase.from('courses').insert(courseData).select();
+      if (!db) throw new Error("Firestore database instance not found.");
       
-      if (error) throw error;
+      await addDoc(collection(db, 'courses'), courseData);
 
       toast({ 
-        title: "Course Saved Forever", 
-        description: `Persistent record created in Supabase.` 
+        title: "Track Published", 
+        description: `Durable record created for ${newCourse.title}.` 
       });
       
       setIsCourseUploadOpen(false);
       setNewCourse({ title: '', targetExam: '', price: '', description: '' });
       setCourseThumbFile(null);
-      fetchSupabaseData(); // Refresh UI
     } catch (e: any) {
       console.error("Critical Deployment Error:", e);
-      toast({ variant: "destructive", title: "Persistence Failure", description: "Could not write to Supabase database." });
+      window.alert("Deployment Failed: " + e.message);
+      toast({ variant: "destructive", title: "Submission Failed", description: e.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -312,7 +312,7 @@ export default function SuperuserDashboard() {
             </div>
             <div className="space-y-1">
               <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Superuser</h1>
-              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Persistent Supabase Data • Node Active</p>
+              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Cloud Node: emr09147-create • Durable Feed</p>
             </div>
           </div>
           
@@ -454,7 +454,7 @@ export default function SuperuserDashboard() {
                <div className="flex items-center justify-between px-1">
                  <div className="flex items-center gap-3">
                    <GraduationCap className="w-5 h-5 text-primary" />
-                   <h3 className="text-xl font-black italic uppercase">Supabase Course Tracks</h3>
+                   <h3 className="text-xl font-black italic uppercase">Persistent Course Tracks</h3>
                  </div>
                </div>
                {contentLoading ? (
@@ -462,64 +462,24 @@ export default function SuperuserDashboard() {
                     {[1, 2, 3].map(i => <div key={i} className="h-24 bg-secondary rounded-3xl animate-pulse" />)}
                  </div>
                ) : courses.length === 0 ? (
-                 <p className="text-xs text-muted-foreground px-1">No durable records found in Supabase.</p>
+                 <p className="text-xs text-muted-foreground px-1">No durable records found in master database.</p>
                ) : (
                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                    {courses.map((c: any) => (
                      <Card key={c.id} className="p-6 bg-card border border-border rounded-3xl flex items-center justify-between group hover:border-primary/30 transition-all">
                         <div className="flex items-center gap-4 overflow-hidden">
                           <div className="w-12 h-12 rounded-xl overflow-hidden bg-secondary relative shrink-0">
-                            <img src={c.thumbnail_url} className="w-full h-full object-cover" />
+                            <img src={c.thumbnailUrl} className="w-full h-full object-cover" />
                           </div>
                           <div className="min-w-0">
                             <h4 className="font-bold text-sm truncate uppercase">{c.title}</h4>
-                            <p className="text-[10px] font-black text-primary uppercase tracking-widest">{c.target_exam}</p>
+                            <p className="text-[10px] font-black text-primary uppercase tracking-widest">{c.targetExam}</p>
                           </div>
                         </div>
                         <Button 
                           variant="ghost" 
                           size="icon" 
                           onClick={() => handleDeleteItem('courses', c.id)}
-                          className="h-10 w-10 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                     </Card>
-                   ))}
-                 </div>
-               )}
-            </section>
-
-            <section className="space-y-6">
-               <div className="flex items-center justify-between px-1">
-                 <div className="flex items-center gap-3">
-                   <FileText className="w-5 h-5 text-primary" />
-                   <h3 className="text-xl font-black italic uppercase">Supabase Exams</h3>
-                 </div>
-               </div>
-               {contentLoading ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {[1, 2, 3].map(i => <div key={i} className="h-24 bg-secondary rounded-3xl animate-pulse" />)}
-                 </div>
-               ) : exams.length === 0 ? (
-                 <p className="text-xs text-muted-foreground px-1">No durable exams found in Supabase.</p>
-               ) : (
-                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                   {exams.map((e: any) => (
-                     <Card key={e.id} className="p-6 bg-card border border-border rounded-3xl flex items-center justify-between group hover:border-primary/30 transition-all">
-                        <div className="flex items-center gap-4 overflow-hidden">
-                          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                            <FileText className="w-6 h-6 text-primary" />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="font-bold text-sm truncate uppercase">{e.title}</h4>
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase">{e.duration_minutes} Min • {e.total_marks} Marks</p>
-                          </div>
-                        </div>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleDeleteItem('exams', e.id)}
                           className="h-10 w-10 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -552,13 +512,13 @@ export default function SuperuserDashboard() {
       <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black italic uppercase">New Track (Supabase Record)</DialogTitle>
-            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Host durable academic assets on Supabase</p>
+            <DialogTitle className="text-2xl font-black italic uppercase">New Persistent Track</DialogTitle>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Deploy durable academic assets to cloud storage</p>
           </div>
           
           <div className="space-y-6">
             <div className="space-y-4">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Thumbnail Asset</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Thumbnail Asset (Required)</Label>
               <div 
                 className="relative aspect-video rounded-3xl bg-secondary border-2 border-dashed border-border flex flex-col items-center justify-center gap-3 group hover:border-primary/50 transition-all overflow-hidden"
               >
@@ -602,11 +562,11 @@ export default function SuperuserDashboard() {
             </div>
           </div>
 
-          <Button onClick={handleAddCourse} disabled={isSubmitting || !newCourse.title} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102">
+          <Button onClick={handleAddCourse} disabled={isSubmitting} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102">
             {isSubmitting ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>SAVING TO SUPABASE...</span>
+                <span>PUBLISHING CLOUD NODE...</span>
               </div>
             ) : "PUBLISH PERMANENTLY"}
           </Button>

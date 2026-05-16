@@ -2,12 +2,12 @@ import { createClient } from '@supabase/supabase-js';
 
 /**
  * Supabase Client Initialization
- * Project Ref: tjvlpqyujqdfzcvtxwpx
+ * Project: emr09147-create
  * 
- * Note: We are using the project URL and the Publishable API key provided.
+ * Note: Initializing with user-provided URL and Publishable Key.
  */
 
-const supabaseUrl = 'https://tjvlpqyujqdfzcvtxwpx.supabase.co';
+const supabaseUrl = 'https://emr09147-create.supabase.co';
 const supabaseAnonKey = 'sb_publishable_bPcmORyyHjAKUkzlNdtSSQ_Ve6LHuvw';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
