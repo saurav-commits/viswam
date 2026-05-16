@@ -1,9 +1,8 @@
-
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection, useStorage } from '@/firebase';
+import { useUser, useFirestore, useCollection } from '@/firebase';
 import { 
   ShieldCheck, 
   Loader2,
@@ -75,14 +74,13 @@ import {
 } from 'recharts';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { uploadFile } from '@/lib/storage';
+import { uploadFileToSupabase } from '@/lib/storage';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
-  const storage = useStorage();
   const router = useRouter();
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
@@ -97,7 +95,6 @@ export default function SuperuserDashboard() {
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
   const [newCourse, setNewCourse] = useState({ title: '', targetExam: '', price: '', description: '' });
   const [courseThumbFile, setCourseThumbFile] = useState<File | null>(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -192,18 +189,17 @@ export default function SuperuserDashboard() {
   };
 
   const handleAddCourse = async () => {
-    if (!db || !storage || !newCourse.title || !newCourse.targetExam) return;
+    if (!db || !newCourse.title || !newCourse.targetExam) return;
     setIsSubmitting(true);
     
     try {
       let thumbnailUrl = `https://picsum.photos/seed/${Math.random()}/600/400`;
       
       if (courseThumbFile) {
-        thumbnailUrl = await uploadFile(
-          storage, 
-          `courses/thumbnails/${Date.now()}_${courseThumbFile.name}`, 
-          courseThumbFile, 
-          setUploadProgress
+        thumbnailUrl = await uploadFileToSupabase(
+          'courses',
+          `thumbnails/${Date.now()}_${courseThumbFile.name}`, 
+          courseThumbFile
         );
       }
 
@@ -220,13 +216,12 @@ export default function SuperuserDashboard() {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create', requestResourceData: courseData }));
       });
       
-      toast({ title: "Course Live", description: "Module and assets are permanently stored." });
+      toast({ title: "Course Live", description: "Module and assets are permanently stored on Supabase." });
       setIsCourseUploadOpen(false);
       setNewCourse({ title: '', targetExam: '', price: '', description: '' });
       setCourseThumbFile(null);
-      setUploadProgress(0);
     } catch (e) {
-      toast({ variant: "destructive", title: "Upload Failed", description: "Could not upload assets." });
+      toast({ variant: "destructive", title: "Upload Failed", description: "Could not host course assets on Supabase." });
     } finally {
       setIsSubmitting(false);
     }
@@ -373,7 +368,7 @@ export default function SuperuserDashboard() {
               <AdminActionCard onClick={() => router.push('/admin/sessions')} icon={<Video className="w-6 h-6" />} title="Live Hub" description="Meet & Scheduling" highlight />
               <AdminActionCard onClick={() => setIsCourseUploadOpen(true)} icon={<GraduationCap className="w-6 h-6" />} title="Add Course" description="New permanent tracks" />
               <AdminActionCard onClick={() => router.push('/admin/resources')} icon={<BookMarked className="w-6 h-6" />} title="Resources" description="PDF & Note Hub" highlight />
-              <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF cloud hosting" />
+              <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp className="w-6 h-6" />} title="Exam Forge" description="PDF Supabase hosting" />
               <AdminActionCard onClick={() => setIsNotifyOpen(true)} icon={<Megaphone className="w-6 h-6" />} title="Broadcast" description="System alerts" />
             </div>
           </TabsContent>
@@ -399,13 +394,13 @@ export default function SuperuserDashboard() {
       <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black italic uppercase">New Persistent Track</DialogTitle>
+            <DialogTitle className="text-2xl font-black italic uppercase">New Track (Supabase)</DialogTitle>
             <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Configure module metadata</p>
           </div>
           
           <div className="space-y-6">
             <div className="space-y-4">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assets & Visuals</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assets & Visuals (Supabase Storage)</Label>
               <div 
                 className="relative aspect-video rounded-3xl bg-secondary border-2 border-dashed border-border flex flex-col items-center justify-center gap-3 group hover:border-primary/50 transition-all overflow-hidden"
               >
@@ -430,7 +425,7 @@ export default function SuperuserDashboard() {
                 className="w-full h-12 rounded-2xl border-primary/20 bg-primary/5 text-primary font-black uppercase tracking-widest text-[10px] flex items-center gap-2 hover:bg-primary/10"
               >
                 <ImageIcon className="w-4 h-4" />
-                Upload Course Thumbnail
+                Select Course Thumbnail
               </Button>
               <input 
                 type="file" 
@@ -441,16 +436,6 @@ export default function SuperuserDashboard() {
               />
             </div>
 
-            {isSubmitting && uploadProgress > 0 && (
-              <div className="space-y-1">
-                <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
-                   <span>Uploading Assets</span>
-                   <span>{Math.round(uploadProgress)}%</span>
-                </div>
-                <Progress value={uploadProgress} className="h-1" />
-              </div>
-            )}
-
             <div className="space-y-4">
               <Input placeholder="Course Title" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
               <Input placeholder="Target Exam (NEET, JEE, etc)" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} />
@@ -460,7 +445,7 @@ export default function SuperuserDashboard() {
           </div>
 
           <Button onClick={handleAddCourse} disabled={isSubmitting || !newCourse.title} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102">
-            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Deploy to Hub"}
+            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Deploy to Hub (Supabase)"}
           </Button>
         </DialogContent>
       </Dialog>

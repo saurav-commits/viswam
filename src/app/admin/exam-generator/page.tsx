@@ -15,18 +15,17 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { useFirestore, useStorage } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { collection, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { uploadFile } from '@/lib/storage';
+import { uploadFileToSupabase } from '@/lib/storage';
 
 export default function ExamForgePage() {
   const router = useRouter();
   const db = useFirestore();
-  const storage = useStorage();
   const { toast } = useToast();
   
   const pdfInputRef = useRef<HTMLInputElement>(null);
@@ -37,10 +36,6 @@ export default function ExamForgePage() {
   // Files
   const [paperFile, setPaperFile] = useState<File | null>(null);
   const [keyFile, setKeyFile] = useState<File | null>(null);
-  
-  // Progress
-  const [paperProgress, setPaperProgress] = useState(0);
-  const [keyProgress, setKeyProgress] = useState(0);
 
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState('60');
@@ -64,24 +59,22 @@ export default function ExamForgePage() {
   };
 
   const handleSaveExam = async () => {
-    if (!db || !storage || !paperFile || !keyFile || !title) return;
+    if (!db || !paperFile || !keyFile || !title) return;
     setIsSaving(true);
     
     try {
-      // 1. Upload Question Paper
-      const paperUrl = await uploadFile(
-        storage, 
-        `exams/papers/${Date.now()}_${paperFile.name}`, 
-        paperFile, 
-        setPaperProgress
+      // 1. Upload Question Paper to Supabase
+      const paperUrl = await uploadFileToSupabase(
+        'exams',
+        `papers/${Date.now()}_${paperFile.name}`, 
+        paperFile
       );
 
-      // 2. Upload Answer Key
-      const keyUrl = await uploadFile(
-        storage, 
-        `exams/keys/${Date.now()}_${keyFile.name}`, 
-        keyFile, 
-        setKeyProgress
+      // 2. Upload Answer Key to Supabase
+      const keyUrl = await uploadFileToSupabase(
+        'exams',
+        `keys/${Date.now()}_${keyFile.name}`, 
+        keyFile
       );
 
       const examData = {
@@ -103,10 +96,10 @@ export default function ExamForgePage() {
         }));
       });
 
-      toast({ title: 'Exam Published', description: 'Test is now live and stored permanently.' });
+      toast({ title: 'Exam Published', description: 'Test is now live and stored permanently on Supabase.' });
       router.push('/admin');
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Publishing Failed", description: "Could not host exam assets." });
+      toast({ variant: "destructive", title: "Publishing Failed", description: "Could not host exam assets on Supabase." });
     } finally {
       setIsSaving(false);
     }
@@ -120,7 +113,7 @@ export default function ExamForgePage() {
         </Button>
         <div className="space-y-0.5">
           <h1 className="text-2xl font-black text-foreground tracking-tight">Exam Forge</h1>
-          <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Permanent Document Test Creator</p>
+          <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Permanent Document Test Creator (Supabase Storage)</p>
         </div>
       </header>
 
@@ -176,7 +169,6 @@ export default function ExamForgePage() {
                          <span className="text-[10px] font-bold text-green-600 truncate flex-1">{paperFile.name}</span>
                          <Check className="w-4 h-4 text-green-500 ml-2" />
                       </div>
-                      {isSaving && <Progress value={paperProgress} className="h-1" />}
                     </div>
                   ) : (
                     <>
@@ -203,7 +195,6 @@ export default function ExamForgePage() {
                          <span className="text-[10px] font-bold text-green-600 truncate flex-1">{keyFile.name}</span>
                          <Check className="w-4 h-4 text-green-500 ml-2" />
                       </div>
-                      {isSaving && <Progress value={keyProgress} className="h-1" />}
                     </div>
                   ) : (
                     <>
@@ -218,8 +209,8 @@ export default function ExamForgePage() {
 
           <div className="p-6 bg-secondary rounded-[2rem] flex flex-col md:flex-row items-center justify-between gap-6">
              <div className="space-y-1 text-center md:text-left">
-               <h4 className="text-foreground font-black text-lg italic uppercase">Persistent Hosting</h4>
-               <p className="text-muted-foreground text-xs font-medium">Files will be hosted on Google Cloud for permanent access.</p>
+               <h4 className="text-foreground font-black text-lg italic uppercase">Supabase Cloud Hosting</h4>
+               <p className="text-muted-foreground text-xs font-medium">Files will be hosted on Supabase Storage for permanent access.</p>
              </div>
              <Button 
                onClick={handleSaveExam}
@@ -229,12 +220,12 @@ export default function ExamForgePage() {
                {isSaving ? (
                  <div className="flex items-center gap-2">
                    <Loader2 className="w-5 h-5 animate-spin" />
-                   <span className="text-xs uppercase tracking-widest">Uploading...</span>
+                   <span className="text-xs uppercase tracking-widest">Uploading to Supabase...</span>
                  </div>
                ) : (
                  <div className="flex items-center gap-2">
                    <UploadCloud className="w-5 h-5" />
-                   <span>PUBLISH TO CLOUD</span>
+                   <span>PUBLISH TO SUPABASE</span>
                  </div>
                )}
              </Button>

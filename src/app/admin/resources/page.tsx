@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -37,7 +36,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { useFirestore, useCollection, useStorage, useUser } from '@/firebase';
+import { useFirestore, useCollection, useUser } from '@/firebase';
 import { 
   collection, 
   addDoc, 
@@ -50,14 +49,13 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { uploadFile } from '@/lib/storage';
+import { uploadFileToSupabase } from '@/lib/storage';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
 export default function ResourceManagementPage() {
   const router = useRouter();
   const db = useFirestore();
-  const storage = useStorage();
   const { user, loading: authLoading } = useUser();
   const { toast } = useToast();
   
@@ -70,7 +68,6 @@ export default function ResourceManagementPage() {
   
   // File state
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -121,7 +118,6 @@ export default function ResourceManagementPage() {
 
   const handleOpenAdd = () => {
     setSelectedFile(null);
-    setUploadProgress(0);
     setFormData({
       title: '',
       subject: '',
@@ -133,7 +129,7 @@ export default function ResourceManagementPage() {
   };
 
   const handleSave = async () => {
-    if (!db || !storage || !formData.title || !formData.courseId || !selectedFile) {
+    if (!db || !formData.title || !formData.courseId || !selectedFile) {
       toast({ variant: "destructive", title: "Missing Data", description: "Ensure title, course, and PDF are selected." });
       return;
     }
@@ -141,9 +137,9 @@ export default function ResourceManagementPage() {
     setIsSubmitting(true);
 
     try {
-      // 1. Upload PDF to Firebase Storage
+      // 1. Upload PDF to Supabase Storage
       const storagePath = `materials/${Date.now()}_${selectedFile.name}`;
-      const fileUrl = await uploadFile(storage, storagePath, selectedFile, setUploadProgress);
+      const fileUrl = await uploadFileToSupabase('materials', storagePath, selectedFile);
 
       const materialData = {
         ...formData,
@@ -161,13 +157,12 @@ export default function ResourceManagementPage() {
         }));
       });
 
-      toast({ title: "Material Published", description: "Notes are now permanently hosted and synchronized." });
+      toast({ title: "Material Published", description: "Notes are now permanently hosted on Supabase and synchronized." });
       setIsDialogOpen(false);
     } catch (e) {
-      toast({ variant: "destructive", title: "Upload Failed", description: "Could not host PDF assets on cloud storage." });
+      toast({ variant: "destructive", title: "Upload Failed", description: "Could not host PDF assets on Supabase storage." });
     } finally {
       setIsSubmitting(false);
-      setUploadProgress(0);
     }
   };
 
@@ -199,7 +194,7 @@ export default function ResourceManagementPage() {
           </Button>
           <div className="space-y-1">
             <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Material Forge</h1>
-            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Proprietary PDF Hub</p>
+            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Proprietary PDF Hub (Supabase)</p>
           </div>
         </div>
 
@@ -276,8 +271,8 @@ export default function ResourceManagementPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-xl p-10 gap-8 shadow-2xl outline-none">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black italic uppercase">New Proprietary Resource</DialogTitle>
-            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Host academic documents securely</p>
+            <DialogTitle className="text-2xl font-black italic uppercase">New Resource (Supabase)</DialogTitle>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Host academic documents securely on Supabase Storage</p>
           </div>
           
           <div className="space-y-6">
@@ -303,15 +298,6 @@ export default function ResourceManagementPage() {
                   </>
                 )}
               </div>
-              {isSubmitting && uploadProgress > 0 && (
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] font-black uppercase text-primary">
-                    <span>Committing to Cloud</span>
-                    <span>{Math.round(uploadProgress)}%</span>
-                  </div>
-                  <Progress value={uploadProgress} className="h-1.5" />
-                </div>
-              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -371,7 +357,12 @@ export default function ResourceManagementPage() {
             disabled={isSubmitting || !formData.title || !formData.courseId || !selectedFile} 
             className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102"
           >
-            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "PUBLISH PERMANENTLY"}
+            {isSubmitting ? (
+              <div className="flex items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>UPLOADING TO SUPABASE...</span>
+              </div>
+            ) : "PUBLISH TO SUPABASE"}
           </Button>
         </DialogContent>
       </Dialog>

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useStorage, useAuth } from '@/firebase';
+import { useUser, useFirestore, useDoc, useAuth } from '@/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { updateProfile, sendPasswordResetEmail } from 'firebase/auth';
 import { 
@@ -28,13 +28,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
 import { Progress } from '@/components/ui/progress';
-import { uploadFile } from '@/lib/storage';
+import { uploadFileToSupabase } from '@/lib/storage';
 import Link from 'next/link';
 
 export default function EditProfilePage() {
   const { user, loading: userLoading } = useUser();
   const db = useFirestore();
-  const storage = useStorage();
   const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -55,7 +54,6 @@ export default function EditProfilePage() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
 
   useEffect(() => {
     if (user && profile) {
@@ -75,20 +73,19 @@ export default function EditProfilePage() {
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !storage || !user) return;
+    if (!file || !user) return;
 
     try {
       setIsSubmitting(true);
-      const path = `users/${user.uid}/avatars/${Date.now()}_${file.name}`;
-      const downloadUrl = await uploadFile(storage, path, file, setUploadProgress);
+      const path = `${user.uid}/${Date.now()}_${file.name}`;
+      const downloadUrl = await uploadFileToSupabase('avatars', path, file);
       
       setFormData(prev => ({ ...prev, photoUrl: downloadUrl }));
-      toast({ title: "Image Uploaded", description: "Your new avatar is ready." });
+      toast({ title: "Image Uploaded", description: "Avatar hosted on Supabase." });
     } catch (error) {
-      toast({ variant: "destructive", title: "Upload Failed", description: "Could not save profile image." });
+      toast({ variant: "destructive", title: "Upload Failed", description: "Could not save avatar to Supabase." });
     } finally {
       setIsSubmitting(false);
-      setUploadProgress(0);
     }
   };
 
@@ -169,7 +166,7 @@ export default function EditProfilePage() {
         </Link>
         <div className="flex-1 text-center pr-8">
            <h1 className="text-xl font-headline font-black italic uppercase tracking-tight">Edit Identity</h1>
-           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Profile Configuration</p>
+           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Supabase Integration Active</p>
         </div>
       </header>
 
@@ -195,13 +192,6 @@ export default function EditProfilePage() {
               onChange={handleFileChange} 
             />
           </div>
-          
-          {uploadProgress > 0 && (
-            <div className="w-full max-w-[150px] space-y-2">
-               <Progress value={uploadProgress} className="h-1.5" />
-               <p className="text-[8px] font-black text-center text-primary uppercase tracking-widest">Syncing Asset...</p>
-            </div>
-          )}
         </div>
 
         <section className="space-y-10">

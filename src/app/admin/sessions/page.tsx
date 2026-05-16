@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useRef } from 'react';
@@ -45,7 +44,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { useFirestore, useCollection, useStorage } from '@/firebase';
+import { useFirestore, useCollection } from '@/firebase';
 import { 
   collection, 
   addDoc, 
@@ -62,12 +61,11 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { createGoogleMeetLink, hasSchedulingConflict } from '@/lib/google-meet';
 import { format } from 'date-fns';
-import { uploadFile } from '@/lib/storage';
+import { uploadFileToSupabase } from '@/lib/storage';
 
 export default function SessionManagementPage() {
   const router = useRouter();
   const db = useFirestore();
-  const storage = useStorage();
   const { toast } = useToast();
   
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -81,8 +79,6 @@ export default function SessionManagementPage() {
   // File states
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [thumbFile, setThumbFile] = useState<File | null>(null);
-  const [videoProgress, setVideoProgress] = useState(0);
-  const [thumbProgress, setThumbProgress] = useState(0);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -158,7 +154,7 @@ export default function SessionManagementPage() {
   };
 
   const handleSave = async () => {
-    if (!db || !storage || !formData.title || !formData.tutor) return;
+    if (!db || !formData.title || !formData.tutor) return;
     
     // Validation for recorded sessions
     if (formData.status === 'recorded' && !videoFile && !editingSession?.videoUrl) {
@@ -173,23 +169,21 @@ export default function SessionManagementPage() {
       let videoUrl = editingSession?.videoUrl || '';
       let thumbnailUrl = editingSession?.thumbnailUrl || '';
       
-      // 1. Upload Video if provided (Permanent Cloud Storage)
+      // 1. Upload Video to Supabase if provided
       if (videoFile) {
-        videoUrl = await uploadFile(
-          storage, 
-          `sessions/videos/${Date.now()}_${videoFile.name}`, 
-          videoFile, 
-          setVideoProgress
+        videoUrl = await uploadFileToSupabase(
+          'sessions', 
+          `videos/${Date.now()}_${videoFile.name}`, 
+          videoFile
         );
       }
 
-      // 2. Upload Thumbnail if provided
+      // 2. Upload Thumbnail to Supabase if provided
       if (thumbFile) {
-        thumbnailUrl = await uploadFile(
-          storage, 
-          `sessions/thumbs/${Date.now()}_${thumbFile.name}`, 
-          thumbFile, 
-          setThumbProgress
+        thumbnailUrl = await uploadFileToSupabase(
+          'sessions', 
+          `thumbs/${Date.now()}_${thumbFile.name}`, 
+          thumbFile
         );
       }
 
@@ -229,20 +223,18 @@ export default function SessionManagementPage() {
         };
         addDoc(collection(db, 'notifications'), notificationData);
         
-        toast({ title: "Lecture Published", description: "Asset links are now permanent and synced." });
+        toast({ title: "Lecture Published", description: "Asset links are now permanent on Supabase and synced." });
       }
       setIsNotifyOpen(false);
     } catch (e) {
-      toast({ variant: "destructive", title: "Upload Failed", description: "Could not host video assets on cloud storage." });
+      toast({ variant: "destructive", title: "Upload Failed", description: "Could not host video assets on Supabase storage." });
     } finally {
       setIsSubmitting(false);
-      setVideoProgress(0);
-      setThumbProgress(0);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Permanently remove this lecture from cloud storage and database?')) return;
+    if (!db || !confirm('Permanently remove this lecture from Supabase storage and database?')) return;
     deleteDoc(doc(db, 'sessions', id)).catch((e) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `sessions/${id}`, operation: 'delete' }));
     });
@@ -258,7 +250,7 @@ export default function SessionManagementPage() {
           </Button>
           <div className="space-y-1">
             <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Studio Control</h1>
-            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Permanent Asset Hub</p>
+            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Permanent Asset Hub (Supabase)</p>
           </div>
         </div>
 
@@ -321,7 +313,7 @@ export default function SessionManagementPage() {
                   <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
                     <div className="space-y-1">
                       <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Visibility</p>
-                      <p className="text-[10px] font-bold text-foreground">{session.videoUrl ? 'Cloud Stream' : 'Live Only'}</p>
+                      <p className="text-[10px] font-bold text-foreground">{session.videoUrl ? 'Supabase Stream' : 'Live Only'}</p>
                     </div>
                     <div className="space-y-1">
                       <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Duration</p>
@@ -357,13 +349,13 @@ export default function SessionManagementPage() {
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-xl p-10 gap-8 shadow-2xl outline-none max-h-[90vh] overflow-y-auto">
           <div className="space-y-2">
             <DialogTitle className="text-2xl font-black italic uppercase">{editingSession ? 'Update Library Node' : 'Publish New Lecture'}</DialogTitle>
-            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Permanent video streaming enabled</p>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Permanent Supabase video streaming enabled</p>
           </div>
           
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Thumbnail (IMG)</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Thumbnail (Supabase)</Label>
                 <div 
                   onClick={() => thumbInputRef.current?.click()}
                   className="h-32 bg-secondary rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer group hover:border-primary/50 transition-all"
@@ -380,7 +372,6 @@ export default function SessionManagementPage() {
                       <span className="text-[8px] font-black uppercase text-muted-foreground">Select Frame</span>
                     </>
                   )}
-                  {isSubmitting && thumbProgress > 0 && <Progress value={thumbProgress} className="w-3/4 h-1 mt-2" />}
                 </div>
               </div>
               <div className="space-y-2">
@@ -400,12 +391,6 @@ export default function SessionManagementPage() {
                       <UploadCloud className="w-8 h-8 text-muted-foreground mb-2 group-hover:scale-110 transition-transform" />
                       <span className="text-[8px] font-black uppercase text-muted-foreground">Upload MP4</span>
                     </>
-                  )}
-                  {isSubmitting && videoProgress > 0 && (
-                    <div className="w-3/4 space-y-1 mt-2">
-                      <Progress value={videoProgress} className="h-1" />
-                      <span className="text-[8px] font-black text-primary block text-center">{Math.round(videoProgress)}%</span>
-                    </div>
                   )}
                 </div>
               </div>
@@ -442,7 +427,7 @@ export default function SessionManagementPage() {
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent className="bg-card border-border rounded-2xl">
-                    <SelectItem value="recorded" className="font-bold">Permanent VOD</SelectItem>
+                    <SelectItem value="recorded" className="font-bold">Permanent Supabase VOD</SelectItem>
                     <SelectItem value="live" className="font-bold">Live Stream</SelectItem>
                     <SelectItem value="upcoming" className="font-bold">Scheduled</SelectItem>
                   </SelectContent>
@@ -454,7 +439,7 @@ export default function SessionManagementPage() {
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Associated Course Module</Label>
               <Select value={formData.courseId} onValueChange={(v) => setFormData({...formData, courseId: v})}>
                 <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
-                  <SelectValue placeholder="Link to proprietary track" />
+                  <SelectValue placeholder="Link to track" />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border rounded-2xl">
                   {batches?.map((b: any) => (
@@ -483,12 +468,12 @@ export default function SessionManagementPage() {
             {isSubmitting ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>COMMITTING ASSETS TO CLOUD...</span>
+                <span>UPLOADING TO SUPABASE...</span>
               </div>
             ) : (
               <div className="flex items-center gap-2">
                 <Check className="w-5 h-5 mr-2" />
-                <span>DEPLOY PERMANENT LECTURE</span>
+                <span>DEPLOY TO SUPABASE HUB</span>
               </div>
             )}
           </Button>
