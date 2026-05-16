@@ -4,45 +4,45 @@ import { supabase } from './supabase';
 import { getAuth } from 'firebase/auth';
 
 /**
- * Uploads a file to Supabase Storage.
- * This function validates that a Firebase User is authenticated before proceeding.
+ * Uploads a file to Supabase Storage with Firebase Auth gatekeeping.
  * 
- * @param bucket - The Supabase bucket name (e.g., 'materials', 'avatars', 'sessions', 'exams', 'courses')
- * @param path - Destination path inside the bucket
- * @param file - The file to upload
+ * @param bucket - The destination bucket ('exams', 'courses', 'materials', 'sessions', 'avatars')
+ * @param file - The file object from the input
+ * @param customFileName - Optional custom name, otherwise uses timestamped original name
+ * @returns The public URL of the uploaded asset
  */
 export async function uploadFileToSupabase(
   bucket: string,
-  path: string,
-  file: File
+  file: File,
+  customFileName?: string
 ): Promise<string> {
-  // 1. Firebase Auth Check
-  // We use getAuth() to get the current Firebase instance.
-  // This ensures that even if Supabase RLS is simple, our frontend logic enforces identity.
+  // 1. Gatekeeping: Verify Firebase session exists
   const auth = getAuth();
-  if (!auth.currentUser) {
-    const errorMsg = "Unauthorized: No active Firebase session found. Upload aborted.";
-    console.error(errorMsg);
-    throw new Error(errorMsg);
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Authentication Required: You must be signed in to upload files.");
   }
 
-  // Ensure the bucket name is valid and normalized
-  const cleanPath = path.replace(/^\/+/, '');
+  // 2. Path Generation: Organizes files by {firebase_uid}/{timestamp}_{name}
+  const timestamp = Date.now();
+  const safeName = (customFileName || file.name).replace(/[^a-zA-Z0-9.]/g, '_');
+  const storagePath = `${user.uid}/${timestamp}_${safeName}`;
 
-  // 2. Execute Supabase Upload
+  // 3. Execution: Push to Supabase
   const { data, error } = await supabase.storage
     .from(bucket)
-    .upload(cleanPath, file, {
+    .upload(storagePath, file, {
       cacheControl: '3600',
-      upsert: true
+      upsert: false
     });
 
   if (error) {
-    console.error(`Supabase Upload Error [${bucket}]:`, error.message);
+    console.error(`[Supabase Error] ${bucket} upload failed:`, error.message);
     throw error;
   }
 
-  // 3. Retrieve and return the Public URL
+  // 4. Result: Generate the Public URL for database storage
   const { data: { publicUrl } } = supabase.storage
     .from(bucket)
     .getPublicUrl(data.path);
