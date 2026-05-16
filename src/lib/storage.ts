@@ -4,7 +4,7 @@ import { supabase } from './supabase';
 
 /**
  * Uploads a file to Supabase Storage.
- * @param bucket - The Supabase bucket name (e.g., 'materials', 'avatars', 'videos', 'exams', 'courses')
+ * @param bucket - The Supabase bucket name (e.g., 'materials', 'avatars', 'sessions', 'exams', 'courses')
  * @param path - Destination path inside the bucket
  * @param file - The file to upload
  */
