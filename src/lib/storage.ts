@@ -6,13 +6,11 @@ import {
   getDownloadURL, 
   FirebaseStorage 
 } from 'firebase/storage';
+import { supabase } from './supabase';
 
 /**
- * Uploads a file to Firebase Storage and returns the permanent download URL.
- * @param storage - FirebaseStorage instance
- * @param path - The target path in storage (e.g., 'courses/thumb.png')
- * @param file - The file object to upload
- * @param onProgress - Optional callback for upload progress (0-100)
+ * Uploads a file to Firebase Storage.
+ * @deprecated Switching to uploadFileToSupabase as per user request.
  */
 export async function uploadFile(
   storage: FirebaseStorage,
@@ -20,9 +18,7 @@ export async function uploadFile(
   file: File,
   onProgress?: (progress: number) => void
 ): Promise<string> {
-  // Create a unique filename if needed, but path usually includes it
   const storageRef = ref(storage, path);
-  
   const uploadTask = uploadBytesResumable(storageRef, file);
 
   return new Promise((resolve, reject) => {
@@ -33,7 +29,7 @@ export async function uploadFile(
         if (onProgress) onProgress(progress);
       },
       (error) => {
-        console.error('Storage Upload Error:', error);
+        console.error('Firebase Storage Error:', error);
         reject(error);
       },
       async () => {
@@ -42,4 +38,37 @@ export async function uploadFile(
       }
     );
   });
+}
+
+/**
+ * Uploads a file to Supabase Storage.
+ * @param bucket - The Supabase bucket name (e.g., 'materials', 'avatars', 'videos')
+ * @param path - Destination path inside the bucket
+ * @param file - The file to upload
+ */
+export async function uploadFileToSupabase(
+  bucket: string,
+  path: string,
+  file: File
+): Promise<string> {
+  // Ensure the bucket name is valid and normalized
+  const cleanPath = path.replace(/^\/+/, '');
+
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .upload(cleanPath, file, {
+      cacheControl: '3600',
+      upsert: true
+    });
+
+  if (error) {
+    console.error(`Supabase Upload Error [${bucket}]:`, error.message);
+    throw error;
+  }
+
+  const { data: { publicUrl } } = supabase.storage
+    .from(bucket)
+    .getPublicUrl(data.path);
+
+  return publicUrl;
 }
