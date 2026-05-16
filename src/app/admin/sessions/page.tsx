@@ -173,8 +173,8 @@ export default function SessionManagementPage() {
       if (videoFile) {
         videoUrl = await uploadFileToSupabase(
           'sessions', 
-          `videos/${Date.now()}_${videoFile.name}`, 
-          videoFile
+          videoFile,
+          `video_${formData.title}`
         );
       }
 
@@ -182,8 +182,8 @@ export default function SessionManagementPage() {
       if (thumbFile) {
         thumbnailUrl = await uploadFileToSupabase(
           'sessions', 
-          `thumbs/${Date.now()}_${thumbFile.name}`, 
-          thumbFile
+          thumbFile,
+          `thumb_${formData.title}`
         );
       }
 

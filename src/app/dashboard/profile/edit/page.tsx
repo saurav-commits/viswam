@@ -77,8 +77,7 @@ export default function EditProfilePage() {
 
     try {
       setIsSubmitting(true);
-      const path = `${user.uid}/${Date.now()}_${file.name}`;
-      const downloadUrl = await uploadFileToSupabase('avatars', path, file);
+      const downloadUrl = await uploadFileToSupabase('avatars', file, `avatar_${user.uid}`);
       
       setFormData(prev => ({ ...prev, photoUrl: downloadUrl }));
       toast({ title: "Image Uploaded", description: "Avatar hosted on Supabase." });

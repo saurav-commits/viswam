@@ -198,8 +198,8 @@ export default function SuperuserDashboard() {
       if (courseThumbFile) {
         thumbnailUrl = await uploadFileToSupabase(
           'courses',
-          `thumbnails/${Date.now()}_${courseThumbFile.name}`, 
-          courseThumbFile
+          courseThumbFile,
+          `thumb_${newCourse.title}`
         );
       }
 
@@ -211,7 +211,6 @@ export default function SuperuserDashboard() {
         popularityScore: 0
       };
 
-      // Initiation without awaiting for instant deployment feel
       addDoc(collection(db, 'courses'), courseData).catch((e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'courses', operation: 'create', requestResourceData: courseData }));
       });

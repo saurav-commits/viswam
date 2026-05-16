@@ -138,8 +138,7 @@ export default function ResourceManagementPage() {
 
     try {
       // 1. Upload PDF to Supabase Storage
-      const storagePath = `materials/${Date.now()}_${selectedFile.name}`;
-      const fileUrl = await uploadFileToSupabase('materials', storagePath, selectedFile);
+      const fileUrl = await uploadFileToSupabase('materials', selectedFile, formData.title);
 
       const materialData = {
         ...formData,

@@ -66,15 +66,15 @@ export default function ExamForgePage() {
       // 1. Upload Question Paper to Supabase
       const paperUrl = await uploadFileToSupabase(
         'exams',
-        `papers/${Date.now()}_${paperFile.name}`, 
-        paperFile
+        paperFile,
+        `paper_${paperFile.name}`
       );
 
       // 2. Upload Answer Key to Supabase
       const keyUrl = await uploadFileToSupabase(
         'exams',
-        `keys/${Date.now()}_${keyFile.name}`, 
-        keyFile
+        keyFile,
+        `key_${keyFile.name}`
       );
 
       const examData = {
@@ -87,7 +87,6 @@ export default function ExamForgePage() {
         createdAt: new Date().toISOString()
       };
 
-      // Non-blocking write for instant deployment feel
       addDoc(collection(db, 'exams'), examData).catch((e: any) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: 'exams',
