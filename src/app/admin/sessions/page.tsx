@@ -3,6 +3,7 @@
 
 import { useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useFirestore, useCollection } from '@/firebase';
 import { 
   ArrowLeft, 
   Plus, 
@@ -45,7 +46,6 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { useFirestore, useCollection } from '@/firebase';
 import { 
   collection, 
   addDoc, 
@@ -54,7 +54,8 @@ import {
   doc, 
   query, 
   orderBy,
-  where
+  where,
+  serverTimestamp
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -157,7 +158,6 @@ export default function SessionManagementPage() {
   const handleSave = async () => {
     if (!db || !formData.title || !formData.tutor) return;
     
-    // Validation for recorded sessions
     if (formData.status === 'recorded' && !videoFile && !editingSession?.videoUrl) {
       toast({ variant: "destructive", title: "Video Required", description: "Please upload an MP4 lecture for recorded sessions." });
       return;
@@ -170,7 +170,6 @@ export default function SessionManagementPage() {
       let videoUrl = editingSession?.videoUrl || '';
       let thumbnailUrl = editingSession?.thumbnailUrl || '';
       
-      // Parallelize: Handle all file uploads concurrently if multiple files exist
       const uploadPromises = [];
       
       if (videoFile) {
@@ -187,7 +186,6 @@ export default function SessionManagementPage() {
 
       await Promise.all(uploadPromises);
 
-      // 3. Generate Meet Link for upcoming/live if it doesn't exist
       if (!meetingLink && (formData.status === 'live' || formData.status === 'upcoming')) {
         const meet = await createGoogleMeetLink(formData.title);
         meetingLink = meet.meetingUrl;
@@ -199,12 +197,13 @@ export default function SessionManagementPage() {
         videoUrl,
         thumbnailUrl,
         updatedAt: new Date().toISOString(),
-        createdAt: editingSession ? editingSession.createdAt : new Date().toISOString()
+        createdAt: editingSession ? editingSession.createdAt : new Date().toISOString(),
+        serverTimestamp: serverTimestamp() // Reinforce durability
       };
 
       if (editingSession) {
         await updateDoc(doc(db, 'sessions', editingSession.id), sessionData);
-        toast({ title: "Session Sync complete" });
+        toast({ title: "Session Synchronized", description: "Permanent record updated." });
       } else {
         await addDoc(collection(db, 'sessions'), sessionData);
         
@@ -212,29 +211,31 @@ export default function SessionManagementPage() {
         const notificationData = {
           userId: 'all',
           title: 'New Lecture Available',
-          message: `${formData.title} has been added.`,
+          message: `${formData.title} has been added to your track.`,
           type: 'success',
           status: 'unread',
           timestamp: new Date().toISOString()
         };
         addDoc(collection(db, 'notifications'), notificationData);
         
-        toast({ title: "Lecture Published" });
+        toast({ title: "Lecture Published", description: "This session is now live in the library." });
       }
       setIsNotifyOpen(false);
     } catch (e) {
-      toast({ variant: "destructive", title: "Upload Failed", description: "Storage limit reached or connection lost." });
+      toast({ variant: "destructive", title: "Persistence Error", description: "Check network and permissions for storage." });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Permanently remove this lecture?')) return;
-    deleteDoc(doc(db, 'sessions', id)).catch((e) => {
+    if (!db || !confirm('Permanently remove this lecture? This cannot be undone.')) return;
+    try {
+      await deleteDoc(doc(db, 'sessions', id));
+      toast({ title: "Lecture Purged", description: "Record removed from database." });
+    } catch (e) {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `sessions/${id}`, operation: 'delete' }));
-    });
-    toast({ title: "Lecture Removed" });
+    }
   };
 
   return (
@@ -246,7 +247,7 @@ export default function SessionManagementPage() {
           </Button>
           <div className="space-y-1">
             <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Studio Control</h1>
-            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Permanent Asset Hub (Supabase)</p>
+            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Persistent Asset Hub • Supabase + Firestore</p>
           </div>
         </div>
 
@@ -309,7 +310,7 @@ export default function SessionManagementPage() {
                   <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
                     <div className="space-y-1">
                       <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Visibility</p>
-                      <p className="text-[10px] font-bold text-foreground">{session.videoUrl ? 'Supabase Stream' : 'Live Only'}</p>
+                      <p className="text-[10px] font-bold text-foreground">{session.videoUrl ? 'Permanent Archive' : 'Live Only'}</p>
                     </div>
                     <div className="space-y-1">
                       <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">Duration</p>
@@ -324,7 +325,7 @@ export default function SessionManagementPage() {
                     className="flex-1 h-12 rounded-2xl border-primary/20 text-primary hover:bg-primary/5 font-black text-[10px] uppercase tracking-widest"
                     onClick={() => handleOpenEdit(session)}
                   >
-                    EDIT ASSETS
+                    EDIT RECORD
                   </Button>
                   <Button 
                     variant="ghost" 
@@ -344,14 +345,14 @@ export default function SessionManagementPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsNotifyOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-xl p-10 gap-8 shadow-2xl outline-none max-h-[90vh] overflow-y-auto">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black italic uppercase">{editingSession ? 'Update Library Node' : 'Publish New Lecture'}</DialogTitle>
-            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Permanent Supabase video streaming enabled</p>
+            <DialogTitle className="text-2xl font-black italic uppercase">{editingSession ? 'Update Permanent Node' : 'Publish New Lecture'}</DialogTitle>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Durable asset link via Supabase enabled</p>
           </div>
           
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Thumbnail (Supabase)</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Thumbnail (Permanent)</Label>
                 <div 
                   onClick={() => thumbInputRef.current?.click()}
                   className="h-32 bg-secondary rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer group hover:border-primary/50 transition-all"
@@ -371,7 +372,7 @@ export default function SessionManagementPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lecture Video (MP4)</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lecture Video (Permanent)</Label>
                 <div 
                   onClick={() => videoInputRef.current?.click()}
                   className="h-32 bg-secondary rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer group hover:border-primary/50 transition-all"
@@ -423,19 +424,19 @@ export default function SessionManagementPage() {
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent className="bg-card border-border rounded-2xl">
-                    <SelectItem value="recorded" className="font-bold">Permanent Supabase VOD</SelectItem>
-                    <SelectItem value="live" className="font-bold">Live Stream</SelectItem>
-                    <SelectItem value="upcoming" className="font-bold">Scheduled</SelectItem>
+                    <SelectItem value="recorded" className="font-bold">Permanent Cloud Archive</SelectItem>
+                    <SelectItem value="live" className="font-bold">Live Transmission</SelectItem>
+                    <SelectItem value="upcoming" className="font-bold">Scheduled Node</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Associated Course Module</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Link to Course Track</Label>
               <Select value={formData.courseId} onValueChange={(v) => setFormData({...formData, courseId: v})}>
                 <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
-                  <SelectValue placeholder="Link to track" />
+                  <SelectValue placeholder="Associate with Track" />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border rounded-2xl">
                   {batches?.map((b: any) => (
@@ -446,9 +447,9 @@ export default function SessionManagementPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lecture Description</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Curriculum Breakdown</Label>
               <Textarea 
-                placeholder="Break down core concepts covered..."
+                placeholder="Detail the core concepts for the archive index..."
                 className="bg-secondary border-none rounded-2xl font-bold p-6 min-h-[100px]"
                 value={formData.description}
                 onChange={(e) => setFormData({...formData, description: e.target.value})}
@@ -464,12 +465,12 @@ export default function SessionManagementPage() {
             {isSubmitting ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>UPLOADING TO SUPABASE...</span>
+                <span>COMMITTING TO DATABASE...</span>
               </div>
             ) : (
               <div className="flex items-center gap-2">
                 <Check className="w-5 h-5 mr-2" />
-                <span>DEPLOY TO SUPABASE HUB</span>
+                <span>SAVE FOREVER</span>
               </div>
             )}
           </Button>

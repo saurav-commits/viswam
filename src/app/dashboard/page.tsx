@@ -91,7 +91,7 @@ function DashboardContent() {
     return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
-  // REAL-TIME QUERIES (using onSnapshot via useCollection)
+  // REAL-TIME QUERIES (Using onSnapshot for instant discovery)
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(5));
@@ -99,7 +99,6 @@ function DashboardContent() {
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    // Listening to the permanent 'courses' collection
     return query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(4));
   }, [db]);
 
@@ -151,15 +150,15 @@ function DashboardContent() {
           <div className="space-y-4">
             <div className="flex items-center gap-3 text-primary font-black uppercase tracking-[0.3em] text-[10px]">
               <LayoutDashboard className="w-4 h-4" />
-              Intelligence Feed
+              Intelligence Feed • Persistent Data
             </div>
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-headline font-black text-foreground tracking-tighter leading-none italic">
               Hello, {firstName}!
             </h1>
             <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-2xl leading-relaxed">
               {isPreview 
-                ? "You are currently exploring the high-performance student interface." 
-                : "Your specialized study track is optimized. You're outperforming 92% of peers this week."}
+                ? "Exploring the high-performance real-time environment." 
+                : "Your specialized academic nodes are synchronized. All tracks are now live."}
             </p>
           </div>
           
@@ -220,7 +219,7 @@ function DashboardContent() {
                   <Video className="w-5 h-5 text-primary" />
                   <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Master Sessions</h2>
                 </div>
-                <Link href="/dashboard/sessions" className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] hover:text-primary transition-colors">Library & Archive</Link>
+                <Link href="/dashboard/sessions" className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] hover:text-primary transition-colors">Library Hub</Link>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-8">
@@ -308,7 +307,7 @@ function DashboardContent() {
                   <FileText className="w-5 h-5 text-primary" />
                   <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Mock Exams</h2>
                 </div>
-                <Link href="/dashboard/exams" className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] hover:text-primary transition-colors">Assessment Portal</Link>
+                <Link href="/dashboard/exams" className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] hover:text-primary transition-colors">Portal</Link>
               </div>
               <div className="space-y-4">
                 {testsLoading ? (
@@ -352,7 +351,7 @@ export default function StudentDashboard() {
     <Suspense fallback={
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Loading Environment</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse">Loading Environment</p>
       </div>
     }>
       <DashboardContent />

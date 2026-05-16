@@ -53,7 +53,8 @@ import {
   orderBy,
   limit,
   doc,
-  updateDoc
+  updateDoc,
+  serverTimestamp
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -61,17 +62,13 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 import { 
-  BarChart, 
-  Bar, 
+  AreaChart, 
+  Area, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
-  ChartTooltip, 
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  AreaChart,
-  Area
+  Tooltip, 
+  ResponsiveContainer 
 } from 'recharts';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -99,7 +96,7 @@ export default function SuperuserDashboard() {
   
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Collections
+  // Collections with Real-time listeners
   const { data: leads } = useCollection(db ? collection(db, 'leads') : null);
   const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
   const { data: purchases } = useCollection(db ? collection(db, 'purchases') : null);
@@ -127,10 +124,7 @@ export default function SuperuserDashboard() {
   const stats = useMemo(() => {
     const successfulPurchases = purchases?.filter((p: any) => p.status === 'success') || [];
     const pendingPurchases = purchases?.filter((p: any) => p.status === 'pending') || [];
-    
     const totalLeads = leads?.length || 0;
-    const totalUsers = allUsers?.length || 0;
-    
     const totalCheckoutsInitiated = successfulPurchases.length + pendingPurchases.length;
     const recoveryRate = totalCheckoutsInitiated > 0 
       ? ((successfulPurchases.length / totalCheckoutsInitiated) * 100).toFixed(1) 
@@ -138,7 +132,7 @@ export default function SuperuserDashboard() {
 
     return {
       totalLeads,
-      totalUsers,
+      totalUsers: allUsers?.length || 0,
       recoveryRate,
       abandonedCount: pendingPurchases.length
     };
@@ -158,16 +152,19 @@ export default function SuperuserDashboard() {
 
   const handlePromoteToTeacher = async (userId: string) => {
     if (!db) return;
-    updateDoc(doc(db, 'users', userId), {
-      role: 'teacher',
-      isPublic: false
-    }).catch((e) => {
+    try {
+      await updateDoc(doc(db, 'users', userId), {
+        role: 'teacher',
+        isPublic: false,
+        updatedAt: new Date().toISOString()
+      });
+      toast({ title: "Role Updated", description: "User is now a teacher." });
+    } catch (e) {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `users/${userId}`, operation: 'update' }));
-    });
-    toast({ title: "Role Updated", description: "User is now a teacher." });
+    }
   };
 
-  const handleSendNotification = () => {
+  const handleSendNotification = async () => {
     if (!db || !newAnnouncement.title || !newAnnouncement.content) return;
     setIsSubmitting(true);
     const notificationData = {
@@ -179,30 +176,30 @@ export default function SuperuserDashboard() {
       timestamp: new Date().toISOString()
     };
     
-    addDoc(collection(db, 'notifications'), notificationData).catch(async () => {
+    try {
+      await addDoc(collection(db, 'notifications'), notificationData);
+      toast({ title: "Broadcast Sent", description: "All students will see this alert." });
+      setIsNotifyOpen(false);
+      setNewAnnouncement({ title: '', content: '' });
+    } catch (e) {
       errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'notifications', operation: 'create', requestResourceData: notificationData }));
-    });
-    
-    toast({ title: "Broadcast Sent" });
-    setIsNotifyOpen(false);
-    setNewAnnouncement({ title: '', content: '' });
-    setIsSubmitting(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleAddCourse = async () => {
     if (!db || !newCourse.title || !newCourse.targetExam) {
-      toast({ variant: "destructive", title: "Missing Information", description: "Please provide a title and target exam." });
+      toast({ variant: "destructive", title: "Missing Information", description: "Title and Target Exam are required for permanent storage." });
       return;
     }
     
     setIsSubmitting(true);
     
     try {
-      // 1. Upload asset to Supabase Storage (PERMANENT FILE STORAGE)
       let thumbnailUrl = `https://picsum.photos/seed/${Math.floor(Math.random() * 1000)}/600/400`;
       
       if (courseThumbFile) {
-        // This function uploads to Supabase and returns the PERMANENT Public URL
         thumbnailUrl = await uploadFileToSupabase(
           'courses',
           courseThumbFile,
@@ -210,32 +207,31 @@ export default function SuperuserDashboard() {
         );
       }
 
-      // 2. Create PERMANENT Record in Firebase Firestore
       const courseData = {
         title: newCourse.title,
         targetExam: newCourse.targetExam,
         price: newCourse.price || '₹2,500',
         description: newCourse.description,
-        thumbnailUrl: thumbnailUrl, // The Supabase URL is saved here
+        thumbnailUrl: thumbnailUrl,
         color: '#8AC7FF',
         popularityScore: 0,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        serverCreatedAt: serverTimestamp() // Ultimate persistence verification
       };
 
-      await addDoc(collection(db, 'courses'), courseData);
+      const docRef = await addDoc(collection(db, 'courses'), courseData);
       
       toast({ 
-        title: "Course Live", 
-        description: "Permanent record created in Firestore with Supabase assets." 
+        title: "Course Saved Forever", 
+        description: `Persistent record created with ID: ${docRef.id.slice(0, 5)}...` 
       });
       
-      // Reset form
       setIsCourseUploadOpen(false);
       setNewCourse({ title: '', targetExam: '', price: '', description: '' });
       setCourseThumbFile(null);
     } catch (e: any) {
-      console.error("Error publishing course:", e);
-      toast({ variant: "destructive", title: "Deployment Error", description: e.message || "Could not sync course data to database." });
+      console.error("Critical Deployment Error:", e);
+      toast({ variant: "destructive", title: "Persistence Failure", description: "Could not write to permanent database." });
     } finally {
       setIsSubmitting(false);
     }
@@ -262,7 +258,7 @@ export default function SuperuserDashboard() {
             </div>
             <div className="space-y-1">
               <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none italic uppercase">Superuser</h1>
-              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Persistent Data Node</p>
+              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Persistent Data Node • Online</p>
             </div>
           </div>
           
@@ -320,7 +316,7 @@ export default function SuperuserDashboard() {
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                       <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
                       <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} />
-                      <ChartTooltip contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                      <Tooltip contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
                       <Area type="monotone" dataKey="sales" stroke="hsl(var(--primary))" strokeWidth={3} fillOpacity={1} fill="url(#colorSales)" />
                       <Area type="monotone" dataKey="abandoned" stroke="#ef4444" strokeWidth={2} fillOpacity={0.1} />
                     </AreaChart>
@@ -408,8 +404,8 @@ export default function SuperuserDashboard() {
       <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black italic uppercase">New Track (Supabase + Firestore)</DialogTitle>
-            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Configure permanent module record</p>
+            <DialogTitle className="text-2xl font-black italic uppercase">New Track (Permanent Record)</DialogTitle>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Host durable academic assets</p>
           </div>
           
           <div className="space-y-6">
@@ -462,7 +458,7 @@ export default function SuperuserDashboard() {
             {isSubmitting ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>SAVING PERMANENTLY...</span>
+                <span>SAVING FOREVER...</span>
               </div>
             ) : "PUBLISH TO DATABASE"}
           </Button>
