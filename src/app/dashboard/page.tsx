@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -90,6 +91,7 @@ function DashboardContent() {
     return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
+  // REAL-TIME QUERIES (using onSnapshot via useCollection)
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(5));
@@ -97,6 +99,7 @@ function DashboardContent() {
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
+    // Listening to the permanent 'courses' collection
     return query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(4));
   }, [db]);
 
@@ -161,7 +164,7 @@ function DashboardContent() {
           </div>
           
           <div className="flex flex-col sm:flex-row gap-5">
-            <Button asChild size="lg" className="h-16 px-12 rounded-full bg-primary text-white font-black text-sm uppercase tracking-widest shadow-[0_20px_50px_-15px_rgba(var(--primary),0.3)] hover:scale-[1.05] active:scale-[0.95] transition-all duration-300 group">
+            <Button asChild size="lg" className="h-16 px-12 rounded-full bg-primary text-white font-black text-sm uppercase tracking-widest shadow-[0_20px_50px_-15px_rgba(var(--primary),0.3)] hover:scale-[1.05] active:scale-0.95 transition-all duration-300 group">
               <Link href="/dashboard/sessions">
                 <Rocket className="w-5 h-5 mr-3 group-hover:-translate-y-1 group-hover:translate-x-1 transition-transform" />
                 Resume Track

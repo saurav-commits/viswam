@@ -190,39 +190,52 @@ export default function SuperuserDashboard() {
   };
 
   const handleAddCourse = async () => {
-    if (!db || !newCourse.title || !newCourse.targetExam) return;
+    if (!db || !newCourse.title || !newCourse.targetExam) {
+      toast({ variant: "destructive", title: "Missing Information", description: "Please provide a title and target exam." });
+      return;
+    }
+    
     setIsSubmitting(true);
     
     try {
-      // Streamlined: Start upload and closure process faster
+      // 1. Upload asset to Supabase Storage (PERMANENT FILE STORAGE)
       let thumbnailUrl = `https://picsum.photos/seed/${Math.floor(Math.random() * 1000)}/600/400`;
       
       if (courseThumbFile) {
-        // Upload thumbnail first (usually fast for images)
+        // This function uploads to Supabase and returns the PERMANENT Public URL
         thumbnailUrl = await uploadFileToSupabase(
           'courses',
           courseThumbFile,
-          `track_${Date.now()}`
+          `course_thumb_${Date.now()}`
         );
       }
 
+      // 2. Create PERMANENT Record in Firebase Firestore
       const courseData = {
-        ...newCourse,
-        thumbnailUrl,
+        title: newCourse.title,
+        targetExam: newCourse.targetExam,
+        price: newCourse.price || '₹2,500',
+        description: newCourse.description,
+        thumbnailUrl: thumbnailUrl, // The Supabase URL is saved here
         color: '#8AC7FF',
-        createdAt: new Date().toISOString(),
-        popularityScore: 0
+        popularityScore: 0,
+        createdAt: new Date().toISOString()
       };
 
-      // Optimistic: Close and notify before firestore sync completes if necessary
       await addDoc(collection(db, 'courses'), courseData);
       
-      toast({ title: "Course Live", description: "Module deployed to hub." });
+      toast({ 
+        title: "Course Live", 
+        description: "Permanent record created in Firestore with Supabase assets." 
+      });
+      
+      // Reset form
       setIsCourseUploadOpen(false);
       setNewCourse({ title: '', targetExam: '', price: '', description: '' });
       setCourseThumbFile(null);
-    } catch (e) {
-      toast({ variant: "destructive", title: "Deployment Error", description: "Could not sync course data." });
+    } catch (e: any) {
+      console.error("Error publishing course:", e);
+      toast({ variant: "destructive", title: "Deployment Error", description: e.message || "Could not sync course data to database." });
     } finally {
       setIsSubmitting(false);
     }
@@ -395,13 +408,13 @@ export default function SuperuserDashboard() {
       <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
         <DialogContent className="bg-card border-none rounded-[3rem] max-w-md p-10 gap-8 shadow-2xl outline-none">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black italic uppercase">New Track (Supabase)</DialogTitle>
-            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Configure module metadata</p>
+            <DialogTitle className="text-2xl font-black italic uppercase">New Track (Supabase + Firestore)</DialogTitle>
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Configure permanent module record</p>
           </div>
           
           <div className="space-y-6">
             <div className="space-y-4">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assets & Visuals (Supabase Storage)</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Thumbnail Asset (Supabase Storage)</Label>
               <div 
                 className="relative aspect-video rounded-3xl bg-secondary border-2 border-dashed border-border flex flex-col items-center justify-center gap-3 group hover:border-primary/50 transition-all overflow-hidden"
               >
@@ -426,7 +439,7 @@ export default function SuperuserDashboard() {
                 className="w-full h-12 rounded-2xl border-primary/20 bg-primary/5 text-primary font-black uppercase tracking-widest text-[10px] flex items-center gap-2 hover:bg-primary/10"
               >
                 <ImageIcon className="w-4 h-4" />
-                Select Course Thumbnail
+                Select Image File
               </Button>
               <input 
                 type="file" 
@@ -441,12 +454,17 @@ export default function SuperuserDashboard() {
               <Input placeholder="Course Title" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} />
               <Input placeholder="Target Exam (NEET, JEE, etc)" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} />
               <Input placeholder="Price (e.g. 2500)" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.price} onChange={(e) => setNewCourse({...newCourse, price: e.target.value})} />
-              <Input placeholder="Short Description" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.description} onChange={(e) => setNewCourse({...newCourse, description: e.target.value})} />
+              <Input placeholder="Description" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" value={newCourse.description} onChange={(e) => setNewCourse({...newCourse, description: e.target.value})} />
             </div>
           </div>
 
           <Button onClick={handleAddCourse} disabled={isSubmitting || !newCourse.title} className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102">
-            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Deploy to Hub (Supabase)"}
+            {isSubmitting ? (
+              <div className="flex items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>SAVING PERMANENTLY...</span>
+              </div>
+            ) : "PUBLISH TO DATABASE"}
           </Button>
         </DialogContent>
       </Dialog>
