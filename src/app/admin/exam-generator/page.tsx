@@ -14,18 +14,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
-import { useFirestore } from '@/firebase';
-import { collection, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 import { uploadFileToSupabase } from '@/lib/storage';
+import { supabase } from '@/lib/supabase';
 
 export default function ExamForgePage() {
   const router = useRouter();
-  const db = useFirestore();
   const { toast } = useToast();
   
   const pdfInputRef = useRef<HTMLInputElement>(null);
@@ -59,7 +54,7 @@ export default function ExamForgePage() {
   };
 
   const handleSaveExam = async () => {
-    if (!db || !paperFile || !keyFile || !title) return;
+    if (!paperFile || !keyFile || !title) return;
     setIsSaving(true);
     
     try {
@@ -67,38 +62,34 @@ export default function ExamForgePage() {
       const paperUrl = await uploadFileToSupabase(
         'exams',
         paperFile,
-        `paper_${paperFile.name}`
+        `paper_${Date.now()}_${paperFile.name}`
       );
 
       // 2. Upload Answer Key to Supabase
       const keyUrl = await uploadFileToSupabase(
         'exams',
         keyFile,
-        `key_${keyFile.name}`
+        `key_${Date.now()}_${keyFile.name}`
       );
 
       const examData = {
         title,
-        pdfData: paperUrl,
-        answerKeyPdf: keyUrl,
-        durationMinutes: parseInt(duration) || 60,
-        totalMarks: parseInt(totalMarks) || 100,
+        pdf_data: paperUrl,
+        answer_key_pdf: keyUrl,
+        duration_minutes: parseInt(duration) || 60,
+        total_marks: parseInt(totalMarks) || 100,
         status: 'published',
-        createdAt: new Date().toISOString()
+        created_at: new Date().toISOString()
       };
 
-      addDoc(collection(db, 'exams'), examData).catch((e: any) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: 'exams',
-          operation: 'create',
-          requestResourceData: examData
-        }));
-      });
+      // 3. Commit to Supabase Database
+      const { error } = await supabase.from('exams').insert(examData);
+      if (error) throw error;
 
-      toast({ title: 'Exam Published', description: 'Test is now live and stored permanently on Supabase.' });
+      toast({ title: 'Exam Published', description: 'Test is now stored permanently in the PostgreSQL database.' });
       router.push('/admin');
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Publishing Failed", description: "Could not host exam assets on Supabase." });
+      toast({ variant: "destructive", title: "Publishing Failed", description: "Could not host exam assets or record data." });
     } finally {
       setIsSaving(false);
     }
@@ -112,7 +103,7 @@ export default function ExamForgePage() {
         </Button>
         <div className="space-y-0.5">
           <h1 className="text-2xl font-black text-foreground tracking-tight">Exam Forge</h1>
-          <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Permanent Document Test Creator (Supabase Storage)</p>
+          <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Durable PostgreSQL Test Creator</p>
         </div>
       </header>
 
@@ -163,11 +154,9 @@ export default function ExamForgePage() {
                 >
                   <input type="file" ref={pdfInputRef} onChange={(e) => handleFileSelect(e, 'paper')} accept="application/pdf" className="hidden" />
                   {paperFile ? (
-                    <div className="w-full space-y-2">
-                      <div className="flex items-center justify-between">
-                         <span className="text-[10px] font-bold text-green-600 truncate flex-1">{paperFile.name}</span>
-                         <Check className="w-4 h-4 text-green-500 ml-2" />
-                      </div>
+                    <div className="w-full space-y-2 text-center">
+                       <span className="text-[10px] font-bold text-green-600 block truncate">{paperFile.name}</span>
+                       <Check className="w-4 h-4 text-green-500 mx-auto" />
                     </div>
                   ) : (
                     <>
@@ -189,11 +178,9 @@ export default function ExamForgePage() {
                 >
                   <input type="file" ref={keyInputRef} onChange={(e) => handleFileSelect(e, 'key')} accept="application/pdf" className="hidden" />
                   {keyFile ? (
-                    <div className="w-full space-y-2">
-                      <div className="flex items-center justify-between">
-                         <span className="text-[10px] font-bold text-green-600 truncate flex-1">{keyFile.name}</span>
-                         <Check className="w-4 h-4 text-green-500 ml-2" />
-                      </div>
+                    <div className="w-full space-y-2 text-center">
+                       <span className="text-[10px] font-bold text-green-600 block truncate">{keyFile.name}</span>
+                       <Check className="w-4 h-4 text-green-500 mx-auto" />
                     </div>
                   ) : (
                     <>
@@ -208,8 +195,8 @@ export default function ExamForgePage() {
 
           <div className="p-6 bg-secondary rounded-[2rem] flex flex-col md:flex-row items-center justify-between gap-6">
              <div className="space-y-1 text-center md:text-left">
-               <h4 className="text-foreground font-black text-lg italic uppercase">Supabase Cloud Hosting</h4>
-               <p className="text-muted-foreground text-xs font-medium">Files will be hosted on Supabase Storage for permanent access.</p>
+               <h4 className="text-foreground font-black text-lg italic uppercase tracking-tighter">Database Persistence</h4>
+               <p className="text-muted-foreground text-xs font-medium">Record is saved permanently in Supabase PostgreSQL.</p>
              </div>
              <Button 
                onClick={handleSaveExam}
@@ -219,12 +206,12 @@ export default function ExamForgePage() {
                {isSaving ? (
                  <div className="flex items-center gap-2">
                    <Loader2 className="w-5 h-5 animate-spin" />
-                   <span className="text-xs uppercase tracking-widest">Uploading to Supabase...</span>
+                   <span className="text-xs uppercase tracking-widest">SAVING PERMANENTLY...</span>
                  </div>
                ) : (
                  <div className="flex items-center gap-2">
                    <UploadCloud className="w-5 h-5" />
-                   <span>PUBLISH TO SUPABASE</span>
+                   <span>PUBLISH TO DATABASE</span>
                  </div>
                )}
              </Button>
