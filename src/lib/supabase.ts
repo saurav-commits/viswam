@@ -1,3 +1,3 @@
-// Supabase integration has been removed from this project.
-// Please use Firebase for Authentication and Firestore, and Cloudinary for Storage.
+// Supabase integration has been removed. 
+// This file is kept empty to prevent import errors during transition.
 export const supabase = null;
