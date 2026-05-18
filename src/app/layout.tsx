@@ -8,8 +8,8 @@ import { NetworkStatus } from '@/components/NetworkStatus';
 import { EyeProtectManager } from '@/components/EyeProtectManager';
 
 export const metadata: Metadata = {
-  title: 'Viswam Physics',
-  description: 'Comprehensive academic learning and performance platform.',
+  title: 'Viswam Physics | Academy of Excellence',
+  description: 'Comprehensive academic learning platform for Class 9-12, NEET, JEE, and competitive exams across all subjects.',
 };
 
 export default function RootLayout({

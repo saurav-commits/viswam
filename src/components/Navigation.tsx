@@ -34,11 +34,11 @@ const LOGO_URL = "https://i.ibb.co/JRknMTph/image.png";
 
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Exams', href: '/dashboard/exams', icon: FileText },
-  { name: 'Sessions', href: '/dashboard/sessions', icon: Video },
-  { name: 'Courses', href: '/dashboard/courses', icon: GraduationCap },
+  { name: 'Assessments', href: '/dashboard/exams', icon: FileText },
+  { name: 'Masterclasses', href: '/dashboard/sessions', icon: Video },
+  { name: 'Course Hub', href: '/dashboard/courses', icon: GraduationCap },
   { name: 'Teacher Chat', href: '/dashboard/chat', icon: MessageSquare },
-  { name: 'Performance', href: '/dashboard/report', icon: Sparkles },
+  { name: 'Analytics', href: '/dashboard/report', icon: Sparkles },
 ];
 
 export function SidebarNav() {
@@ -69,7 +69,7 @@ export function SidebarNav() {
         <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl shadow-primary/30 relative shrink-0">
           <Image 
             src={LOGO_URL} 
-            alt="Viswam Physics Logo" 
+            alt="Viswam Academy Logo" 
             fill 
             sizes="48px"
             className="object-contain p-1"
@@ -77,7 +77,7 @@ export function SidebarNav() {
           />
         </div>
         <div className="flex flex-col">
-          <span className="font-headline font-black text-xl tracking-tight leading-none text-white italic uppercase">Viswam Physics</span>
+          <span className="font-headline font-black text-xl tracking-tight leading-none text-white italic uppercase">Viswam Academy</span>
         </div>
       </div>
 
@@ -140,7 +140,7 @@ export function SidebarNav() {
             <Heart className="w-4 h-4 fill-tertiary animate-pulse" />
             <span className="text-[10px] font-black uppercase tracking-[0.3em]">Support Us</span>
           </div>
-          <p className="text-[11px] text-muted-foreground font-semibold mb-4 relative z-10 leading-relaxed">Elevate physics education globally.</p>
+          <p className="text-[11px] text-muted-foreground font-semibold mb-4 relative z-10 leading-relaxed">Elevate global education.</p>
           <Button asChild className="w-full bg-tertiary text-white hover:bg-tertiary/90 h-11 rounded-xl text-xs font-black uppercase tracking-widest relative z-10 transition-transform active:scale-95 shadow-lg shadow-tertiary/10">
             <Link href="/dashboard/donate">Donate</Link>
           </Button>
@@ -234,13 +234,13 @@ export function TopNav({ title }: { title: string }) {
           </SheetTrigger>
           <SheetContent side="left" className="w-[85vw] max-w-sm bg-sidebar border-r-sidebar-border p-0">
             <SheetTitle className="sr-only">Menu</SheetTitle>
-            <SheetDescription className="sr-only">Navigation for Viswam Physics.</SheetDescription>
+            <SheetDescription className="sr-only">Navigation for Viswam Academy.</SheetDescription>
             <div className="p-10 h-full flex flex-col">
               <div className="mb-12 flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl shadow-primary/30 relative shrink-0">
                   <Image 
                     src={LOGO_URL} 
-                    alt="Viswam Physics Logo" 
+                    alt="Viswam Academy Logo" 
                     fill 
                     sizes="48px"
                     className="object-contain p-1"
@@ -248,7 +248,7 @@ export function TopNav({ title }: { title: string }) {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-headline font-black text-2xl text-white tracking-tight leading-none italic uppercase">Viswam Physics</span>
+                  <span className="font-headline font-black text-2xl text-white tracking-tight leading-none italic uppercase">Viswam Academy</span>
                 </div>
               </div>
               <nav className="flex-1 space-y-3">

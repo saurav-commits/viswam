@@ -16,7 +16,8 @@ import {
   Loader2,
   TrendingUp,
   LayoutDashboard,
-  MessageSquare
+  MessageSquare,
+  GraduationCap
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -111,19 +112,19 @@ function DashboardContent() {
           <div className="space-y-4">
             <div className="flex items-center gap-3 text-primary font-black uppercase tracking-[0.3em] text-[10px]">
               <LayoutDashboard className="w-4 h-4" />
-              Intelligence Feed • Firestore Real-time
+              Comprehensive Academy Feed
             </div>
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-headline font-black text-foreground tracking-tighter leading-none italic">
               Hello, {firstName}!
             </h1>
             <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-2xl leading-relaxed">
-              Your specialized academic nodes are synchronized in real-time from our secure Firestore cluster.
+              Your specialized academic tracks for Science, Humanities, and Commerce are ready.
             </p>
           </div>
           
           <div className="flex flex-col sm:flex-row gap-5">
             <Button asChild size="lg" className="h-16 px-12 rounded-full bg-primary text-white font-black text-sm uppercase tracking-widest shadow-xl hover:scale-[1.05] transition-all duration-300">
-              <Link href="/dashboard/sessions">
+              <Link href="/dashboard/courses">
                 <Rocket className="w-5 h-5 mr-3" />
                 Resume Track
               </Link>
@@ -151,7 +152,7 @@ function DashboardContent() {
                 <div className="bg-secondary/50 rounded-[2.5rem] p-8 flex items-center gap-8 border border-border/50">
                    <MonitorPlay className="w-8 h-8 text-primary" />
                    <div>
-                     <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Focus Timer</p>
+                     <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Learning Timer</p>
                      <h4 className="text-foreground font-black text-2xl tracking-tighter mt-1">{formatTime(liveTodayTime)}</h4>
                    </div>
                 </div>
@@ -200,7 +201,10 @@ function DashboardContent() {
               <div className="grid grid-cols-1 gap-6">
                 {dataLoading ? [1,2].map(i => <Skeleton key={i} className="h-40 rounded-[2.5rem]" />) : courses?.map((course: any, idx) => (
                   <Card key={course.id} className="border-none rounded-[3rem] p-8 space-y-6 group" style={{ backgroundColor: idx % 2 === 0 ? '#C7D2FE' : '#8AC7FF' }}>
-                    <h4 className="font-black text-slate-900 text-lg uppercase italic">{course.targetExam}</h4>
+                    <div className="flex justify-between items-start">
+                       <h4 className="font-black text-slate-900 text-lg uppercase italic">{course.targetExam}</h4>
+                       <GraduationCap className="w-5 h-5 text-slate-900 opacity-20" />
+                    </div>
                     <p className="text-slate-900 text-xl font-black leading-tight line-clamp-2">{course.title}</p>
                     <Button asChild className="w-full bg-slate-900 text-white rounded-[1.2rem] h-12 font-black uppercase text-[10px]">
                       <Link href={`/dashboard/courses/${course.id}`}>EXPLORE</Link>

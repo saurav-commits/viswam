@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useFirestore } from '@/firebase';
 import { collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
 import { generateQuiz } from '@/ai/flows/quiz-generator';
@@ -82,7 +83,7 @@ export function DailyQuiz() {
         <DialogContent className="max-w-md rounded-[3rem] p-10 outline-none gap-8">
           <div className="flex justify-between items-center">
             <div className="space-y-1">
-              <DialogTitle className="text-2xl font-black italic uppercase">AI Quiz Forge</DialogTitle>
+              <DialogTitle className="text-2xl font-black italic uppercase">AI Knowledge Forge</DialogTitle>
               <p className="text-[10px] font-black uppercase text-primary tracking-[0.3em]">Module Generator</p>
             </div>
             <DialogClose className="w-10 h-10 bg-secondary rounded-full flex items-center justify-center">
@@ -94,16 +95,16 @@ export function DailyQuiz() {
              <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/10 flex items-center gap-4">
                 <Sparkles className="w-6 h-6 text-primary" />
                 <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                  Enter a physics chapter name. Our AI will forge a specialized assessment from our academic cluster.
+                  Enter any subject or chapter (e.g., History, Organic Chemistry, Calculus). Our AI will forge a specialized assessment.
                 </p>
              </div>
 
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Physics Chapter</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subject or Chapter</Label>
                 <div className="relative group">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 group-focus-within:text-primary transition-colors" />
                   <Input 
-                    placeholder="e.g. Thermodynamics or Quantum"
+                    placeholder="e.g. Geography or Atomic Structure"
                     value={chapter}
                     onChange={(e) => setChapter(e.target.value)}
                     className="h-16 bg-secondary border-none rounded-2xl font-bold pl-12 text-lg"

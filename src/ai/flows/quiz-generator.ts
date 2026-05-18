@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview AI-powered physics quiz generator.
+ * @fileOverview AI-powered multi-subject quiz generator.
  */
 
 import { ai, generateWithFailover } from '@/ai/genkit';
@@ -34,13 +34,14 @@ const quizGeneratorFlow = ai.defineFlow(
   },
   async (chapterName) => {
     const result = await generateWithFailover({
-      prompt: `You are a physics professor. Generate a specialized quiz for the chapter: ${chapterName}.
+      prompt: `You are an expert educator specializing in high-level education for Class 9-12 and competitive exams like NEET/JEE. 
+      Generate a specialized quiz for the subject or chapter: ${chapterName}.
       
       Requirements:
       1. Exactly 5 questions.
       2. Mix of MCQs and Fill-in-the-blanks.
       3. For MCQs, provide exactly 4 options.
-      4. Ensure technical accuracy for competitive exams (NEET/JEE).
+      4. Ensure technical accuracy relevant to the level of the subject.
       
       Format the output strictly according to the schema.`,
       output: { schema: QuizOutputSchema }

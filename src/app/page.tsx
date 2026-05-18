@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-import { Mail, ArrowRight, Chrome, Loader2, Sparkles } from 'lucide-react';
+import { Mail, ArrowRight, Chrome, Loader2, Sparkles, GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
@@ -68,13 +68,13 @@ export default function GreetPage() {
         <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-700">
           <div className="flex items-center justify-center gap-2 text-primary font-black uppercase tracking-[0.3em] text-[9px] md:text-[11px]">
             <Sparkles className="w-3 h-3 md:w-4 md:h-4" />
-            Academic Excellence
+            Academy of Excellence
           </div>
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-headline font-black leading-none tracking-tighter text-foreground uppercase">
-            Viswam Physics
+            Viswam Academy
           </h1>
           <p className="text-muted-foreground text-base md:text-xl font-medium max-w-xl mx-auto leading-relaxed px-4">
-            The specialized learning track for elite <span className="text-foreground font-bold">NEET</span> and <span className="text-foreground font-bold">JEE</span> aspirants.
+            Specialized learning for <span className="text-foreground font-bold">NEET, JEE, Class 9-12</span> and all competitive academic subjects.
           </p>
         </div>
 
@@ -82,7 +82,7 @@ export default function GreetPage() {
           <div className="absolute inset-0 bg-primary/10 rounded-full blur-3xl opacity-20 animate-pulse" />
           <Image 
             src={landingGraphic.imageUrl} 
-            alt="Viswam Physics Logo" 
+            alt="Viswam Academy Logo" 
             fill 
             sizes="(max-width: 768px) 192px, 288px"
             className="object-contain relative z-10" 
@@ -104,7 +104,7 @@ export default function GreetPage() {
 
             <Link href="/auth" className="block w-full">
               <Button className="w-full h-12 md:h-14 rounded-full bg-primary text-white font-black uppercase tracking-widest text-[10px] md:text-xs hover:bg-primary/90 transition-all flex items-center justify-center gap-3 shadow-2xl shadow-primary/20 group">
-                <Mail className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
+                <GraduationCap className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
                 Sign in with Email <ArrowRight className="w-3 h-3 md:w-4 md:h-4 ml-1 group-hover:translate-x-1 transition-transform" />
               </Button>
             </Link>
@@ -115,9 +115,9 @@ export default function GreetPage() {
               Secured by <span className="text-primary">Viswam Security</span>
             </p>
             <div className="flex items-center justify-center gap-4 md:gap-6 opacity-30">
-               <div className="text-[9px] font-black uppercase tracking-tighter">Privacy First</div>
+               <div className="text-[9px] font-black uppercase tracking-tighter">Multi-Subject</div>
                <div className="w-1 h-1 bg-muted-foreground rounded-full" />
-               <div className="text-[9px] font-black uppercase tracking-tighter">Real-time Data</div>
+               <div className="text-[9px] font-black uppercase tracking-tighter">Real-time Sync</div>
             </div>
           </div>
         </div>
