@@ -1,7 +1,7 @@
 'use client';
 
 import { getAuth } from 'firebase/auth';
-import { collection, addDoc, getFirestore } from 'firebase/firestore';
+import { collection, addDoc, getFirestore, serverTimestamp } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -33,7 +33,7 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 
 /**
  * Uploads a file to Cloudinary and automatically saves the metadata to Firestore.
- * Strictly aligned with backend.json entities: Course, StudyMaterial, Session.
+ * This is the primary durable record engine for Viswam Physics.
  */
 export async function uploadToCloudinaryAndFirestore(
   file: File,
@@ -55,15 +55,17 @@ export async function uploadToCloudinaryAndFirestore(
     throw new Error("Authentication Required: You must be signed in to upload assets.");
   }
 
-  // 1. Upload to Cloudinary
+  // 1. Upload heavy binary to Cloudinary Gallery
   const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
 
-  // 2. Prepare Durable Record based on backend.json schema
+  // 2. Prepare Durable Metadata for Firestore
   const timestamp = new Date().toISOString();
   let docData: any = {
     title: data.title,
     description: data.description || '',
     createdAt: timestamp,
+    uploadedBy: auth.currentUser.uid,
+    serverTimestamp: serverTimestamp()
   };
 
   if (data.collectionName === 'studyMaterials') {
@@ -73,7 +75,8 @@ export async function uploadToCloudinaryAndFirestore(
       fileUrl: secureUrl,
       courseId: data.courseId || 'general',
       batchId: data.batchId || '',
-      fileSize: file.size
+      fileSize: file.size,
+      type: 'pdf'
     };
   } else if (data.collectionName === 'sessions') {
     docData = {
@@ -85,7 +88,8 @@ export async function uploadToCloudinaryAndFirestore(
       startTime: timestamp,
       duration: 0,
       courseId: data.courseId || '',
-      viewCount: 0
+      viewCount: 0,
+      category: data.category
     };
   } else if (data.collectionName === 'courses') {
     docData = {
@@ -93,18 +97,21 @@ export async function uploadToCloudinaryAndFirestore(
       thumbnailUrl: secureUrl,
       targetExam: data.category as any,
       price: '₹2,500',
-      popularityScore: 0
+      popularityScore: 0,
+      courseVideos: [],
+      courseNotes: []
     };
   }
 
-  // 3. Trigger Durable Write (Non-blocking for instant UI, but with error handling)
+  // 3. Trigger Durable Write to Firestore (Permanent and non-disappearing)
   const colRef = collection(db, data.collectionName);
-  addDoc(colRef, docData).catch(async (err) => {
+  await addDoc(colRef, docData).catch(async (err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: data.collectionName,
       operation: 'create',
       requestResourceData: docData
     }));
+    throw new Error("Firestore save failed: " + err.message);
   });
 
   return secureUrl;

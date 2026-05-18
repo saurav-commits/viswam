@@ -16,20 +16,21 @@ import {
   BookMarked,
   Trash2,
   Plus,
-  Check
+  Check,
+  Search
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { collection, addDoc, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { uploadFileToCloudinary } from '@/lib/storage';
+import { uploadToCloudinaryAndFirestore } from '@/lib/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -77,46 +78,29 @@ export default function SuperuserDashboard() {
   }, [allUsers, userSearchQuery]);
 
   const handleAddCourse = async () => {
-    if (!newCourse.title || !newCourse.targetExam || !db || !user) {
-      window.alert("Please fill all required fields.");
+    if (!newCourse.title || !newCourse.targetExam || !db || !user || !courseThumbFile) {
+      window.alert("Please fill all required fields and select a thumbnail.");
       return;
     }
     
     setIsSubmitting(true);
     try {
-      let thumbnailUrl = `https://picsum.photos/seed/${Math.random()}/600/400`;
-      if (courseThumbFile) {
-        thumbnailUrl = await uploadFileToCloudinary(courseThumbFile, 'courses');
-      }
-
-      const courseData = {
+      // Use the durable multi-cloud pipeline
+      await uploadToCloudinaryAndFirestore(courseThumbFile, {
         title: newCourse.title,
-        targetExam: newCourse.targetExam as any,
-        price: newCourse.price,
         description: newCourse.description,
-        thumbnailUrl,
-        teacherName: newCourse.teacherName || user.displayName || 'Admin',
-        popularityScore: 0,
-        createdAt: new Date().toISOString(),
-        courseVideos: [],
-        courseNotes: []
-      };
-
-      // Durable Write - Non-blocking but handled
-      addDoc(collection(db, 'courses'), courseData).catch((err) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: 'courses',
-          operation: 'create',
-          requestResourceData: courseData
-        }));
+        category: newCourse.targetExam,
+        collectionName: 'courses',
+        type: 'image',
+        teacherName: newCourse.teacherName || user.displayName || 'Admin'
       });
       
-      toast({ title: "Course Published", description: "Durable record saved in Firestore." });
+      toast({ title: "Course Published", description: "Durable record saved in Firestore Gallery." });
       setIsCourseUploadOpen(false);
       setNewCourse({ title: '', targetExam: 'NEET', price: '₹2,500', description: '', teacherName: '' });
       setCourseThumbFile(null);
     } catch (e: any) {
-      window.alert("Persistence Error: " + e.message);
+      window.alert("Publishing Failed: " + e.message);
     } finally {
       setIsSubmitting(false);
     }
