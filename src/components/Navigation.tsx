@@ -37,7 +37,7 @@ const navItems = [
   { name: 'Exams', href: '/dashboard/exams', icon: FileText },
   { name: 'Sessions', href: '/dashboard/sessions', icon: Video },
   { name: 'Courses', href: '/dashboard/courses', icon: GraduationCap },
-  { name: 'Chat', href: '/dashboard/chat', icon: MessageSquare },
+  { name: 'Teacher Chat', href: '/dashboard/chat', icon: MessageSquare },
   { name: 'Performance', href: '/dashboard/report', icon: Sparkles },
 ];
 
@@ -296,6 +296,16 @@ export function TopNav({ title }: { title: string }) {
             </Button>
           </Link>
         )}
+        <Button 
+          asChild 
+          variant="ghost" 
+          size="icon" 
+          className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-95"
+        >
+          <Link href="/dashboard/chat" title="Teacher Chat">
+            <MessageSquare className="w-5 h-5" />
+          </Link>
+        </Button>
         <NotificationCenter />
         <Button 
           asChild 
