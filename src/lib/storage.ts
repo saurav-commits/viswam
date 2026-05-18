@@ -8,7 +8,6 @@ const UPLOAD_PRESET = "student_uploads";
 
 /**
  * Basic helper to upload a file to Cloudinary and return the secure URL.
- * Used for multi-file forms like Exam Forge.
  */
 export async function uploadFileToCloudinary(file: File, folder: string): Promise<string> {
   const formData = new FormData();
@@ -32,7 +31,7 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 
 /**
  * Uploads a file to Cloudinary and automatically saves the metadata to Firestore.
- * Used for single-asset modules like Notes or Videos.
+ * Reinforced with metadata requirements for courses.
  */
 export async function uploadToCloudinaryAndFirestore(
   file: File,
@@ -42,6 +41,7 @@ export async function uploadToCloudinaryAndFirestore(
     category: string;
     collectionName: 'notes' | 'videos' | 'courses' | 'exams';
     type: 'pdf' | 'video' | 'image' | 'file';
+    teacherName?: string;
   }
 ): Promise<string> {
   const auth = getAuth();
@@ -54,18 +54,23 @@ export async function uploadToCloudinaryAndFirestore(
   // 1. Upload to Cloudinary
   const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
 
-  // 2. Persist metadata to Firestore
-  const docData = {
+  // 2. Persist metadata to Firestore with strict fields
+  const docData: any = {
     title: data.title,
     description: data.description,
     category: data.category,
+    thumbnail: data.type === 'image' ? secureUrl : '', // Thumbnail logic
     fileUrl: secureUrl,
     type: data.type,
     uploadedAt: serverTimestamp(),
+    createdAt: new Date().toISOString(),
     uploadedBy: auth.currentUser.uid,
-    authorEmail: auth.currentUser.email,
-    fileSize: file.size,
+    teacherName: data.teacherName || 'Viswam Faculty',
+    courseVideos: [],
+    courseNotes: [],
   };
+
+  if (data.collectionName === 'videos') docData.videoUrl = secureUrl;
 
   await addDoc(collection(db, data.collectionName), docData);
 
