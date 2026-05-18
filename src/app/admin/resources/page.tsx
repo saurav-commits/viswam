@@ -23,13 +23,6 @@ import {
   DialogContent, 
   DialogTitle 
 } from '@/components/ui/dialog';
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
 import { collection, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { uploadToCloudinaryAndFirestore } from '@/lib/storage';
@@ -47,7 +40,8 @@ export default function ResourceManagementPage() {
 
   const [formData, setFormData] = useState({ title: '', category: '', description: '' });
 
-  const materialsQuery = useMemo(() => db ? query(collection(db, 'notes'), orderBy('uploadedAt', 'desc')) : null, [db]);
+  // Corrected collection name: studyMaterials
+  const materialsQuery = useMemo(() => db ? query(collection(db, 'studyMaterials'), orderBy('uploadedAt', 'desc')) : null, [db]);
   const { data: materials, loading } = useCollection(materialsQuery);
 
   const filteredMaterials = useMemo(() => {
@@ -70,7 +64,7 @@ export default function ResourceManagementPage() {
         title: formData.title,
         description: formData.description,
         category: formData.category,
-        collectionName: 'notes',
+        collectionName: 'studyMaterials',
         type: 'pdf'
       });
       
@@ -88,7 +82,7 @@ export default function ResourceManagementPage() {
   const handleDelete = async (id: string) => {
     if (!db || !confirm('Permanently remove this note from Firestore?')) return;
     try {
-      await deleteDoc(doc(db, 'notes', id));
+      await deleteDoc(doc(db, 'studyMaterials', id));
       toast({ title: "Note Deleted" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Delete Failed", description: e.message });

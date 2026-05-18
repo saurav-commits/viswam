@@ -41,7 +41,8 @@ export default function SessionManagementPage() {
 
   const [formData, setFormData] = useState({ title: '', category: '', description: '' });
 
-  const sessionsQuery = useMemo(() => db ? query(collection(db, 'videos'), orderBy('uploadedAt', 'desc')) : null, [db]);
+  // Corrected collection name: sessions
+  const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('uploadedAt', 'desc')) : null, [db]);
   const { data: videos, loading } = useCollection(sessionsQuery);
 
   const filteredVideos = useMemo(() => {
@@ -64,7 +65,7 @@ export default function SessionManagementPage() {
         title: formData.title,
         description: formData.description,
         category: formData.category,
-        collectionName: 'videos',
+        collectionName: 'sessions',
         type: 'video'
       });
       
@@ -82,7 +83,7 @@ export default function SessionManagementPage() {
   const handleDelete = async (id: string) => {
     if (!db || !confirm('Permanently remove this session?')) return;
     try {
-      await deleteDoc(doc(db, 'videos', id));
+      await deleteDoc(doc(db, 'sessions', id));
       toast({ title: "Session Removed" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
@@ -138,7 +139,7 @@ export default function SessionManagementPage() {
                 </div>
                 <div className="flex gap-2">
                   <Button asChild className="flex-1 h-12 rounded-2xl bg-secondary text-foreground hover:bg-primary hover:text-white font-black uppercase text-[10px] tracking-widest transition-all">
-                    <a href={video.fileUrl} target="_blank" rel="noopener noreferrer">Start Stream</a>
+                    <a href={video.videoUrl} target="_blank" rel="noopener noreferrer">Start Stream</a>
                   </Button>
                   <Button variant="ghost" size="icon" className="h-12 w-12 bg-destructive/10 text-destructive rounded-2xl hover:bg-destructive/20" onClick={() => handleDelete(video.id)}>
                     <Trash2 className="w-4 h-4" />

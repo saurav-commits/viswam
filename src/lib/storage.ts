@@ -31,7 +31,7 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 
 /**
  * Uploads a file to Cloudinary and automatically saves the metadata to Firestore.
- * Reinforced with metadata requirements for courses.
+ * Using correct collection names from backend.json: studyMaterials, sessions, courses, exams.
  */
 export async function uploadToCloudinaryAndFirestore(
   file: File,
@@ -39,9 +39,10 @@ export async function uploadToCloudinaryAndFirestore(
     title: string;
     description: string;
     category: string;
-    collectionName: 'notes' | 'videos' | 'courses' | 'exams';
+    collectionName: 'studyMaterials' | 'sessions' | 'courses' | 'exams';
     type: 'pdf' | 'video' | 'image' | 'file';
     teacherName?: string;
+    courseId?: string;
   }
 ): Promise<string> {
   const auth = getAuth();
@@ -54,25 +55,36 @@ export async function uploadToCloudinaryAndFirestore(
   // 1. Upload to Cloudinary
   const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
 
-  // 2. Persist metadata to Firestore with strict fields
+  // 2. Persist metadata to Firestore with durable records
   const docData: any = {
     title: data.title,
     description: data.description,
     category: data.category,
-    thumbnail: data.type === 'image' ? secureUrl : '', // Thumbnail logic
+    thumbnailUrl: data.type === 'image' ? secureUrl : '', 
     fileUrl: secureUrl,
     type: data.type,
     uploadedAt: serverTimestamp(),
     createdAt: new Date().toISOString(),
     uploadedBy: auth.currentUser.uid,
     teacherName: data.teacherName || 'Viswam Faculty',
-    courseVideos: [],
-    courseNotes: [],
+    courseId: data.courseId || '',
   };
 
-  if (data.collectionName === 'videos') docData.videoUrl = secureUrl;
+  // Specific field mappings for backend.json schema compatibility
+  if (data.collectionName === 'sessions') {
+    docData.videoUrl = secureUrl;
+    docData.status = 'recorded';
+    docData.tutor = docData.teacherName;
+    docData.startTime = new Date().toISOString();
+    docData.duration = 0;
+  }
 
-  await addDoc(collection(db, data.collectionName), docData);
+  if (data.collectionName === 'studyMaterials') {
+    docData.subject = data.category;
+  }
+
+  const docRef = await addDoc(collection(db, data.collectionName), docData);
+  console.log(`Durable record saved to ${data.collectionName} with ID: ${docRef.id}`);
 
   return secureUrl;
 }
