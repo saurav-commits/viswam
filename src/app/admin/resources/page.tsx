@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection } from '@/firebase';
 import { 
@@ -30,9 +30,9 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { collection, addDoc, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
+import { collection, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { uploadFileToCloudinary } from '@/lib/storage';
+import { uploadToCloudinaryAndFirestore } from '@/lib/storage';
 
 export default function ResourceManagementPage() {
   const router = useRouter();
@@ -45,86 +45,150 @@ export default function ResourceManagementPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const [formData, setFormData] = useState({ title: '', subject: '', courseId: '', batchId: '', description: '' });
+  const [formData, setFormData] = useState({ title: '', category: '', description: '' });
 
-  const materialsQuery = useMemo(() => db ? query(collection(db, 'studyMaterials'), orderBy('createdAt', 'desc')) : null, [db]);
+  const materialsQuery = useMemo(() => db ? query(collection(db, 'notes'), orderBy('uploadedAt', 'desc')) : null, [db]);
   const { data: materials, loading } = useCollection(materialsQuery);
-  const { data: courses } = useCollection(db ? query(collection(db, 'courses'), orderBy('title', 'asc')) : null);
 
   const filteredMaterials = useMemo(() => {
     if (!materials) return [];
     return materials.filter(m => 
-      m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      m.subject.toLowerCase().includes(searchQuery.toLowerCase())
+      m.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      m.category?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [materials, searchQuery]);
 
   const handleSave = async () => {
-    if (!db || !formData.title || !formData.courseId || !selectedFile) return;
+    if (!formData.title || !formData.category || !selectedFile) {
+      window.alert("Please fill all fields and select a PDF file.");
+      return;
+    }
+    
     setIsSubmitting(true);
     try {
-      const fileUrl = await uploadFileToCloudinary(selectedFile, 'materials');
-      await addDoc(collection(db, 'studyMaterials'), {
-        ...formData,
-        fileUrl,
-        fileSize: selectedFile.size,
-        createdAt: new Date().toISOString()
+      await uploadToCloudinaryAndFirestore(selectedFile, {
+        title: formData.title,
+        description: formData.description,
+        category: formData.category,
+        collectionName: 'notes',
+        type: 'pdf'
       });
-      toast({ title: "Material Published", description: "Notes are now live in Cloudinary + Firestore." });
+      
+      toast({ title: "Note Published", description: "Metadata saved to Firestore." });
       setIsDialogOpen(false);
+      setSelectedFile(null);
+      setFormData({ title: '', category: '', description: '' });
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Upload Failed", description: e.message });
+      window.alert("Upload Failed: " + e.message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Remove this resource?')) return;
-    await deleteDoc(doc(db, 'studyMaterials', id));
-    toast({ title: "Resource Deleted" });
+    if (!db || !confirm('Permanently remove this note from Firestore?')) return;
+    try {
+      await deleteDoc(doc(db, 'notes', id));
+      toast({ title: "Note Deleted" });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Delete Failed", description: e.message });
+    }
   };
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary h-12 w-12"><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-3xl font-black italic uppercase">Material Forge</h1>
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="space-y-1">
+            <h1 className="text-3xl font-black italic uppercase tracking-tighter">Notes Vault</h1>
+            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Metadata Hub</p>
+          </div>
         </div>
         <div className="flex items-center gap-4">
-          <Input placeholder="Search documents..." className="h-12 bg-secondary border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          <Button onClick={() => setIsDialogOpen(true)} className="h-12 rounded-full bg-primary text-white font-black px-6"><Plus className="mr-2" /> UPLOAD NOTES</Button>
+          <div className="relative w-64">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search notes..." className="h-12 pl-11 bg-secondary border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+          </div>
+          <Button onClick={() => setIsDialogOpen(true)} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-lg shadow-primary/20">
+            <Plus className="mr-2 w-5 h-5" /> UPLOAD PDF
+          </Button>
         </div>
       </header>
 
       <main className="max-w-[1400px] mx-auto px-6 mt-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredMaterials.map((material: any) => (
-            <Card key={material.id} className="border-none rounded-[2.5rem] bg-card p-8 space-y-4 shadow-sm group">
-              <FileText className="w-10 h-10 text-primary" />
-              <h3 className="text-xl font-black uppercase italic truncate">{material.title}</h3>
-              <p className="text-[10px] font-bold text-primary uppercase">{material.subject}</p>
-              <Button variant="ghost" size="icon" className="bg-destructive/10 text-destructive mt-4" onClick={() => handleDelete(material.id)}><Trash2 className="w-4 h-4" /></Button>
-            </Card>
-          ))}
-        </div>
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[1, 2, 3].map(i => <div key={i} className="h-48 bg-secondary rounded-[2.5rem] animate-pulse" />)}
+          </div>
+        ) : filteredMaterials.length === 0 ? (
+          <div className="py-40 text-center opacity-30 flex flex-col items-center gap-4">
+            <FileText className="w-20 h-20" />
+            <p className="text-xl font-black uppercase italic">No notes found in database</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {filteredMaterials.map((material: any) => (
+              <Card key={material.id} className="border-none rounded-[2.5rem] bg-card p-8 space-y-4 shadow-sm group hover:shadow-xl transition-all">
+                <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center">
+                  <FileText className="w-7 h-7 text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-black uppercase italic truncate">{material.title}</h3>
+                  <p className="text-[10px] font-bold text-primary uppercase tracking-widest mt-1">{material.category}</p>
+                </div>
+                <div className="flex gap-2 pt-4">
+                  <Button asChild variant="outline" className="flex-1 rounded-xl h-11 text-[10px] font-black uppercase tracking-widest">
+                    <a href={material.fileUrl} target="_blank" rel="noopener noreferrer">View Internal</a>
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-11 w-11 bg-destructive/10 text-destructive rounded-xl hover:bg-destructive/20" onClick={() => handleDelete(material.id)}>
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
       </main>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-xl rounded-[3rem] p-10">
-          <DialogTitle className="text-2xl font-black uppercase italic">New Cloudinary Resource</DialogTitle>
+        <DialogContent className="max-w-xl rounded-[3rem] p-10 outline-none">
+          <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter mb-4">New Academic Note</DialogTitle>
           <div className="space-y-6">
-            <div onClick={() => fileInputRef.current?.click()} className="h-32 border-2 border-dashed rounded-2xl flex items-center justify-center cursor-pointer">
+            <div 
+              onClick={() => fileInputRef.current?.click()} 
+              className="h-40 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center cursor-pointer hover:bg-secondary/50 transition-colors gap-3 group"
+            >
               <input type="file" ref={fileInputRef} className="hidden" accept="application/pdf" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
-              {selectedFile ? <CheckCircle2 className="text-green-500" /> : <UploadCloud />}
+              {selectedFile ? (
+                <div className="text-center">
+                  <CheckCircle2 className="w-10 h-10 text-green-500 mx-auto mb-2" />
+                  <p className="text-xs font-bold text-green-600 truncate max-w-[200px]">{selectedFile.name}</p>
+                </div>
+              ) : (
+                <>
+                  <UploadCloud className="w-10 h-10 text-muted-foreground group-hover:text-primary transition-colors" />
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Select PDF Document</p>
+                </>
+              )}
             </div>
-            <Input placeholder="Title" value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} className="h-14 bg-secondary" />
-            <Select value={formData.courseId} onValueChange={(v) => setFormData({...formData, courseId: v})}>
-              <SelectTrigger className="h-14 bg-secondary"><SelectValue placeholder="Select Course" /></SelectTrigger>
-              <SelectContent>{courses?.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
-            </Select>
-            <Button onClick={handleSave} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase">{isSubmitting ? <Loader2 className="animate-spin" /> : "PUBLISH"}</Button>
+            
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label>
+                <Input placeholder="e.g. Kinematics Vol. 1" value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category</Label>
+                <Input placeholder="e.g. Physics NEET" value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold" />
+              </div>
+            </div>
+
+            <Button onClick={handleSave} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all">
+              {isSubmitting ? <Loader2 className="animate-spin mr-2 w-5 h-5" /> : "PUBLISH TO CLOUD"}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
