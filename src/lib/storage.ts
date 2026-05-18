@@ -1,7 +1,9 @@
 'use client';
 
 import { getAuth } from 'firebase/auth';
-import { collection, addDoc, serverTimestamp, getFirestore } from 'firebase/firestore';
+import { collection, addDoc, getFirestore } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dzyac5a7m/auto/upload";
 const UPLOAD_PRESET = "student_uploads";
@@ -31,7 +33,7 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 
 /**
  * Uploads a file to Cloudinary and automatically saves the metadata to Firestore.
- * Using correct collection names from backend.json: studyMaterials, sessions, courses, exams.
+ * Strictly aligned with backend.json entities: Course, StudyMaterial, Session.
  */
 export async function uploadToCloudinaryAndFirestore(
   file: File,
@@ -43,6 +45,7 @@ export async function uploadToCloudinaryAndFirestore(
     type: 'pdf' | 'video' | 'image' | 'file';
     teacherName?: string;
     courseId?: string;
+    batchId?: string;
   }
 ): Promise<string> {
   const auth = getAuth();
@@ -55,36 +58,54 @@ export async function uploadToCloudinaryAndFirestore(
   // 1. Upload to Cloudinary
   const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
 
-  // 2. Persist metadata to Firestore with durable records
-  const docData: any = {
+  // 2. Prepare Durable Record based on backend.json schema
+  const timestamp = new Date().toISOString();
+  let docData: any = {
     title: data.title,
-    description: data.description,
-    category: data.category,
-    thumbnailUrl: data.type === 'image' ? secureUrl : '', 
-    fileUrl: secureUrl,
-    type: data.type,
-    uploadedAt: serverTimestamp(),
-    createdAt: new Date().toISOString(),
-    uploadedBy: auth.currentUser.uid,
-    teacherName: data.teacherName || 'Viswam Faculty',
-    courseId: data.courseId || '',
+    description: data.description || '',
+    createdAt: timestamp,
   };
 
-  // Specific field mappings for backend.json schema compatibility
-  if (data.collectionName === 'sessions') {
-    docData.videoUrl = secureUrl;
-    docData.status = 'recorded';
-    docData.tutor = docData.teacherName;
-    docData.startTime = new Date().toISOString();
-    docData.duration = 0;
-  }
-
   if (data.collectionName === 'studyMaterials') {
-    docData.subject = data.category;
+    docData = {
+      ...docData,
+      subject: data.category,
+      fileUrl: secureUrl,
+      courseId: data.courseId || 'general',
+      batchId: data.batchId || '',
+      fileSize: file.size
+    };
+  } else if (data.collectionName === 'sessions') {
+    docData = {
+      ...docData,
+      tutor: data.teacherName || 'Viswam Faculty',
+      videoUrl: secureUrl,
+      thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`,
+      status: 'recorded',
+      startTime: timestamp,
+      duration: 0,
+      courseId: data.courseId || '',
+      viewCount: 0
+    };
+  } else if (data.collectionName === 'courses') {
+    docData = {
+      ...docData,
+      thumbnailUrl: secureUrl,
+      targetExam: data.category as any,
+      price: '₹2,500',
+      popularityScore: 0
+    };
   }
 
-  const docRef = await addDoc(collection(db, data.collectionName), docData);
-  console.log(`Durable record saved to ${data.collectionName} with ID: ${docRef.id}`);
+  // 3. Trigger Durable Write (Non-blocking for instant UI, but with error handling)
+  const colRef = collection(db, data.collectionName);
+  addDoc(colRef, docData).catch(async (err) => {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: data.collectionName,
+      operation: 'create',
+      requestResourceData: docData
+    }));
+  });
 
   return secureUrl;
 }

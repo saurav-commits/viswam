@@ -23,13 +23,15 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { collection, addDoc, query, orderBy, doc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { uploadFileToCloudinary } from '@/lib/storage';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -47,7 +49,7 @@ export default function SuperuserDashboard() {
   
   const [newCourse, setNewCourse] = useState({ 
     title: '', 
-    targetExam: '', 
+    targetExam: 'NEET', 
     price: '₹2,500', 
     description: '',
     teacherName: ''
@@ -55,7 +57,7 @@ export default function SuperuserDashboard() {
   const [courseThumbFile, setCourseThumbFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Firestore Queries - Durable Listeners
+  // Firestore Queries - Durable Real-time Listeners
   const { data: courses } = useCollection(db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc')) : null);
   const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
   const { data: exams } = useCollection(db ? query(collection(db, 'exams'), orderBy('createdAt', 'desc')) : null);
@@ -75,7 +77,11 @@ export default function SuperuserDashboard() {
   }, [allUsers, userSearchQuery]);
 
   const handleAddCourse = async () => {
-    if (!newCourse.title || !newCourse.targetExam || !db || !user) return;
+    if (!newCourse.title || !newCourse.targetExam || !db || !user) {
+      window.alert("Please fill all required fields.");
+      return;
+    }
+    
     setIsSubmitting(true);
     try {
       let thumbnailUrl = `https://picsum.photos/seed/${Math.random()}/600/400`;
@@ -84,27 +90,33 @@ export default function SuperuserDashboard() {
       }
 
       const courseData = {
-        ...newCourse,
+        title: newCourse.title,
+        targetExam: newCourse.targetExam as any,
+        price: newCourse.price,
+        description: newCourse.description,
         thumbnailUrl,
+        teacherName: newCourse.teacherName || user.displayName || 'Admin',
         popularityScore: 0,
         createdAt: new Date().toISOString(),
-        uploadedAt: serverTimestamp(),
-        uploadedBy: user.uid,
-        teacherName: newCourse.teacherName || user.displayName || 'Admin',
         courseVideos: [],
         courseNotes: []
       };
 
-      // Durable Write
-      await addDoc(collection(db, 'courses'), courseData);
+      // Durable Write - Non-blocking but handled
+      addDoc(collection(db, 'courses'), courseData).catch((err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'courses',
+          operation: 'create',
+          requestResourceData: courseData
+        }));
+      });
       
       toast({ title: "Course Published", description: "Durable record saved in Firestore." });
       setIsCourseUploadOpen(false);
-      setNewCourse({ title: '', targetExam: '', price: '₹2,500', description: '', teacherName: '' });
+      setNewCourse({ title: '', targetExam: 'NEET', price: '₹2,500', description: '', teacherName: '' });
       setCourseThumbFile(null);
     } catch (e: any) {
       window.alert("Persistence Error: " + e.message);
-      toast({ variant: "destructive", title: "Error", description: e.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -112,15 +124,16 @@ export default function SuperuserDashboard() {
 
   const handleDeleteItem = async (col: string, id: string) => {
     if (!db || !confirm(`Permanently remove this ${col}?`)) return;
-    try {
-      await deleteDoc(doc(db, col, id));
-      toast({ title: "Item Removed" });
-    } catch (e: any) {
-      toast({ variant: "destructive", title: "Error", description: e.message });
-    }
+    deleteDoc(doc(db, col, id)).catch((e) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: `${col}/${id}`,
+        operation: 'delete'
+      }));
+    });
+    toast({ title: "Item Removed" });
   };
 
-  if (authLoading || !mounted) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
+  if (authLoading || !mounted) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-24 transition-colors">
@@ -187,12 +200,12 @@ export default function SuperuserDashboard() {
               {courses?.map((c: any) => (
                 <Card key={c.id} className="p-6 flex items-center justify-between rounded-[2rem] border border-border group hover:shadow-lg transition-all">
                   <div className="flex items-center gap-4 truncate">
-                    <div className="w-12 h-12 bg-secondary rounded-xl overflow-hidden shadow-inner">
+                    <div className="w-12 h-12 bg-secondary rounded-xl overflow-hidden shadow-inner shrink-0">
                       <img src={c.thumbnailUrl} className="w-full h-full object-cover" />
                     </div>
                     <span className="font-black text-sm truncate uppercase italic">{c.title}</span>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={() => handleDeleteItem('courses', c.id)} className="bg-destructive/10 text-destructive h-10 w-10 rounded-xl hover:bg-destructive/20"><Trash2 className="w-4 h-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDeleteItem('courses', c.id)} className="bg-destructive/10 text-destructive h-10 w-10 rounded-xl hover:bg-destructive/20 shrink-0"><Trash2 className="w-4 h-4" /></Button>
                 </Card>
               ))}
             </div>
