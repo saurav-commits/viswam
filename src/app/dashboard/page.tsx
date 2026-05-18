@@ -40,7 +40,7 @@ function DashboardContent() {
   const [liveTodayTime, setLiveTodayTime] = useState<number>(0);
   const [mounted, setMounted] = useState(false);
 
-  // Firestore Queries
+  // Optimized Durable Real-time Listeners
   const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(2)) : null, [db]);
   const coursesQuery = useMemo(() => db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(4)) : null, [db]);
   const examsQuery = useMemo(() => db ? query(collection(db, 'exams'), orderBy('createdAt', 'desc'), limit(4)) : null, [db]);
@@ -95,7 +95,7 @@ function DashboardContent() {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Orchestrating Portal</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Establishing Authorized Link</p>
       </div>
     );
   }
@@ -104,7 +104,7 @@ function DashboardContent() {
 
   return (
     <>
-      <TopNav title={isPreview ? "Preview Mode" : "Dashboard"} />
+      <TopNav title={isPreview ? "Preview Hub" : "Knowledge Base"} />
       <DailyQuiz />
       <div className="p-6 md:p-12 space-y-12 max-w-[1440px] mx-auto w-full pb-32 animate-slide-up">
         
@@ -118,7 +118,7 @@ function DashboardContent() {
               Hello, {firstName}!
             </h1>
             <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-2xl leading-relaxed">
-              Your specialized academic tracks for Science, Humanities, and Commerce are ready.
+              Your specialized academic tracks for Science, Humanities, and Commerce are ready for exploration.
             </p>
           </div>
           
@@ -152,7 +152,7 @@ function DashboardContent() {
                 <div className="bg-secondary/50 rounded-[2.5rem] p-8 flex items-center gap-8 border border-border/50">
                    <MonitorPlay className="w-8 h-8 text-primary" />
                    <div>
-                     <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Learning Timer</p>
+                     <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Daily Study Timer</p>
                      <h4 className="text-foreground font-black text-2xl tracking-tighter mt-1">{formatTime(liveTodayTime)}</h4>
                    </div>
                 </div>
@@ -170,12 +170,14 @@ function DashboardContent() {
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-3">
                   <Video className="w-5 h-5 text-primary" />
-                  <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Master Sessions</h2>
+                  <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Recent Masterclasses</h2>
                 </div>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {dataLoading ? [1,2].map(i => <Skeleton key={i} className="aspect-video rounded-[3rem]" />) : sessions?.map((session: any, idx) => (
+                {dataLoading ? [1,2].map(i => <Skeleton key={i} className="aspect-video rounded-[3rem]" />) : sessions?.length === 0 ? (
+                  <div className="col-span-full py-12 text-center opacity-30 italic font-medium">No live sessions recorded yet.</div>
+                ) : sessions?.map((session: any, idx) => (
                   <Card key={session.id} className={cn("border-none rounded-[3rem] overflow-hidden group transition-all duration-700 hover:-translate-y-3", idx % 2 === 0 ? "bg-[#C7D2FE]" : "bg-[#EE8B60]")}>
                     <CardContent className="p-8 md:p-10 flex flex-col h-full space-y-6">
                       <div className="aspect-video relative rounded-[2rem] overflow-hidden">
@@ -194,12 +196,16 @@ function DashboardContent() {
 
           <div className="lg:col-span-4 space-y-16">
             <section className="space-y-8">
-              <div className="flex items-center gap-3 px-1">
-                <BookMarked className="w-5 h-5 text-primary" />
-                <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Active Tracks</h2>
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-3">
+                  <BookMarked className="w-5 h-5 text-primary" />
+                  <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Academic Tracks</h2>
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-6">
-                {dataLoading ? [1,2].map(i => <Skeleton key={i} className="h-40 rounded-[2.5rem]" />) : courses?.map((course: any, idx) => (
+                {dataLoading ? [1,2].map(i => <Skeleton key={i} className="h-40 rounded-[2.5rem]" />) : courses?.length === 0 ? (
+                  <div className="py-12 text-center opacity-30 italic font-medium">No modules discovered in library.</div>
+                ) : courses?.map((course: any, idx) => (
                   <Card key={course.id} className="border-none rounded-[3rem] p-8 space-y-6 group" style={{ backgroundColor: idx % 2 === 0 ? '#C7D2FE' : '#8AC7FF' }}>
                     <div className="flex justify-between items-start">
                        <h4 className="font-black text-slate-900 text-lg uppercase italic">{course.targetExam}</h4>

@@ -33,7 +33,7 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 
 /**
  * Uploads a file to Cloudinary and automatically saves the metadata to Firestore.
- * This is the primary durable record engine for Viswam Physics.
+ * This is the primary durable record engine for Viswam Academy.
  */
 export async function uploadToCloudinaryAndFirestore(
   file: File,
@@ -52,13 +52,13 @@ export async function uploadToCloudinaryAndFirestore(
   const db = getFirestore();
   
   if (!auth.currentUser) {
-    throw new Error("Authentication Required: You must be signed in to upload assets.");
+    throw new Error("Authentication Required: Access denied.");
   }
 
-  // 1. Upload heavy binary to Cloudinary Gallery
+  // 1. Upload binary to Cloudinary durable gallery
   const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
 
-  // 2. Prepare Durable Metadata for Firestore
+  // 2. Prepare Metadata for Permanent Firestore Anchor
   const timestamp = new Date().toISOString();
   let docData: any = {
     title: data.title,
@@ -81,7 +81,7 @@ export async function uploadToCloudinaryAndFirestore(
   } else if (data.collectionName === 'sessions') {
     docData = {
       ...docData,
-      tutor: data.teacherName || 'Viswam Faculty',
+      tutor: data.teacherName || 'Academy Faculty',
       videoUrl: secureUrl,
       thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`,
       status: 'recorded',
@@ -101,9 +101,18 @@ export async function uploadToCloudinaryAndFirestore(
       courseVideos: [],
       courseNotes: []
     };
+  } else if (data.collectionName === 'exams') {
+    docData = {
+      ...docData,
+      pdfData: secureUrl,
+      answerKeyPdf: secureUrl, // Placeholder if same file
+      durationMinutes: 60,
+      totalMarks: 100,
+      status: 'published'
+    };
   }
 
-  // 3. Trigger Durable Write to Firestore (Permanent and non-disappearing)
+  // 3. Commit Durable Record to Firestore (Never disappears)
   const colRef = collection(db, data.collectionName);
   await addDoc(colRef, docData).catch(async (err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -111,7 +120,7 @@ export async function uploadToCloudinaryAndFirestore(
       operation: 'create',
       requestResourceData: docData
     }));
-    throw new Error("Firestore save failed: " + err.message);
+    throw new Error("Metadata sync failed: " + err.message);
   });
 
   return secureUrl;

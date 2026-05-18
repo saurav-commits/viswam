@@ -36,9 +36,9 @@ const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Assessments', href: '/dashboard/exams', icon: FileText },
   { name: 'Masterclasses', href: '/dashboard/sessions', icon: Video },
-  { name: 'Course Hub', href: '/dashboard/courses', icon: GraduationCap },
+  { name: 'Academy Hub', href: '/dashboard/courses', icon: GraduationCap },
   { name: 'Teacher Chat', href: '/dashboard/chat', icon: MessageSquare },
-  { name: 'Analytics', href: '/dashboard/report', icon: Sparkles },
+  { name: 'Performance', href: '/dashboard/report', icon: Sparkles },
 ];
 
 export function SidebarNav() {
@@ -128,24 +128,12 @@ export function SidebarNav() {
             )}
           >
             <ShieldCheck className="w-5 h-5" />
-            Superuser Portal
+            Admin Suite
           </Link>
         )}
       </nav>
 
       <div className="mt-auto space-y-6">
-        <div className="p-6 rounded-[2rem] bg-tertiary/10 border border-tertiary/20 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-tertiary/5 rounded-full -mr-12 -mt-12 blur-3xl" />
-          <div className="flex items-center gap-2 text-tertiary mb-3 relative z-10">
-            <Heart className="w-4 h-4 fill-tertiary animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-[0.3em]">Support Us</span>
-          </div>
-          <p className="text-[11px] text-muted-foreground font-semibold mb-4 relative z-10 leading-relaxed">Elevate global education.</p>
-          <Button asChild className="w-full bg-tertiary text-white hover:bg-tertiary/90 h-11 rounded-xl text-xs font-black uppercase tracking-widest relative z-10 transition-transform active:scale-95 shadow-lg shadow-tertiary/10">
-            <Link href="/dashboard/donate">Donate</Link>
-          </Button>
-        </div>
-
         <div className="pt-6 border-t border-sidebar-border">
           <Link href="/dashboard/profile" className="flex items-center gap-4 px-3 py-2 rounded-2xl hover:bg-white/5 transition-all group tap-highlight-none">
             <div className={cn(
@@ -158,12 +146,12 @@ export function SidebarNav() {
               <span className={cn("text-sm font-black truncate text-white transition-colors", pathname === '/dashboard/profile' && "text-primary")}>
                 {displayName}
               </span>
-              <span className="text-[9px] text-muted-foreground truncate uppercase font-black tracking-[0.2em] mt-0.5">{user?.email ? 'Member' : 'Guest'}</span>
+              <span className="text-[9px] text-muted-foreground truncate uppercase font-black tracking-[0.2em] mt-0.5">{user?.email ? 'Verified Member' : 'Guest'}</span>
             </div>
           </Link>
           <button onClick={handleSignOut} className="w-full flex items-center gap-4 px-5 py-4 mt-3 rounded-[1.5rem] text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors tap-highlight-none">
             <LogOut className="w-4 h-4" />
-            Sign Out
+            End Session
           </button>
         </div>
       </div>
@@ -212,7 +200,7 @@ export function MobileNav() {
         )}
       >
         {isAdmin ? <ShieldCheck className="w-6 h-6" /> : <User className="w-6 h-6" />}
-        <span className="text-[8px] font-black uppercase tracking-[0.1em]">{isAdmin ? 'Super' : firstName}</span>
+        <span className="text-[8px] font-black uppercase tracking-[0.1em]">{isAdmin ? 'Admin' : firstName}</span>
       </Link>
     </div>
   );
@@ -233,8 +221,8 @@ export function TopNav({ title }: { title: string }) {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-[85vw] max-w-sm bg-sidebar border-r-sidebar-border p-0">
-            <SheetTitle className="sr-only">Menu</SheetTitle>
-            <SheetDescription className="sr-only">Navigation for Viswam Academy.</SheetDescription>
+            <SheetTitle className="sr-only">Academy Menu</SheetTitle>
+            <SheetDescription className="sr-only">Navigation for Viswam Academy elite modules.</SheetDescription>
             <div className="p-10 h-full flex flex-col">
               <div className="mb-12 flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl shadow-primary/30 relative shrink-0">
@@ -270,16 +258,6 @@ export function TopNav({ title }: { title: string }) {
                     </Link>
                   );
                 })}
-
-                {isAdmin && (
-                  <Link
-                    href="/admin"
-                    className="flex items-center gap-5 px-6 py-5 mt-10 rounded-[2rem] text-sm font-black border border-cyan-500/20 text-cyan-400 bg-cyan-500/5 tap-highlight-none"
-                  >
-                    <ShieldCheck className="w-6 h-6" />
-                    Superuser Portal
-                  </Link>
-                )}
               </nav>
             </div>
           </SheetContent>
@@ -292,7 +270,7 @@ export function TopNav({ title }: { title: string }) {
           <Link href="/admin">
             <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-12 px-6 font-black text-[10px] uppercase tracking-widest hidden sm:flex shadow-sm transition-all active:scale-95">
               <ShieldCheck className="w-4 h-4" />
-              Superuser
+              Admin
             </Button>
           </Link>
         )}
@@ -313,9 +291,8 @@ export function TopNav({ title }: { title: string }) {
           size="icon" 
           className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-95 cursor-pointer"
         >
-          <Link href="/dashboard/settings" title="Settings" prefetch={true}>
+          <Link href="/dashboard/settings" title="Account Settings" prefetch={true}>
             <Settings className="w-5 h-5" />
-            <span className="sr-only">Settings</span>
           </Link>
         </Button>
       </div>
