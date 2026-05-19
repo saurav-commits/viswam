@@ -1,3 +1,4 @@
+
 'use client';
 
 import { getAuth } from 'firebase/auth';
@@ -34,6 +35,7 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 /**
  * Uploads a file to Cloudinary and automatically saves the metadata to Firestore.
  * This is the primary durable record engine for Viswam Academy.
+ * Note: Sessions now use direct YouTube links via the Admin UI, but this remains for fallback.
  */
 export async function uploadToCloudinaryAndFirestore(
   file: File,
@@ -81,13 +83,13 @@ export async function uploadToCloudinaryAndFirestore(
   } else if (data.collectionName === 'sessions') {
     docData = {
       ...docData,
-      tutor: data.teacherName || 'Academy Faculty',
+      tutor: data.teacherName || auth.currentUser.displayName || 'Academy Faculty',
       videoUrl: secureUrl,
       thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`,
       status: 'recorded',
       startTime: timestamp,
       duration: 0,
-      courseId: data.courseId || '',
+      courseId: data.courseId || 'general',
       viewCount: 0,
       category: data.category
     };
@@ -96,6 +98,7 @@ export async function uploadToCloudinaryAndFirestore(
       ...docData,
       thumbnailUrl: secureUrl,
       targetExam: data.category as any,
+      teacherName: data.teacherName || auth.currentUser.displayName || 'Admin',
       price: '₹2,500',
       popularityScore: 0,
       courseVideos: [],
