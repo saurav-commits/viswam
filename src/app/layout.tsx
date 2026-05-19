@@ -9,7 +9,7 @@ import { EyeProtectManager } from '@/components/EyeProtectManager';
 
 export const metadata: Metadata = {
   title: 'Viswam Physics | Academy of Excellence',
-  description: 'Comprehensive academic learning platform for Class 9-12, NEET, JEE, and competitive exams across all subjects.',
+  description: 'Igniting Minds, Shaping Futures. Elite academic learning platform for competitive excellence.',
 };
 
 export default function RootLayout({

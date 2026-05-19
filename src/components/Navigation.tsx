@@ -66,18 +66,19 @@ export function SidebarNav() {
   return (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-72 p-6 shrink-0 hidden md:flex sticky top-0">
       <div className="mb-12 px-2 flex items-center gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl shadow-primary/30 relative shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-lg relative shrink-0">
           <Image 
             src={LOGO_URL} 
-            alt="Viswam Academy Logo" 
+            alt="Viswam Physics Logo" 
             fill 
-            sizes="48px"
+            sizes="40px"
             className="object-contain p-1"
             unoptimized
           />
         </div>
         <div className="flex flex-col">
-          <span className="font-headline font-black text-xl tracking-tight leading-none text-white italic uppercase">Viswam Academy</span>
+          <span className="font-headline font-black text-lg tracking-tight leading-none text-white italic uppercase">Viswam Physics</span>
+          <span className="text-[8px] text-primary font-black uppercase tracking-widest mt-0.5">Academy</span>
         </div>
       </div>
 
@@ -222,21 +223,21 @@ export function TopNav({ title }: { title: string }) {
           </SheetTrigger>
           <SheetContent side="left" className="w-[85vw] max-w-sm bg-sidebar border-r-sidebar-border p-0">
             <SheetTitle className="sr-only">Academy Menu</SheetTitle>
-            <SheetDescription className="sr-only">Navigation for Viswam Academy elite modules.</SheetDescription>
+            <SheetDescription className="sr-only">Navigation for Viswam Physics elite modules.</SheetDescription>
             <div className="p-10 h-full flex flex-col">
               <div className="mb-12 flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl shadow-primary/30 relative shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-xl relative shrink-0">
                   <Image 
                     src={LOGO_URL} 
-                    alt="Viswam Academy Logo" 
+                    alt="Viswam Physics Logo" 
                     fill 
-                    sizes="48px"
+                    sizes="40px"
                     className="object-contain p-1"
                     unoptimized
                   />
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-headline font-black text-2xl text-white tracking-tight leading-none italic uppercase">Viswam Academy</span>
+                  <span className="font-headline font-black text-2xl text-white tracking-tight leading-none italic uppercase">Viswam Physics</span>
                 </div>
               </div>
               <nav className="flex-1 space-y-3">
