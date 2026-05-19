@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, use, useEffect, useState } from 'react';
@@ -20,7 +21,10 @@ import {
   Eye,
   CheckCircle2,
   Calendar,
-  FileVideo
+  FileVideo,
+  Expand,
+  Shrink,
+  Maximize2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -40,6 +44,7 @@ export default function VideoWatchPage(props: {
   const { user } = useUser();
 
   const [hasTrackedView, setHasTrackedView] = useState(false);
+  const [isTheaterMode, setIsTheaterMode] = useState(false);
 
   const sessionRef = useMemo(() => {
     if (!db || !sessionId) return null;
@@ -59,10 +64,9 @@ export default function VideoWatchPage(props: {
     const purchased = (profile as any).purchasedCourses || [];
     const courseId = (session as any).courseId;
     
-    // Admins always have access
     if ((profile as any).role === 'superuser') return true;
+    if (courseId === 'general') return true;
     
-    // Find matching course and check expiry
     const courseAccess = purchased.find((c: any) => c.courseId === courseId);
     if (!courseAccess || !courseAccess.access) return false;
     
@@ -71,7 +75,6 @@ export default function VideoWatchPage(props: {
     return now <= expiry;
   }, [session, profile]);
 
-  // Track View Logic
   useEffect(() => {
     if (session && !hasTrackedView && db && sessionId) {
       const docRef = doc(db, 'sessions', sessionId);
@@ -84,7 +87,7 @@ export default function VideoWatchPage(props: {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Buffering Academic Stream</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse">Buffering Academic Stream</p>
       </div>
     );
   }
@@ -109,77 +112,101 @@ export default function VideoWatchPage(props: {
            <h2 className="text-4xl font-black italic uppercase tracking-tighter">Premium Access Node</h2>
            <p className="text-muted-foreground font-medium leading-relaxed">This lecture belongs to a proprietary academic track. Please activate the module to establish a connection.</p>
         </div>
-        <div className="w-full space-y-4">
-          <Button 
-            className="w-full h-16 rounded-[1.5rem] bg-primary text-white font-black uppercase tracking-widest shadow-2xl transition-all hover:scale-105 active:scale-95"
-            onClick={() => router.push(`/dashboard/courses/${(session as any).courseId}`)}
-          >
-            ACTIVATE MODULE
-          </Button>
-          <button onClick={() => router.back()} className="text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground">Discard Connection</button>
-        </div>
+        <Button 
+          className="w-full h-16 rounded-[1.5rem] bg-primary text-white font-black uppercase tracking-widest shadow-2xl transition-all"
+          onClick={() => router.push(`/dashboard/courses/${(session as any).courseId}`)}
+        >
+          ACTIVATE MODULE
+        </Button>
       </div>
     );
   }
 
   const sessionData = session as any;
   const videoUrl = sessionData.videoUrl || "";
-  const isYoutube = videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be');
-  const videoSrc = isYoutube 
-    ? `https://www.youtube.com/embed/${videoUrl.split('v=')[1]?.split('&')[0] || videoUrl.split('/').pop()}?autoplay=1&modestbranding=1&rel=0`
+  
+  // Robust YouTube ID extraction
+  const getYouTubeId = (url: string) => {
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const match = url.match(regExp);
+    return (match && match[2].length === 11) ? match[2] : null;
+  };
+
+  const videoId = getYouTubeId(videoUrl);
+  const videoSrc = videoId 
+    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0&iv_load_policy=3&showinfo=0`
     : videoUrl;
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-24 selection:bg-primary selection:text-white">
       <header className="flex items-center justify-between p-6 sticky top-0 bg-background/80 backdrop-blur-md z-50 max-w-7xl mx-auto w-full border-b border-border/50">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className="rounded-full bg-secondary shadow-sm hover:bg-muted"
-          onClick={() => router.back()}
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
+        <div className="flex items-center gap-4">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="rounded-full bg-secondary shadow-sm hover:bg-muted"
+            onClick={() => router.back()}
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="hidden sm:block">
+             <h2 className="font-black text-lg tracking-tight leading-none uppercase italic truncate max-w-[300px]">{sessionData.title}</h2>
+             <p className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Durable Academic Node • {sessionData.category}</p>
+          </div>
+        </div>
         <div className="flex items-center gap-3">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className={cn("rounded-full bg-secondary shadow-sm hover:bg-muted hidden md:flex", isTheaterMode && "text-primary bg-primary/10")}
+            onClick={() => setIsTheaterMode(!isTheaterMode)}
+            title="Theater Mode"
+          >
+            {isTheaterMode ? <Shrink className="w-5 h-5" /> : <Expand className="w-5 h-5" />}
+          </Button>
           <div className="hidden sm:flex items-center gap-2 bg-green-500/10 text-green-600 px-4 py-1.5 rounded-full border border-green-500/20">
              <CheckCircle2 className="w-3.5 h-3.5" />
-             <span className="text-[10px] font-black uppercase tracking-widest">Authorized Stream</span>
+             <span className="text-[10px] font-black uppercase tracking-widest">In-App Stream Active</span>
           </div>
-          <Button variant="ghost" size="icon" className="rounded-full bg-secondary shadow-sm hover:bg-muted">
+          <Button variant="ghost" size="icon" className="rounded-full bg-secondary shadow-sm">
             <Share2 className="w-5 h-5" />
           </Button>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 md:px-6 lg:px-12 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8 space-y-8 animate-in fade-in duration-700">
-          <div className="rounded-[3rem] overflow-hidden border-8 border-secondary aspect-video bg-black shadow-[0_50px_100px_-20px_rgba(0,0,0,0.25)] relative group group">
-            {videoUrl ? (
-               isYoutube ? (
-                <iframe 
-                  className="w-full h-full"
-                  src={videoSrc}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <video 
-                  className="w-full h-full object-contain" 
-                  controls 
-                  controlsList="nodownload"
-                  onContextMenu={(e) => e.preventDefault()}
-                  autoPlay 
-                  src={videoSrc} 
-                />
-              )
+      <main className={cn(
+        "max-w-7xl mx-auto px-4 md:px-6 lg:px-12 pt-8 grid gap-10 transition-all duration-700",
+        isTheaterMode ? "grid-cols-1" : "lg:grid-cols-12"
+      )}>
+        <div className={cn("space-y-8 animate-in fade-in duration-700", isTheaterMode ? "w-full" : "lg:col-span-8")}>
+          <div className={cn(
+            "rounded-[3rem] overflow-hidden border-8 border-secondary aspect-video bg-black shadow-[0_50px_100px_-20px_rgba(0,0,0,0.25)] relative",
+            isTheaterMode && "border-none rounded-[2rem] shadow-none"
+          )}>
+            {videoId ? (
+              <iframe 
+                className="w-full h-full"
+                src={videoSrc}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center space-y-4">
-                 <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center">
-                    <FileVideo className="w-10 h-10 text-white/20" />
-                 </div>
-                 <p className="text-white/40 font-black uppercase text-[10px] tracking-widest italic">Encrypted Video Source Missing</p>
-              </div>
+              <video 
+                className="w-full h-full object-contain" 
+                controls 
+                controlsList="nodownload"
+                onContextMenu={(e) => e.preventDefault()}
+                autoPlay 
+                src={videoUrl} 
+              />
             )}
+            
+            {/* Quick Fullscreen Overlay (Mobile) */}
+            <div className="absolute top-4 right-4 md:hidden pointer-events-none">
+               <div className="bg-black/50 backdrop-blur-sm p-2 rounded-xl text-white/50">
+                  <Maximize2 className="w-4 h-4" />
+               </div>
+            </div>
           </div>
 
           <Card className="rounded-[3rem] bg-card border-none p-10 md:p-12 shadow-2xl relative overflow-hidden">
@@ -187,16 +214,16 @@ export default function VideoWatchPage(props: {
             
             <div className="space-y-6 relative z-10">
               <div className="flex flex-wrap items-center gap-3">
-                 <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">Academic Masterclass</span>
+                 <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">High-Level Masterclass</span>
                  <div className="flex items-center gap-1.5 text-muted-foreground text-[9px] font-bold uppercase tracking-widest">
-                    <Eye className="w-3.5 h-3.5" /> {sessionData.viewCount || 0} Synchronizations
+                    <Eye className="w-3.5 h-3.5" /> {sessionData.viewCount || 0} Learners Synced
                  </div>
               </div>
               <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-foreground leading-none italic">
                 {sessionData.title}
               </h1>
               <div className="flex items-center gap-4 text-muted-foreground text-xs font-bold uppercase tracking-widest border-t border-border pt-6 mt-6">
-                <span className="flex items-center gap-2"><Calendar className="w-4 h-4 text-primary" /> {format(new Date(sessionData.startTime), 'MMMM d, yyyy')}</span>
+                <span className="flex items-center gap-2"><Calendar className="w-4 h-4 text-primary" /> {sessionData.startTime ? format(new Date(sessionData.startTime), 'MMMM d, yyyy') : 'Recently Added'}</span>
                 <span className="opacity-30">•</span>
                 <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> {sessionData.duration} Minutes</span>
               </div>
@@ -206,66 +233,42 @@ export default function VideoWatchPage(props: {
               <div className="flex items-center gap-5">
                 <div className="relative">
                   <Avatar className="w-16 h-16 rounded-[1.5rem] border-2 border-primary/20 shadow-lg">
-                    <AvatarImage src="https://picsum.photos/seed/faculty/150" />
                     <AvatarFallback className="bg-primary/10 text-primary font-black"><User /></AvatarFallback>
                   </Avatar>
                   <div className="absolute -bottom-1 -right-1 bg-green-500 w-4 h-4 rounded-full border-4 border-card" />
                 </div>
                 <div>
-                  <h4 className="font-black text-xl text-foreground uppercase italic tracking-tighter leading-none">{sessionData.tutor}</h4>
-                  <p className="text-[10px] text-primary font-black uppercase tracking-widest mt-1.5">Viswam Physics Faculty</p>
+                  <h4 className="font-black text-xl text-foreground uppercase italic tracking-tighter leading-none">{sessionData.tutor || 'Elite Faculty'}</h4>
+                  <p className="text-[10px] text-primary font-black uppercase tracking-widest mt-1.5">Academy Expert</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <Button variant="outline" className="rounded-2xl h-14 px-8 border-border hover:bg-secondary font-black text-xs uppercase tracking-widest">
-                   RESOURCES
-                </Button>
                 <Button className="bg-primary hover:bg-primary/90 text-white rounded-2xl px-10 h-14 font-black text-xs uppercase tracking-widest shadow-xl shadow-primary/20 transition-all active:scale-95">
-                  ASK DOUBT
+                  RESOLVE DOUBT
                 </Button>
               </div>
             </div>
           </Card>
         </div>
 
-        <div className="lg:col-span-4 space-y-8 animate-in slide-in-from-right-4 duration-700">
+        <div className={cn("space-y-8 animate-in slide-in-from-right-4 duration-700", isTheaterMode ? "grid grid-cols-1 md:grid-cols-2 gap-8" : "lg:col-span-4")}>
           <div className="grid grid-cols-4 gap-4 px-2">
-            <InteractionButton icon={<ThumbsUp className="w-6 h-6" />} label="Insight" />
-            <InteractionButton icon={<ThumbsDown className="w-6 h-6" />} label="Complex" />
-            <InteractionButton icon={<Flag className="w-6 h-6" />} label="Flag" />
+            <InteractionButton icon={<ThumbsUp className="w-6 h-6" />} label="Mastered" />
+            <InteractionButton icon={<ThumbsDown className="w-6 h-6" />} label="Re-watch" />
+            <InteractionButton icon={<Flag className="w-6 h-6" />} label="Report" />
             <InteractionButton icon={<MessageSquare className="w-6 h-6" />} label="Notes" />
           </div>
 
           <Card className="rounded-[3rem] bg-secondary/50 border border-border/50 p-10 space-y-8 shadow-sm">
             <h3 className="font-black text-foreground uppercase tracking-widest text-[10px] flex items-center gap-2">
                <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-               Curriculum Breakdown
+               Curriculum Intel
             </h3>
             <div className="space-y-4">
               <p className="text-muted-foreground text-sm leading-relaxed font-medium italic">
-                "{sessionData.description || `This proprietary module provides an intensive deep-dive into advanced concepts. Designed for high-rank conversion in competitive exams.`}"
+                "{sessionData.description || `Proprietary intelligence module designed for high-rank conversion. Master the fundamentals and advanced derivations in-app.`}"
               </p>
-              
-              <div className="space-y-3 pt-4">
-                 <h4 className="text-[9px] font-black uppercase text-foreground/40 tracking-widest">Topic Map</h4>
-                 <div className="flex flex-wrap gap-2">
-                    {['Advanced Dynamics', 'Problem Set 4', 'NEET Special'].map(t => (
-                      <span key={t} className="px-3 py-1.5 bg-card border border-border rounded-xl text-[9px] font-bold uppercase">{t}</span>
-                    ))}
-                 </div>
-              </div>
             </div>
-          </Card>
-
-          <Card className="rounded-[3rem] bg-slate-900 border-none p-10 space-y-6 shadow-2xl relative overflow-hidden">
-             <div className="absolute bottom-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-2xl" />
-             <div className="space-y-1 relative z-10">
-                <h4 className="text-white font-black uppercase text-xs tracking-widest">Performance Hub</h4>
-                <p className="text-white/40 text-[9px] font-bold uppercase tracking-widest">Continue your journey</p>
-             </div>
-             <Button variant="outline" className="w-full h-14 rounded-2xl border-white/10 text-white hover:bg-white/5 font-black text-[10px] uppercase tracking-widest relative z-10" onClick={() => router.push('/dashboard/report')}>
-                VIEW ANALYTICS
-             </Button>
           </Card>
         </div>
       </main>

@@ -83,7 +83,7 @@ export default function SessionManagementPage() {
 
     const sessionData = {
       title: formData.title,
-      category: formData.category || 'General',
+      category: formData.category || 'Academic',
       videoUrl: formData.videoUrl,
       tutor: formData.tutor || user.displayName || 'Academy Faculty',
       courseId: formData.courseId,
@@ -97,7 +97,7 @@ export default function SessionManagementPage() {
 
     try {
       await addDoc(collection(db, 'sessions'), sessionData);
-      toast({ title: "Session Anchored", description: "YouTube link saved to Firestore permanently." });
+      toast({ title: "Node Anchored", description: "YouTube link saved for in-app playback." });
       setIsDialogOpen(false);
       setFormData({ title: '', category: '', videoUrl: '', tutor: '', courseId: 'general', duration: '60' });
     } catch (e: any) {
@@ -112,7 +112,7 @@ export default function SessionManagementPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Permanently remove this session metadata?')) return;
+    if (!db || !confirm('Permanently remove this session?')) return;
     try {
       await deleteDoc(doc(db, 'sessions', id));
       toast({ title: "Session Removed" });
@@ -130,7 +130,7 @@ export default function SessionManagementPage() {
           </Button>
           <div className="space-y-1">
             <h1 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Studio Control</h1>
-            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Knowledge Node Management</p>
+            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Lecture Link Management</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
@@ -152,7 +152,7 @@ export default function SessionManagementPage() {
         ) : filteredVideos.length === 0 ? (
           <div className="py-40 text-center opacity-30 flex flex-col items-center gap-4">
             <Video className="w-20 h-20" />
-            <p className="text-xl font-black uppercase italic">No session nodes in database</p>
+            <p className="text-xl font-black uppercase italic">No session nodes anchored</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -168,12 +168,12 @@ export default function SessionManagementPage() {
                   <h3 className="text-2xl font-black uppercase italic leading-none truncate">{video.title}</h3>
                   <div className="flex items-center gap-2 mt-2">
                     <span className="text-[10px] bg-primary/10 text-primary font-black px-3 py-1 rounded-full uppercase">{video.category}</span>
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase">by {video.tutor?.split(' ')[0]}</span>
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase">by {video.tutor}</span>
                   </div>
                 </div>
                 <div className="flex gap-2">
                   <Button asChild className="flex-1 h-12 rounded-2xl bg-secondary text-foreground hover:bg-primary hover:text-white font-black uppercase text-[10px] tracking-widest transition-all">
-                    <a href={video.videoUrl} target="_blank" rel="noopener noreferrer">Test Link</a>
+                    <a href={video.videoUrl} target="_blank" rel="noopener noreferrer">Verify URL</a>
                   </Button>
                   <Button variant="ghost" size="icon" className="h-12 w-12 bg-destructive/10 text-destructive rounded-2xl hover:bg-destructive/20" onClick={() => handleDelete(video.id)}>
                     <Trash2 className="w-4 h-4" />
@@ -188,8 +188,8 @@ export default function SessionManagementPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Anchor Academy Node</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Provide YouTube link for instant student access</DialogDescription>
+            <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Anchor YouTube Stream</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Video will play inside the app via secure embed</DialogDescription>
           </div>
           
           <div className="space-y-6">
@@ -210,11 +210,11 @@ export default function SessionManagementPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subject Category</Label>
-                  <Input placeholder="e.g. Humanities" value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Input placeholder="e.g. Science" value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Instructor Name</Label>
-                  <Input placeholder="Lead Faculty" value={formData.tutor} onChange={(e) => setFormData({...formData, tutor: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty Name</Label>
+                  <Input placeholder="Lead Instructor" value={formData.tutor} onChange={(e) => setFormData({...formData, tutor: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
               </div>
 
@@ -225,7 +225,7 @@ export default function SessionManagementPage() {
                     <SelectValue placeholder="Select relevant course" />
                   </SelectTrigger>
                   <SelectContent className="bg-card border-border rounded-2xl">
-                    <SelectItem value="general" className="font-bold">General Foundation</SelectItem>
+                    <SelectItem value="general" className="font-bold">General Hub</SelectItem>
                     {courses?.map((c: any) => (
                       <SelectItem key={c.id} value={c.id} className="font-bold">{c.title}</SelectItem>
                     ))}
