@@ -6,6 +6,10 @@ const config: CapacitorConfig = {
   webDir: 'out',
   server: {
     androidScheme: 'https'
+  },
+  android: {
+    allowMixedContent: true,
+    captureInput: true
   }
 };
 

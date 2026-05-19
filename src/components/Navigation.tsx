@@ -13,12 +13,10 @@ import {
   Settings, 
   LogOut,
   User,
-  Heart,
   ShieldCheck,
   Menu,
   GraduationCap,
-  MessageSquare,
-  ChevronRight
+  MessageSquare
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth, useFirestore, useDoc } from '@/firebase';
@@ -222,7 +220,7 @@ export function TopNav({ title }: { title: string }) {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-[85vw] max-w-sm bg-sidebar border-r-sidebar-border p-0">
-            <SheetTitle className="sr-only">Academy Menu</SheetTitle>
+            <SheetTitle className="sr-only">Viswam Physics Menu</SheetTitle>
             <SheetDescription className="sr-only">Navigation for Viswam Physics elite modules.</SheetDescription>
             <div className="p-10 h-full flex flex-col">
               <div className="mb-12 flex items-center gap-4">
