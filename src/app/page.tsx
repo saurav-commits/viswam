@@ -77,16 +77,17 @@ export default function GreetPage() {
           </div>
         </div>
 
-        <div className="relative w-48 h-48 md:w-64 md:h-64 lg:w-72 lg:h-72 animate-in zoom-in-95 duration-1000 my-4">
+        <div className="relative w-48 h-48 md:w-64 md:h-64 lg:w-72 lg:h-72 animate-in zoom-in-95 duration-1000 my-4 flex items-center justify-center">
           <div className="absolute inset-0 bg-primary/10 rounded-full blur-3xl opacity-20 animate-pulse" />
           <Image 
             src={landingGraphic.imageUrl} 
             alt="Viswam Physics Logo" 
-            fill 
-            sizes="(max-width: 768px) 192px, 288px"
-            className="object-contain relative z-10" 
+            width={288}
+            height={288}
+            className="object-contain relative z-10 transition-opacity duration-300" 
             priority
             unoptimized
+            data-ai-hint="science emblem"
           />
         </div>
 
