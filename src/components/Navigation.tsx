@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -16,15 +17,17 @@ import {
   ShieldCheck,
   Menu,
   GraduationCap,
-  MessageSquare
+  MessageSquare,
+  BrainCircuit
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth, useFirestore, useDoc } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import { NotificationCenter } from './NotificationCenter';
+import { QuizSelector } from './QuizSelector';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -213,93 +216,106 @@ export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
   const pathname = usePathname();
   const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+  const [showQuizSelector, setShowQuizSelector] = useState(false);
 
   return (
-    <div className="h-20 flex items-center justify-between px-6 md:px-12 border-b border-border sticky top-0 bg-background/80 backdrop-blur-xl z-40 transition-all duration-500">
-      <div className="flex items-center gap-6">
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden rounded-2xl bg-secondary text-foreground tap-highlight-none h-12 w-12 hover:bg-muted">
-              <Menu className="w-6 h-6" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-[85vw] max-w-sm bg-sidebar border-r-sidebar-border p-0">
-            <SheetTitle className="sr-only">Viswam Physics Menu</SheetTitle>
-            <SheetDescription className="sr-only">Navigation for Viswam Physics elite modules.</SheetDescription>
-            <div className="p-10 h-full flex flex-col">
-              <div className="mb-12 flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-xl relative shrink-0">
-                  <Image 
-                    src={LOGO_URL} 
-                    alt="Viswam Physics Logo" 
-                    fill 
-                    sizes="48px"
-                    className="object-contain p-1"
-                    unoptimized
-                  />
+    <>
+      <div className="h-20 flex items-center justify-between px-6 md:px-12 border-b border-border sticky top-0 bg-background/80 backdrop-blur-xl z-40 transition-all duration-500">
+        <div className="flex items-center gap-6">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="md:hidden rounded-2xl bg-secondary text-foreground tap-highlight-none h-12 w-12 hover:bg-muted">
+                <Menu className="w-6 h-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[85vw] max-w-sm bg-sidebar border-r-sidebar-border p-0">
+              <SheetTitle className="sr-only">Viswam Physics Menu</SheetTitle>
+              <SheetDescription className="sr-only">Navigation for Viswam Physics elite modules.</SheetDescription>
+              <div className="p-10 h-full flex flex-col">
+                <div className="mb-12 flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-xl relative shrink-0">
+                    <Image 
+                      src={LOGO_URL} 
+                      alt="Viswam Physics Logo" 
+                      fill 
+                      sizes="48px"
+                      className="object-contain p-1"
+                      unoptimized
+                    />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-headline font-black text-2xl text-white tracking-tighter leading-none italic uppercase">Viswam Physics</span>
+                    <span className="text-[10px] text-primary font-black uppercase tracking-[0.3em] mt-1 opacity-70">Academy of Excellence</span>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <span className="font-headline font-black text-2xl text-white tracking-tighter leading-none italic uppercase">Viswam Physics</span>
-                  <span className="text-[10px] text-primary font-black uppercase tracking-[0.3em] mt-1 opacity-70">Academy of Excellence</span>
-                </div>
+                <nav className="flex-1 space-y-3">
+                  {navItems.map((item) => {
+                    const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                          "flex items-center gap-5 px-6 py-5 rounded-[2rem] text-sm font-bold transition-all duration-300 tap-highlight-none",
+                          isActive 
+                            ? "bg-primary text-white shadow-2xl shadow-primary/20 scale-[1.02]" 
+                            : "text-muted-foreground hover:text-white hover:bg-white/5"
+                        )}
+                      >
+                        <item.icon className="w-6 h-6" />
+                        {item.name}
+                      </Link>
+                    );
+                  })}
+                </nav>
               </div>
-              <nav className="flex-1 space-y-3">
-                {navItems.map((item) => {
-                  const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-5 px-6 py-5 rounded-[2rem] text-sm font-bold transition-all duration-300 tap-highlight-none",
-                        isActive 
-                          ? "bg-primary text-white shadow-2xl shadow-primary/20 scale-[1.02]" 
-                          : "text-muted-foreground hover:text-white hover:bg-white/5"
-                      )}
-                    >
-                      <item.icon className="w-6 h-6" />
-                      {item.name}
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-          </SheetContent>
-        </Sheet>
-        <h2 className="text-xl md:text-3xl font-headline font-black tracking-tighter text-foreground italic uppercase truncate max-w-[200px] md:max-w-none">{title}</h2>
-      </div>
+            </SheetContent>
+          </Sheet>
+          <h2 className="text-xl md:text-3xl font-headline font-black tracking-tighter text-foreground italic uppercase truncate max-w-[200px] md:max-w-none">{title}</h2>
+        </div>
 
-      <div className="flex items-center gap-3 md:gap-5">
-        {isAdmin && (
-          <Link href="/admin">
-            <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-12 px-6 font-black text-[10px] uppercase tracking-widest hidden sm:flex shadow-sm transition-all active:scale-95">
-              <ShieldCheck className="w-4 h-4" />
-              Admin Hub
-            </Button>
-          </Link>
-        )}
-        <Button 
-          asChild 
-          variant="ghost" 
-          size="icon" 
-          className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-95"
-        >
-          <Link href="/dashboard/chat" title="Teacher Chat">
-            <MessageSquare className="w-5 h-5" />
-          </Link>
-        </Button>
-        <NotificationCenter />
-        <Button 
-          asChild 
-          variant="ghost" 
-          size="icon" 
-          className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-95 cursor-pointer"
-        >
-          <Link href="/dashboard/settings" title="Account Settings" prefetch={true}>
-            <Settings className="w-5 h-5" />
-          </Link>
-        </Button>
+        <div className="flex items-center gap-3 md:gap-5">
+          {isAdmin && (
+            <Link href="/admin">
+              <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-12 px-6 font-black text-[10px] uppercase tracking-widest hidden sm:flex shadow-sm transition-all active:scale-95">
+                <ShieldCheck className="w-4 h-4" />
+                Admin Hub
+              </Button>
+            </Link>
+          )}
+          <Button 
+            onClick={() => setShowQuizSelector(true)}
+            variant="ghost" 
+            size="icon" 
+            className="rounded-full bg-primary/10 text-primary hover:bg-primary/20 h-12 w-12 transition-all active:scale-95 shadow-sm"
+            title="Start Assessment"
+          >
+            <BrainCircuit className="w-6 h-6" />
+          </Button>
+          <Button 
+            asChild 
+            variant="ghost" 
+            size="icon" 
+            className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-95"
+          >
+            <Link href="/dashboard/chat" title="Teacher Chat">
+              <MessageSquare className="w-5 h-5" />
+            </Link>
+          </Button>
+          <NotificationCenter />
+          <Button 
+            asChild 
+            variant="ghost" 
+            size="icon" 
+            className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-95 cursor-pointer"
+          >
+            <Link href="/dashboard/settings" title="Account Settings" prefetch={true}>
+              <Settings className="w-5 h-5" />
+            </Link>
+          </Button>
+        </div>
       </div>
-    </div>
+      <QuizSelector open={showQuizSelector} onOpenChange={setShowQuizSelector} />
+    </>
   );
 }

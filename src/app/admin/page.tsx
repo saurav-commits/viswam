@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -15,6 +16,7 @@ import {
   BookMarked,
   LayoutGrid,
   TrendingUp,
+  BrainCircuit,
   MessageSquare
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -59,31 +61,37 @@ export default function SuperuserDashboard() {
           </div>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-6">
            <AdminActionCard 
               onClick={() => router.push('/admin/courses')} 
               icon={<GraduationCap />} 
-              title="Curriculum Hub" 
-              description="Manage Courses & Videos" 
+              title="Curriculum" 
+              description="Manage Tracks" 
               highlight 
             />
            <AdminActionCard 
               onClick={() => router.push('/admin/resources')} 
               icon={<BookMarked />} 
               title="PDF Vault" 
-              description="Notes & Formula Sheets" 
+              description="Notes & Docs" 
+            />
+           <AdminActionCard 
+              onClick={() => router.push('/admin/quizzes')} 
+              icon={<BrainCircuit />} 
+              title="Quiz Studio" 
+              description="Manual Uploads" 
             />
            <AdminActionCard 
               onClick={() => router.push('/admin/exam-generator')} 
               icon={<FileUp />} 
               title="Exam Forge" 
-              description="Durable Assessments" 
+              description="PDF Assessments" 
             />
            <AdminActionCard 
               onClick={() => router.push('/admin/leads')} 
               icon={<TrendingUp />} 
-              title="Leads Center" 
-              description="Potential Learners" 
+              title="Leads" 
+              description="Potential Buyers" 
             />
         </div>
 

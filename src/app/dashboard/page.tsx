@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -14,7 +15,8 @@ import {
   TrendingUp,
   LayoutDashboard,
   MessageSquare,
-  GraduationCap
+  GraduationCap,
+  BrainCircuit
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -23,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, query, limit, orderBy, doc } from 'firebase/firestore';
 import { DailyQuiz } from '@/components/DailyQuiz';
+import { QuizSelector } from '@/components/QuizSelector';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
@@ -36,6 +39,7 @@ function DashboardContent() {
 
   const [liveTodayTime, setLiveTodayTime] = useState<number>(0);
   const [mounted, setMounted] = useState(false);
+  const [showQuizSelector, setShowQuizSelector] = useState(false);
 
   // Optimized Durable Real-time Listeners
   const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(2)) : null, [db]);
@@ -88,8 +92,6 @@ function DashboardContent() {
     return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
-  // Remove the initial full-screen auth loader for a snappier dashboard entry.
-  // The skeleton states below handle the visual transition once authorized.
   if (authLoading || (isAdmin && !isPreview)) {
     return null;
   }
@@ -100,6 +102,8 @@ function DashboardContent() {
     <>
       <TopNav title={isPreview ? "Preview Hub" : "Knowledge Base"} />
       <DailyQuiz />
+      <QuizSelector open={showQuizSelector} onOpenChange={setShowQuizSelector} />
+      
       <div className="p-6 md:p-12 space-y-12 max-w-[1440px] mx-auto w-full pb-32 animate-slide-up">
         
         <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-10">
@@ -117,11 +121,9 @@ function DashboardContent() {
           </div>
           
           <div className="flex flex-col sm:flex-row gap-5">
-            <Button asChild size="lg" className="h-16 px-12 rounded-full bg-primary text-white font-black text-sm uppercase tracking-widest shadow-xl hover:scale-[1.05] transition-all duration-300">
-              <Link href="/dashboard/courses">
-                <Rocket className="w-5 h-5 mr-3" />
-                Resume Track
-              </Link>
+            <Button size="lg" onClick={() => setShowQuizSelector(true)} className="h-16 px-12 rounded-full bg-primary text-white font-black text-sm uppercase tracking-widest shadow-xl hover:scale-[1.05] transition-all duration-300">
+              <BrainCircuit className="w-5 h-5 mr-3" />
+              Start Assessment
             </Button>
             <Button asChild size="lg" variant="outline" className="h-16 px-12 rounded-full border-border bg-card hover:bg-secondary font-black text-sm uppercase tracking-widest transition-all">
               <Link href="/dashboard/chat">
