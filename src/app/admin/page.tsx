@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { 
@@ -12,25 +12,21 @@ import {
   Sun,
   Moon,
   Video,
-  Camera,
   BookMarked,
   Trash2,
-  Plus,
-  Check,
-  Search
+  LayoutGrid,
+  Search,
+  Settings
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { collection, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { uploadToCloudinaryAndFirestore } from '@/lib/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -42,23 +38,11 @@ export default function SuperuserDashboard() {
   const router = useRouter();
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [isCourseUploadOpen, setIsCourseUploadOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [userSearchQuery, setUserSearchQuery] = useState('');
-  
-  const [newCourse, setNewCourse] = useState({ 
-    title: '', 
-    targetExam: 'NEET', 
-    price: '₹2,500', 
-    description: '',
-    teacherName: ''
-  });
-  const [courseThumbFile, setCourseThumbFile] = useState<File | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Firestore Queries - Durable Real-time Listeners
+  // Firestore Queries
   const { data: courses } = useCollection(db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc')) : null);
   const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
   const { data: exams } = useCollection(db ? query(collection(db, 'exams'), orderBy('createdAt', 'desc')) : null);
@@ -76,35 +60,6 @@ export default function SuperuserDashboard() {
       u.email?.toLowerCase().includes(userSearchQuery.toLowerCase())
     );
   }, [allUsers, userSearchQuery]);
-
-  const handleAddCourse = async () => {
-    if (!newCourse.title || !newCourse.targetExam || !db || !user || !courseThumbFile) {
-      window.alert("Please fill all required fields and select a thumbnail.");
-      return;
-    }
-    
-    setIsSubmitting(true);
-    try {
-      // Use the durable multi-cloud pipeline
-      await uploadToCloudinaryAndFirestore(courseThumbFile, {
-        title: newCourse.title,
-        description: newCourse.description,
-        category: newCourse.targetExam,
-        collectionName: 'courses',
-        type: 'image',
-        teacherName: newCourse.teacherName || user.displayName || 'Admin'
-      });
-      
-      toast({ title: "Course Published", description: "Durable record saved in Firestore Gallery." });
-      setIsCourseUploadOpen(false);
-      setNewCourse({ title: '', targetExam: 'NEET', price: '₹2,500', description: '', teacherName: '' });
-      setCourseThumbFile(null);
-    } catch (e: any) {
-      window.alert("Publishing Failed: " + e.message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const handleDeleteItem = async (col: string, id: string) => {
     if (!db || !confirm(`Permanently remove this ${col}?`)) return;
@@ -125,33 +80,35 @@ export default function SuperuserDashboard() {
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 bg-slate-900 rounded-3xl flex items-center justify-center shadow-xl"><ShieldCheck className="w-8 h-8 text-white" /></div>
-            <h1 className="text-3xl font-black uppercase italic tracking-tighter">Superuser Hub</h1>
+            <h1 className="text-3xl font-black uppercase italic tracking-tighter">Command Center</h1>
           </div>
           <div className="flex gap-3">
              <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12">{theme === 'dark' ? <Sun /> : <Moon />}</Button>
-             <Button variant="outline" onClick={() => router.push('/dashboard?preview=true')} className="rounded-full h-12 font-black uppercase text-[10px] tracking-widest px-8">Student View</Button>
+             <Button variant="outline" onClick={() => router.push('/dashboard?preview=true')} className="rounded-full h-12 font-black uppercase text-[10px] tracking-widest px-8">Preview Hub</Button>
           </div>
         </header>
 
         <Tabs defaultValue="stats" className="space-y-12">
           <TabsList className="bg-secondary/50 p-1.5 rounded-full mb-8 shadow-inner inline-flex">
-            <TabsTrigger value="stats" className="rounded-full uppercase text-[10px] font-black tracking-widest px-10 h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Insights</TabsTrigger>
-            <TabsTrigger value="users" className="rounded-full uppercase text-[10px] font-black tracking-widest px-10 h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all">User Control</TabsTrigger>
-            <TabsTrigger value="content" className="rounded-full uppercase text-[10px] font-black tracking-widest px-10 h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Modules</TabsTrigger>
-            <TabsTrigger value="manager" className="rounded-full uppercase text-[10px] font-black tracking-widest px-10 h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Asset Manager</TabsTrigger>
+            <TabsTrigger value="stats" className="rounded-full uppercase text-[10px] font-black tracking-widest px-10 h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Analytics</TabsTrigger>
+            <TabsTrigger value="users" className="rounded-full uppercase text-[10px] font-black tracking-widest px-10 h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all">User Grid</TabsTrigger>
+            <TabsTrigger value="content" className="rounded-full uppercase text-[10px] font-black tracking-widest px-10 h-12 data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Architecture</TabsTrigger>
           </TabsList>
 
           <TabsContent value="stats" className="animate-in fade-in duration-500 outline-none">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <StatCard label="Total Courses" value={courses?.length || 0} icon={<GraduationCap />} />
-              <StatCard label="Total Students" value={allUsers?.length || 0} icon={<Users />} />
-              <StatCard label="Live Exams" value={exams?.length || 0} icon={<FileUp />} />
+              <StatCard label="Live Tracks" value={courses?.length || 0} icon={<GraduationCap />} />
+              <StatCard label="Active Students" value={allUsers?.length || 0} icon={<Users />} />
+              <StatCard label="Durable Exams" value={exams?.length || 0} icon={<FileUp />} />
             </div>
           </TabsContent>
 
           <TabsContent value="users" className="animate-in fade-in duration-500 outline-none">
             <div className="flex gap-4 mb-8">
-              <Input placeholder="Search users by name or email..." value={userSearchQuery} onChange={(e) => setUserSearchQuery(e.target.value)} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input placeholder="Search students by identifier..." value={userSearchQuery} onChange={(e) => setUserSearchQuery(e.target.value)} className="h-14 bg-secondary border-none rounded-2xl font-bold px-12" />
+              </div>
             </div>
             <div className="grid gap-4">
               {filteredUsers.map((u: any) => (
@@ -171,76 +128,14 @@ export default function SuperuserDashboard() {
 
           <TabsContent value="content" className="animate-in fade-in duration-500 outline-none">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <AdminActionCard onClick={() => router.push('/admin/batches')} icon={<Users />} title="Batches" description="Class synchronization" />
-              <AdminActionCard onClick={() => router.push('/admin/sessions')} icon={<Video />} title="Sessions" description="VOD Hub" highlight />
-              <AdminActionCard onClick={() => setIsCourseUploadOpen(true)} icon={<GraduationCap />} title="Add Course" description="Permanent Tracks" />
-              <AdminActionCard onClick={() => router.push('/admin/resources')} icon={<BookMarked />} title="Resources" description="PDF Vault" highlight />
-              <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp />} title="Exam Forge" description="Mock Assessments" />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="manager" className="animate-in fade-in duration-500 outline-none">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {courses?.map((c: any) => (
-                <Card key={c.id} className="p-6 flex items-center justify-between rounded-[2rem] border border-border group hover:shadow-lg transition-all">
-                  <div className="flex items-center gap-4 truncate">
-                    <div className="w-12 h-12 bg-secondary rounded-xl overflow-hidden shadow-inner shrink-0">
-                      <img src={c.thumbnailUrl} className="w-full h-full object-cover" />
-                    </div>
-                    <span className="font-black text-sm truncate uppercase italic">{c.title}</span>
-                  </div>
-                  <Button variant="ghost" size="icon" onClick={() => handleDeleteItem('courses', c.id)} className="bg-destructive/10 text-destructive h-10 w-10 rounded-xl hover:bg-destructive/20 shrink-0"><Trash2 className="w-4 h-4" /></Button>
-                </Card>
-              ))}
+              <AdminActionCard onClick={() => router.push('/admin/courses')} icon={<LayoutGrid />} title="Manage Tracks" description="Courses & Video Nodes" highlight />
+              <AdminActionCard onClick={() => router.push('/admin/batches')} icon={<Users />} title="Batches" description="Sync groups" />
+              <AdminActionCard onClick={() => router.push('/admin/resources')} icon={<BookMarked />} title="Library Vault" description="PDF PDF Nodes" />
+              <AdminActionCard onClick={() => router.push('/admin/exam-generator')} icon={<FileUp />} title="Exam Forge" description="Durable tests" />
             </div>
           </TabsContent>
         </Tabs>
       </div>
-
-      <Dialog open={isCourseUploadOpen} onOpenChange={setIsCourseUploadOpen}>
-        <DialogContent className="max-w-md rounded-[3rem] p-10 outline-none gap-8 shadow-2xl">
-          <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">New Physics Track</DialogTitle>
-          <div className="space-y-6">
-            <div onClick={() => fileInputRef.current?.click()} className="aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all">
-               <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={(e) => setCourseThumbFile(e.target.files?.[0] || null)} />
-               {courseThumbFile ? (
-                 <img src={URL.createObjectURL(courseThumbFile)} className="w-full h-full object-cover" />
-               ) : (
-                 <div className="text-center">
-                    <Camera className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select Track Cover Art</p>
-                 </div>
-               )}
-            </div>
-            
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <Label className="text-[10px] font-black uppercase tracking-[0.3em] ml-1 text-primary">Module Title</Label>
-                <Input placeholder="e.g. Kinematics Masterclass" value={newCourse.title} onChange={(e) => setNewCourse({...newCourse, title: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold" />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label className="text-[10px] font-black uppercase tracking-[0.3em] ml-1 text-primary">Exam Target</Label>
-                  <Input placeholder="NEET 2025" value={newCourse.targetExam} onChange={(e) => setNewCourse({...newCourse, targetExam: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-[10px] font-black uppercase tracking-[0.3em] ml-1 text-primary">Pricing</Label>
-                  <Input placeholder="₹2,500" value={newCourse.price} onChange={(e) => setNewCourse({...newCourse, price: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold" />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-[10px] font-black uppercase tracking-[0.3em] ml-1 text-primary">Instructor</Label>
-                <Input placeholder="Lead Faculty Name" value={newCourse.teacherName} onChange={(e) => setNewCourse({...newCourse, teacherName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold" />
-              </div>
-            </div>
-
-            <Button onClick={handleAddCourse} disabled={isSubmitting || !newCourse.title} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-[1.02]">
-              {isSubmitting ? <Loader2 className="animate-spin mr-2" /> : <Check className="mr-2" />}
-              PUBLISH TRACK
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

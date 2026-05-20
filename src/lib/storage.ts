@@ -1,8 +1,7 @@
-
 'use client';
 
 import { getAuth } from 'firebase/auth';
-import { collection, addDoc, getFirestore, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, getFirestore, serverTimestamp, doc, updateDoc, increment } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -33,9 +32,47 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 }
 
 /**
- * Uploads a file to Cloudinary and automatically saves the metadata to Firestore.
- * This is the primary durable record engine for Viswam Academy.
- * Note: Sessions now use direct YouTube links via the Admin UI, but this remains for fallback.
+ * Specifically for course videos to handle metadata and counters.
+ */
+export async function uploadCourseVideo(
+  courseId: string,
+  videoFile: File,
+  videoData: { title: string; description: string; orderIndex: number }
+): Promise<string> {
+  const auth = getAuth();
+  const db = getFirestore();
+  
+  if (!auth.currentUser) throw new Error("Auth Required");
+
+  // 1. Upload to Cloudinary
+  const videoUrl = await uploadFileToCloudinary(videoFile, 'videos');
+
+  // 2. Save to course_videos collection
+  const videoRecord = {
+    courseId,
+    title: videoData.title,
+    description: videoData.description,
+    videoUrl: videoUrl,
+    thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`, // Fallback thumbnail
+    duration: 0, // In a real app, calculate this from the video file
+    orderIndex: videoData.orderIndex,
+    uploadedAt: new Date().toISOString(),
+    uploadedBy: auth.currentUser.uid
+  };
+
+  await addDoc(collection(db, 'course_videos'), videoRecord);
+
+  // 3. Increment video count in the parent course
+  const courseRef = doc(db, 'courses', courseId);
+  await updateDoc(courseRef, {
+    totalVideos: increment(1)
+  });
+
+  return videoUrl;
+}
+
+/**
+ * Primary durable record engine.
  */
 export async function uploadToCloudinaryAndFirestore(
   file: File,
@@ -43,7 +80,7 @@ export async function uploadToCloudinaryAndFirestore(
     title: string;
     description: string;
     category: string;
-    collectionName: 'studyMaterials' | 'sessions' | 'courses' | 'exams';
+    collectionName: 'studyMaterials' | 'sessions' | 'courses' | 'exams' | 'course_videos';
     type: 'pdf' | 'video' | 'image' | 'file';
     teacherName?: string;
     courseId?: string;
@@ -57,10 +94,8 @@ export async function uploadToCloudinaryAndFirestore(
     throw new Error("Authentication Required: Access denied.");
   }
 
-  // 1. Upload binary to Cloudinary durable gallery
   const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
 
-  // 2. Prepare Metadata for Permanent Firestore Anchor
   const timestamp = new Date().toISOString();
   let docData: any = {
     title: data.title,
@@ -70,7 +105,20 @@ export async function uploadToCloudinaryAndFirestore(
     serverTimestamp: serverTimestamp()
   };
 
-  if (data.collectionName === 'studyMaterials') {
+  if (data.collectionName === 'courses') {
+    docData = {
+      courseName: data.title,
+      genre: data.category,
+      description: data.description,
+      thumbnailUrl: secureUrl,
+      teacherName: data.teacherName || auth.currentUser.displayName || 'Admin',
+      createdAt: timestamp,
+      createdBy: auth.currentUser.uid,
+      totalVideos: 0,
+      isPublished: true,
+      price: '₹2,500'
+    };
+  } else if (data.collectionName === 'studyMaterials') {
     docData = {
       ...docData,
       subject: data.category,
@@ -93,29 +141,8 @@ export async function uploadToCloudinaryAndFirestore(
       viewCount: 0,
       category: data.category
     };
-  } else if (data.collectionName === 'courses') {
-    docData = {
-      ...docData,
-      thumbnailUrl: secureUrl,
-      targetExam: data.category as any,
-      teacherName: data.teacherName || auth.currentUser.displayName || 'Admin',
-      price: '₹2,500',
-      popularityScore: 0,
-      courseVideos: [],
-      courseNotes: []
-    };
-  } else if (data.collectionName === 'exams') {
-    docData = {
-      ...docData,
-      pdfData: secureUrl,
-      answerKeyPdf: secureUrl, // Placeholder if same file
-      durationMinutes: 60,
-      totalMarks: 100,
-      status: 'published'
-    };
   }
 
-  // 3. Commit Durable Record to Firestore (Never disappears)
   const colRef = collection(db, data.collectionName);
   await addDoc(colRef, docData).catch(async (err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
