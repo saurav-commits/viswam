@@ -15,18 +15,23 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
   formData.append('upload_preset', UPLOAD_PRESET);
   formData.append('folder', `viswam/${folder}`);
 
-  const response = await fetch(CLOUDINARY_URL, {
-    method: 'POST',
-    body: formData,
-  });
+  try {
+    const response = await fetch(CLOUDINARY_URL, {
+      method: 'POST',
+      body: formData,
+    });
 
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.error?.message || "Cloudinary upload failed.");
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error?.message || "Cloudinary network transmission failed.");
+    }
+
+    const data = await response.json();
+    return data.secure_url;
+  } catch (err: any) {
+    console.error("Cloudinary Error:", err);
+    throw new Error(err.message || "Cloudinary is unreachable.");
   }
-
-  const data = await response.json();
-  return data.secure_url;
 }
 
 /**
@@ -49,7 +54,7 @@ export const FirestoreService = {
   ) {
     const auth = getAuth();
     const db = getFirestore();
-    if (!auth.currentUser) throw new Error("Unauthorized");
+    if (!auth.currentUser) throw new Error("Unauthorized access attempt detected.");
 
     // 1. Parallel Upload to Cloudinary
     const uploadPromises = [
@@ -118,18 +123,29 @@ export async function uploadToCloudinaryAndFirestore(
   file: File,
   data: any
 ): Promise<string> {
-  const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
   const db = getFirestore();
   const auth = getAuth();
+  
+  const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
   
   const docData = {
     ...data,
     fileUrl: secureUrl,
     thumbnailUrl: secureUrl,
     createdAt: serverTimestamp(),
-    uploadedBy: auth.currentUser?.uid
+    uploadedBy: auth.currentUser?.uid,
+    uploadedAt: serverTimestamp()
   };
 
   await addDoc(collection(db, data.collectionName), docData);
   return secureUrl;
+}
+
+export async function uploadCourseVideo(courseId: string, file: File, data: any) {
+  return FirestoreService.addVideoToCourse(file, {
+    courseId,
+    title: data.title,
+    description: data.description,
+    orderIndex: data.orderIndex
+  });
 }

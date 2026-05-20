@@ -15,7 +15,8 @@ import {
   ChevronRight,
   Video,
   BookOpen,
-  DollarSign
+  DollarSign,
+  AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -70,7 +71,7 @@ export default function CourseManagementPage() {
 
   const handleCreateCourse = async () => {
     if (!formData.courseName || !selectedThumb || !db) {
-      window.alert("Please fill in course name and select a thumbnail.");
+      toast({ variant: "destructive", title: "Incomplete Data", description: "Course name and thumbnail are mandatory." });
       return;
     }
     
@@ -88,7 +89,8 @@ export default function CourseManagementPage() {
       setSelectedThumb(null);
       setSelectedVideo(null);
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Creation Failed", description: e.message });
+      console.error(e);
+      toast({ variant: "destructive", title: "Creation Failed", description: e.message || "An unexpected error occurred during asset anchoring." });
     } finally {
       setIsSubmitting(false);
     }
@@ -108,7 +110,7 @@ export default function CourseManagementPage() {
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted transition-colors">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
@@ -119,7 +121,7 @@ export default function CourseManagementPage() {
         <div className="flex items-center gap-4">
           <div className="relative w-64 group">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <Input placeholder="Search tracks..." className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <Input placeholder="Search tracks..." className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold focus-visible:ring-2 focus-visible:ring-primary/20" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
           <Button onClick={() => setIsDialogOpen(true)} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-xl shadow-primary/20 hover:scale-105 transition-all">
             <Plus className="mr-2 w-5 h-5" /> NEW TRACK
@@ -177,7 +179,7 @@ export default function CourseManagementPage() {
         )}
       </main>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isDialogOpen} onOpenChange={(open) => !isSubmitting && setIsDialogOpen(open)}>
         <DialogContent className="max-w-2xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar">
           <div className="space-y-2">
             <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge New Curriculum Node</DialogTitle>
@@ -187,8 +189,11 @@ export default function CourseManagementPage() {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                <div 
-                onClick={() => thumbInputRef.current?.click()} 
-                className="aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all"
+                onClick={() => !isSubmitting && thumbInputRef.current?.click()} 
+                className={cn(
+                  "aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all",
+                  isSubmitting && "opacity-50 cursor-not-allowed"
+                )}
               >
                  <input type="file" ref={thumbInputRef} className="hidden" accept="image/*" onChange={(e) => setSelectedThumb(e.target.files?.[0] || null)} />
                  {selectedThumb ? (
@@ -202,10 +207,11 @@ export default function CourseManagementPage() {
               </div>
 
               <div 
-                onClick={() => videoInputRef.current?.click()} 
+                onClick={() => !isSubmitting && videoInputRef.current?.click()} 
                 className={cn(
                   "aspect-video rounded-[2rem] border-2 border-dashed flex items-center justify-center cursor-pointer transition-all group",
-                  selectedVideo ? "bg-green-500/5 border-green-500/40" : "bg-secondary border-border hover:border-primary"
+                  selectedVideo ? "bg-green-500/5 border-green-500/40" : "bg-secondary border-border hover:border-primary",
+                  isSubmitting && "opacity-50 cursor-not-allowed"
                 )}
               >
                  <input type="file" ref={videoInputRef} className="hidden" accept="video/*" onChange={(e) => setSelectedVideo(e.target.files?.[0] || null)} />
@@ -226,32 +232,39 @@ export default function CourseManagementPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Track Designation</Label>
-                <Input placeholder="e.g. Modern Physics NEET-24" value={formData.courseName} onChange={(e) => setFormData({...formData, courseName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                <Input disabled={isSubmitting} placeholder="e.g. Modern Physics NEET-24" value={formData.courseName} onChange={(e) => setFormData({...formData, courseName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subject Genre</Label>
-                  <Input placeholder="e.g. Science" value={formData.genre} onChange={(e) => setFormData({...formData, genre: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Input disabled={isSubmitting} placeholder="e.g. Science" value={formData.genre} onChange={(e) => setFormData({...formData, genre: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty Node</Label>
-                  <Input placeholder="Instructor Name" value={formData.teacherName} onChange={(e) => setFormData({...formData, teacherName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Input disabled={isSubmitting} placeholder="Instructor Name" value={formData.teacherName} onChange={(e) => setFormData({...formData, teacherName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Enrollment Price (INR)</Label>
                   <div className="relative">
                     <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
-                    <Input type="number" placeholder="2500" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 pr-6" />
+                    <Input disabled={isSubmitting} type="number" placeholder="2500" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 pr-6" />
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Curriculum Brief</Label>
-                <Textarea placeholder="Core concepts and learning outcomes..." value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[100px]" />
+                <Textarea disabled={isSubmitting} placeholder="Core concepts and learning outcomes..." value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[100px]" />
               </div>
             </div>
+
+            {isSubmitting && (
+              <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 flex items-center gap-3 animate-pulse">
+                <AlertCircle className="w-4 h-4 text-primary" />
+                <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Transmission Active: Please do not close this modal</p>
+              </div>
+            )}
 
             <Button onClick={handleCreateCourse} disabled={isSubmitting || !formData.courseName || !selectedThumb} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-102">
               {isSubmitting ? (

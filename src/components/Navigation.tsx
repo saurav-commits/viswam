@@ -63,21 +63,25 @@ export function SidebarNav() {
 
   return (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-72 p-6 shrink-0 hidden md:flex sticky top-0">
-      <div className="mb-12 px-2 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-lg relative shrink-0">
-          <Image 
-            src={LOGO_URL} 
-            alt="Viswam Physics Logo" 
-            fill 
-            sizes="40px"
-            className="object-contain p-1"
-            unoptimized
-          />
-        </div>
-        <div className="flex flex-col">
-          <span className="font-headline font-black text-lg tracking-tight leading-none text-white italic uppercase">Viswam Physics</span>
-          <span className="text-[8px] text-primary font-black uppercase tracking-widest mt-0.5">Academy</span>
-        </div>
+      <div className="mb-12 px-2">
+        <Link href="/dashboard" className="flex items-center gap-3 group">
+          <div className="w-10 h-10 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-lg relative shrink-0 group-hover:scale-105 transition-transform duration-500">
+            <Image 
+              src={LOGO_URL} 
+              alt="Viswam Physics Logo" 
+              fill 
+              sizes="40px"
+              className="object-contain p-1"
+              unoptimized
+            />
+          </div>
+          <div className="flex flex-col">
+            <span className="font-headline font-black text-lg tracking-tighter leading-none text-white italic uppercase group-hover:text-primary transition-colors">
+              Viswam Physics
+            </span>
+            <span className="text-[8px] text-primary font-black uppercase tracking-[0.4em] mt-1 opacity-80">Academy</span>
+          </div>
+        </Link>
       </div>
 
       <nav className="flex-1 space-y-2">
@@ -215,7 +219,7 @@ export function TopNav({ title }: { title: string }) {
       <div className="flex items-center gap-6">
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden rounded-2xl bg-secondary text-foreground tap-highlight-none h-12 w-12">
+            <Button variant="ghost" size="icon" className="md:hidden rounded-2xl bg-secondary text-foreground tap-highlight-none h-12 w-12 hover:bg-muted">
               <Menu className="w-6 h-6" />
             </Button>
           </SheetTrigger>
@@ -224,18 +228,19 @@ export function TopNav({ title }: { title: string }) {
             <SheetDescription className="sr-only">Navigation for Viswam Physics elite modules.</SheetDescription>
             <div className="p-10 h-full flex flex-col">
               <div className="mb-12 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-xl relative shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-xl relative shrink-0">
                   <Image 
                     src={LOGO_URL} 
                     alt="Viswam Physics Logo" 
                     fill 
-                    sizes="40px"
+                    sizes="48px"
                     className="object-contain p-1"
                     unoptimized
                   />
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-headline font-black text-2xl text-white tracking-tight leading-none italic uppercase">Viswam Physics</span>
+                  <span className="font-headline font-black text-2xl text-white tracking-tighter leading-none italic uppercase">Viswam Physics</span>
+                  <span className="text-[10px] text-primary font-black uppercase tracking-[0.3em] mt-1 opacity-70">Academy of Excellence</span>
                 </div>
               </div>
               <nav className="flex-1 space-y-3">
@@ -261,7 +266,7 @@ export function TopNav({ title }: { title: string }) {
             </div>
           </SheetContent>
         </Sheet>
-        <h2 className="text-xl md:text-3xl font-headline font-black tracking-tighter text-foreground italic uppercase">{title}</h2>
+        <h2 className="text-xl md:text-3xl font-headline font-black tracking-tighter text-foreground italic uppercase truncate max-w-[200px] md:max-w-none">{title}</h2>
       </div>
 
       <div className="flex items-center gap-3 md:gap-5">
@@ -269,7 +274,7 @@ export function TopNav({ title }: { title: string }) {
           <Link href="/admin">
             <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-12 px-6 font-black text-[10px] uppercase tracking-widest hidden sm:flex shadow-sm transition-all active:scale-95">
               <ShieldCheck className="w-4 h-4" />
-              Admin
+              Admin Hub
             </Button>
           </Link>
         )}
