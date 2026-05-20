@@ -1,99 +1,49 @@
 "use client";
 
-import { useMemo, use, useEffect, useState } from 'react';
+import { useMemo, use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser, useCollection } from '@/firebase';
-import { doc, collection, query, where, updateDoc, increment, orderBy } from 'firebase/firestore';
+import { doc, collection, query, where, orderBy } from 'firebase/firestore';
 import { 
   ArrowLeft, 
   Share2, 
-  Radio, 
-  FileText, 
   Loader2,
   Bookmark,
   Lock,
   CheckCircle2,
-  Calendar,
-  Zap,
   PlayCircle,
-  FileVideo,
-  BookMarked
+  Clock,
+  LayoutList,
+  User,
+  ExternalLink,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import Image from 'next/image';
-import { 
-  Carousel, 
-  CarouselContent, 
-  CarouselItem 
-} from '@/components/ui/carousel';
-import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
-import Link from 'next/link';
 import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
-type HubView = 'overview' | 'sessions' | 'materials';
-
-export default function CourseDetailPage(props: { 
-  params: Promise<{ courseId: string }> 
-}) {
+export default function CoursePlaylistPage(props: { params: Promise<{ courseId: string }> }) {
   const router = useRouter();
-  const params = use(props.params);
-  const courseId = params.courseId;
+  const { courseId } = use(props.params);
   const db = useFirestore();
   const { user } = useUser();
 
-  const [activeHub, setActiveHub] = useState<HubView>('overview');
+  const [activeVideo, setActiveVideo] = useState<any>(null);
 
-  const courseRef = useMemo(() => {
-    if (!db || !courseId) return null;
-    return doc(db, 'courses', courseId);
-  }, [db, courseId]);
+  // 1. Fetch Course
+  const { data: course, loading: courseLoading } = useDoc(db && courseId ? doc(db, 'courses', courseId) : null);
 
-  const profileRef = useMemo(() => {
-    if (!db || !user?.uid) return null;
-    return doc(db, 'users', user.uid);
-  }, [db, user?.uid]);
-
-  const { data: course, loading: courseLoading } = useDoc(courseRef);
-  const { data: profile, loading: profileLoading } = useDoc(profileRef);
-
-  // Use course_videos for structured tracks
+  // 2. Fetch Videos
   const videosQuery = useMemo(() => {
     if (!db || !courseId) return null;
     return query(collection(db, 'course_videos'), where('courseId', '==', courseId), orderBy('orderIndex', 'asc'));
   }, [db, courseId]);
 
-  const materialsQuery = useMemo(() => {
-    if (!db || !courseId) return null;
-    return query(collection(db, 'studyMaterials'), where('courseId', '==', courseId), orderBy('createdAt', 'desc'));
-  }, [db, courseId]);
+  const { data: videos, loading: videosLoading } = useCollection(videosQuery);
 
-  const { data: videos } = useCollection(db ? videosQuery : null);
-  const { data: materials } = useCollection(db ? materialsQuery : null);
-
-  const enrollmentStatus = useMemo(() => {
-    if (!profile) return null;
-    const purchased = (profile as any).purchasedCourses || [];
-    const courseAccess = purchased.find((c: any) => c.courseId === courseId);
-    
-    if (!courseAccess) return 'unpurchased';
-    
-    const now = new Date();
-    const expiry = new Date(courseAccess.nextBillingDate);
-    
-    if (now > expiry || courseAccess.paymentStatus !== 'active') return 'expired';
-    return 'active';
-  }, [profile, courseId]);
-
-  const hasAccess = enrollmentStatus === 'active' || (profile as any)?.role === 'superuser';
-
-  useEffect(() => {
-    if (!db || !courseId) return;
-    const docRef = doc(db, 'courses', courseId);
-    updateDoc(docRef, { popularityScore: increment(1) }).catch(() => {});
-  }, [db, courseId]);
-
-  if (courseLoading || profileLoading) {
+  if (courseLoading || videosLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -103,125 +53,132 @@ export default function CourseDetailPage(props: {
 
   if (!course) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
-        <h2 className="text-xl font-bold mb-4">Course Node Unavailable</h2>
-        <Button onClick={() => router.back()}>Go Back</Button>
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-4">
+        <h2 className="text-2xl font-black italic uppercase">Module Offline</h2>
+        <Button onClick={() => router.back()} className="rounded-full">Go Back</Button>
       </div>
     );
   }
 
   const courseData = course as any;
+  const videoList = videos || [];
+  const currentVideo = activeVideo || videoList[0];
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body flex flex-col">
-      <header className="flex items-center justify-between p-6 sticky top-0 bg-background/80 backdrop-blur-md z-40 max-w-7xl mx-auto w-full">
-        <Button variant="ghost" size="icon" className="rounded-full bg-secondary" onClick={() => router.back()}><ArrowLeft className="w-6 h-6" /></Button>
-        <div className="flex gap-2">
-          <Button variant="ghost" size="icon" className="rounded-full bg-secondary"><Bookmark className="w-5 h-5" /></Button>
-          <Button variant="ghost" size="icon" className="rounded-full bg-secondary"><Share2 className="w-5 h-5" /></Button>
+    <div className="min-h-screen bg-background text-foreground font-body pb-32">
+      <header className="flex items-center justify-between p-6 sticky top-0 bg-background/80 backdrop-blur-md z-50 border-b border-border/50">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" className="rounded-full bg-secondary shadow-sm" onClick={() => router.back()}>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="hidden sm:block">
+             <h2 className="font-black text-lg tracking-tight leading-none uppercase italic truncate max-w-[300px]">{courseData.courseName}</h2>
+             <p className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Academy Expert: {courseData.teacherName}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <Badge className="bg-green-500/10 text-green-600 font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] gap-2 border-none">
+             <ShieldCheck className="w-3.5 h-3.5" /> Enrolled
+          </Badge>
+          <Button variant="ghost" size="icon" className="rounded-full bg-secondary shadow-sm">
+            <Share2 className="w-5 h-5" />
+          </Button>
         </div>
       </header>
 
-      <main className="flex-1 pb-40 max-w-7xl mx-auto w-full">
-        <section className="px-6 space-y-4 mb-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-primary font-black uppercase text-[10px] tracking-widest bg-primary/10 px-3 py-1 rounded-full">
-              {courseData.genre} TRACK
-            </span>
-            {hasAccess && (
-              <Badge className="bg-green-500 text-white font-black text-[9px] uppercase px-3 py-1 rounded-full gap-1.5 border-none">
-                <CheckCircle2 className="w-3 h-3" /> UNLOCKED
-              </Badge>
-            )}
-          </div>
-          <h1 className="text-4xl md:text-7xl font-black tracking-tighter text-foreground italic uppercase leading-none">
-            {courseData.courseName}
-          </h1>
-        </section>
-
-        <section className="px-6 mb-8 overflow-x-auto no-scrollbar py-3 border-y border-border">
-          <div className="flex items-center gap-3 min-w-max">
-            <QuickTab icon={<Zap className="w-4 h-4" />} label="Overview" active={activeHub === 'overview'} onClick={() => setActiveHub('overview')} />
-            <QuickTab icon={<Radio className="w-4 h-4" />} label={`Sessions (${videos?.length || 0})`} locked={!hasAccess} active={activeHub === 'sessions'} onClick={() => setActiveHub('sessions')} />
-            <QuickTab icon={<BookMarked className="w-4 h-4" />} label={`Notes (${materials?.length || 0})`} locked={!hasAccess} active={activeHub === 'materials'} onClick={() => setActiveHub('materials')} />
-          </div>
-        </section>
-
-        {activeHub === 'overview' && (
-          <div className="animate-in fade-in duration-500">
-            <section className="px-6 mb-12">
-               <div className="relative aspect-[21/9] w-full rounded-[3rem] overflow-hidden border border-border shadow-2xl">
-                  <Image src={courseData.thumbnailUrl} alt="Cover" fill className="object-cover" unoptimized />
-                  {!hasAccess && <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center"><Lock className="w-12 h-12 text-white/50" /></div>}
+      <main className="max-w-7xl mx-auto px-4 md:px-6 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
+        {/* Player Section */}
+        <div className="lg:col-span-8 space-y-8 animate-in fade-in duration-700">
+          {currentVideo ? (
+            <div className="rounded-[3rem] overflow-hidden border-8 border-secondary aspect-video bg-black shadow-2xl relative group">
+               <video 
+                 key={currentVideo.videoUrl}
+                 src={currentVideo.videoUrl} 
+                 className="w-full h-full object-contain" 
+                 controls 
+                 autoPlay 
+                 poster={courseData.thumbnailUrl}
+               />
+               <div className="absolute top-6 left-6 pointer-events-none">
+                  <Badge className="bg-black/60 backdrop-blur-md border border-white/10 text-white font-black px-3 py-1 rounded-lg uppercase text-[8px]">Lecture Mode</Badge>
                </div>
-            </section>
+            </div>
+          ) : (
+            <div className="aspect-video bg-secondary rounded-[3rem] flex flex-col items-center justify-center opacity-30 gap-4">
+               <PlayCircle className="w-20 h-20" />
+               <p className="text-xl font-black uppercase italic">Playlist is currently empty</p>
+            </div>
+          )}
 
-            <section className="px-6 grid grid-cols-1 lg:grid-cols-3 gap-12">
-              <div className="lg:col-span-2 space-y-10">
-                <div className="space-y-4">
-                  <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">Intelligence Summary</h2>
-                  <p className="text-muted-foreground leading-relaxed text-xl font-medium">
-                    {courseData.description || "Durable academic track designed for high-level conversion and mastery."}
-                  </p>
+          <Card className="rounded-[3rem] bg-card border-none p-10 md:p-12 shadow-sm relative overflow-hidden">
+            <div className="space-y-6 relative z-10">
+              <div className="flex items-center gap-3">
+                 <Badge className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border-none">Proprietary Content</Badge>
+                 <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">• Unit {currentVideo?.orderIndex || '1'}</span>
+              </div>
+              <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-foreground leading-none italic">
+                {currentVideo?.title || courseData.courseName}
+              </h1>
+              <p className="text-muted-foreground text-lg font-medium leading-relaxed italic">
+                "{currentVideo?.description || courseData.description || 'Welcome to this specialized academy track.'}"
+              </p>
+            </div>
+          </Card>
+        </div>
+
+        {/* Playlist Sidebar */}
+        <div className="lg:col-span-4 space-y-8 animate-in slide-in-from-right-4 duration-700">
+          <div className="flex items-center justify-between px-2">
+             <h3 className="font-black uppercase tracking-[0.3em] text-[10px] text-primary flex items-center gap-2">
+                <LayoutList className="w-4 h-4" /> Curriculum Playlist
+             </h3>
+             <span className="text-[9px] font-black text-muted-foreground uppercase">{videoList.length} Lectures</span>
+          </div>
+
+          <div className="space-y-3 overflow-y-auto max-h-[70vh] no-scrollbar pr-2">
+            {videoList.map((video: any) => {
+              const isActive = currentVideo?.id === video.id;
+              return (
+                <button
+                  key={video.id}
+                  onClick={() => setActiveVideo(video)}
+                  className={cn(
+                    "w-full p-4 rounded-3xl text-left transition-all group flex items-center gap-4 border",
+                    isActive ? "bg-primary border-primary shadow-xl shadow-primary/20" : "bg-card border-border/50 hover:bg-secondary"
+                  )}
+                >
+                  <div className={cn(
+                    "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 shadow-inner transition-transform",
+                    isActive ? "bg-white/10" : "bg-secondary text-primary group-hover:scale-105"
+                  )}>
+                    {isActive ? <PlayCircle className="w-6 h-6 text-white" /> : <LayoutList className="w-5 h-5" />}
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className={cn("font-black text-sm uppercase truncate leading-none", isActive ? "text-white" : "text-foreground")}>{video.title}</h4>
+                    <p className={cn("text-[9px] font-bold uppercase mt-1.5", isActive ? "text-white/60" : "text-muted-foreground")}>Lecture {video.orderIndex}</p>
+                  </div>
+                  {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+                </button>
+              );
+            })}
+          </div>
+
+          <Card className="rounded-[2.5rem] bg-secondary/50 border border-border/50 p-8 space-y-6">
+             <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                   <User className="w-6 h-6" />
                 </div>
-              </div>
-
-              <div className="space-y-8">
-                 <div className="bg-secondary/50 rounded-[3rem] p-10 border border-border/50 space-y-8">
-                    <div className="space-y-1 text-center">
-                      <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Pricing Node</p>
-                      <h4 className="text-4xl font-black italic tracking-tighter">{courseData.price || '₹2,500'}</h4>
-                    </div>
-                    {!hasAccess && (
-                      <Button className="w-full h-16 rounded-2xl bg-primary text-white font-black" onClick={() => router.push(`/dashboard/courses/${courseId}/purchase`)}>ENROLL NOW</Button>
-                    )}
-                 </div>
-              </div>
-            </section>
-          </div>
-        )}
-
-        {activeHub === 'sessions' && (
-          <div className="px-6 space-y-4 animate-in slide-in-from-bottom-4 duration-500">
-             {videos?.map((video: any) => (
-                <Card key={video.id} className="border-none rounded-[2rem] bg-card border border-border p-6 flex items-center justify-between group hover:bg-secondary transition-all">
-                   <div className="flex items-center gap-6">
-                      <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black">{video.orderIndex}</div>
-                      <div>
-                        <h4 className="font-black text-lg uppercase italic">{video.title}</h4>
-                        <p className="text-[10px] text-muted-foreground font-bold uppercase mt-1">Durable Session Node</p>
-                      </div>
-                   </div>
-                   <Button variant="ghost" size="icon" className="rounded-full h-12 w-12 bg-secondary group-hover:bg-primary group-hover:text-white transition-all">
-                      <PlayCircle className="w-6 h-6" />
-                   </Button>
-                </Card>
-             ))}
-          </div>
-        )}
-
-        {activeHub === 'materials' && (
-          <div className="px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in slide-in-from-bottom-4 duration-500">
-             {materials?.map((material: any) => (
-                <Card key={material.id} className="border-none rounded-[2rem] bg-card border border-border p-8 space-y-6">
-                   <FileText className="w-8 h-8 text-primary" />
-                   <h4 className="font-black text-lg uppercase italic leading-tight">{material.title}</h4>
-                   <Button variant="outline" className="w-full h-11 rounded-xl font-black uppercase text-[10px]" asChild>
-                      <a href={material.fileUrl} target="_blank" rel="noopener noreferrer">OPEN PDF</a>
-                   </Button>
-                </Card>
-             ))}
-          </div>
-        )}
+                <div>
+                   <h5 className="font-black uppercase italic text-sm">{courseData.teacherName}</h5>
+                   <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Elite Instructor</p>
+                </div>
+             </div>
+             <Button className="w-full h-14 rounded-2xl bg-slate-900 text-white font-black uppercase text-[10px] tracking-widest shadow-lg active:scale-95 transition-all">
+                DOUBT RESOLUTION HUB
+             </Button>
+          </Card>
+        </div>
       </main>
     </div>
-  );
-}
-
-function QuickTab({ icon, label, locked, active, onClick }: any) {
-  return (
-    <button disabled={locked} onClick={onClick} className={cn("flex items-center gap-3 px-6 py-3.5 rounded-2xl border transition-all", locked ? "opacity-30 cursor-not-allowed" : active ? "bg-primary border-primary text-white" : "bg-secondary border-border")}>
-      {icon} <span className="text-sm font-bold">{label}</span>
-    </button>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { getAuth } from 'firebase/auth';
-import { collection, addDoc, getFirestore, serverTimestamp, doc, updateDoc, increment } from 'firebase/firestore';
+import { collection, addDoc, getFirestore, serverTimestamp, updateDoc, doc, increment } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -32,126 +32,89 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 }
 
 /**
- * Specifically for course videos to handle metadata and counters.
+ * High-level service for managing educational content nodes.
  */
-export async function uploadCourseVideo(
-  courseId: string,
-  videoFile: File,
-  videoData: { title: string; description: string; orderIndex: number }
-): Promise<string> {
-  const auth = getAuth();
-  const db = getFirestore();
-  
-  if (!auth.currentUser) throw new Error("Auth Required");
+export const FirestoreService = {
+  /**
+   * Creates a new course entry with Cloudinary thumbnail.
+   */
+  async createCourse(file: File, data: { courseName: string; genre: string; description: string; teacherName: string }) {
+    const auth = getAuth();
+    const db = getFirestore();
+    if (!auth.currentUser) throw new Error("Unauthorized");
 
-  // 1. Upload to Cloudinary
-  const videoUrl = await uploadFileToCloudinary(videoFile, 'videos');
+    const thumbnailUrl = await uploadFileToCloudinary(file, 'courses');
 
-  // 2. Save to course_videos collection
-  const videoRecord = {
-    courseId,
-    title: videoData.title,
-    description: videoData.description,
-    videoUrl: videoUrl,
-    thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`, // Fallback thumbnail
-    duration: 0, // In a real app, calculate this from the video file
-    orderIndex: videoData.orderIndex,
-    uploadedAt: new Date().toISOString(),
-    uploadedBy: auth.currentUser.uid
-  };
-
-  await addDoc(collection(db, 'course_videos'), videoRecord);
-
-  // 3. Increment video count in the parent course
-  const courseRef = doc(db, 'courses', courseId);
-  await updateDoc(courseRef, {
-    totalVideos: increment(1)
-  });
-
-  return videoUrl;
-}
-
-/**
- * Primary durable record engine.
- */
-export async function uploadToCloudinaryAndFirestore(
-  file: File,
-  data: {
-    title: string;
-    description: string;
-    category: string;
-    collectionName: 'studyMaterials' | 'sessions' | 'courses' | 'exams' | 'course_videos';
-    type: 'pdf' | 'video' | 'image' | 'file';
-    teacherName?: string;
-    courseId?: string;
-    batchId?: string;
-  }
-): Promise<string> {
-  const auth = getAuth();
-  const db = getFirestore();
-  
-  if (!auth.currentUser) {
-    throw new Error("Authentication Required: Access denied.");
-  }
-
-  const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
-
-  const timestamp = new Date().toISOString();
-  let docData: any = {
-    title: data.title,
-    description: data.description || '',
-    createdAt: timestamp,
-    uploadedBy: auth.currentUser.uid,
-    serverTimestamp: serverTimestamp()
-  };
-
-  if (data.collectionName === 'courses') {
-    docData = {
-      courseName: data.title,
-      genre: data.category,
+    const courseData = {
+      courseName: data.courseName,
+      genre: data.genre,
       description: data.description,
-      thumbnailUrl: secureUrl,
-      teacherName: data.teacherName || auth.currentUser.displayName || 'Admin',
-      createdAt: timestamp,
+      thumbnailUrl,
+      teacherName: data.teacherName,
+      createdAt: serverTimestamp(),
       createdBy: auth.currentUser.uid,
       totalVideos: 0,
       isPublished: true,
-      price: '₹2,500'
+      price: '₹2,500' // Default pricing
     };
-  } else if (data.collectionName === 'studyMaterials') {
-    docData = {
-      ...docData,
-      subject: data.category,
-      fileUrl: secureUrl,
-      courseId: data.courseId || 'general',
-      batchId: data.batchId || '',
-      fileSize: file.size,
-      type: 'pdf'
+
+    return await addDoc(collection(db, 'courses'), courseData);
+  },
+
+  /**
+   * Uploads a video to Cloudinary and links it to a course in Firestore.
+   */
+  async addVideoToCourse(file: File, data: { courseId: string; title: string; description: string; orderIndex: number }) {
+    const auth = getAuth();
+    const db = getFirestore();
+    if (!auth.currentUser) throw new Error("Unauthorized");
+
+    // 1. Upload to Cloudinary
+    const videoUrl = await uploadFileToCloudinary(file, 'videos');
+
+    // 2. Create Video Document
+    const videoData = {
+      courseId: data.courseId,
+      title: data.title,
+      description: data.description,
+      videoUrl,
+      thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`, // Auto-generated thumbnail
+      duration: 0, // Placeholder
+      orderIndex: data.orderIndex,
+      uploadedAt: serverTimestamp()
     };
-  } else if (data.collectionName === 'sessions') {
-    docData = {
-      ...docData,
-      tutor: data.teacherName || auth.currentUser.displayName || 'Academy Faculty',
-      videoUrl: secureUrl,
-      thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`,
-      status: 'recorded',
-      startTime: timestamp,
-      duration: 0,
-      courseId: data.courseId || 'general',
-      viewCount: 0,
-      category: data.category
-    };
+
+    await addDoc(collection(db, 'course_videos'), videoData);
+
+    // 3. Update parent course video count
+    const courseRef = doc(db, 'courses', data.courseId);
+    await updateDoc(courseRef, {
+      totalVideos: increment(1)
+    });
+
+    return videoUrl;
   }
+};
 
-  const colRef = collection(db, data.collectionName);
-  await addDoc(colRef, docData).catch(async (err) => {
-    errorEmitter.emit('permission-error', new FirestorePermissionError({
-      path: data.collectionName,
-      operation: 'create',
-      requestResourceData: docData
-    }));
-    throw new Error("Metadata sync failed: " + err.message);
-  });
+/**
+ * @deprecated Use FirestoreService for new implementations. Kept for legacy support.
+ */
+export async function uploadToCloudinaryAndFirestore(
+  file: File,
+  data: any
+): Promise<string> {
+  const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
+  const db = getFirestore();
+  const auth = getAuth();
+  
+  const docData = {
+    ...data,
+    fileUrl: secureUrl,
+    thumbnailUrl: secureUrl,
+    createdAt: serverTimestamp(),
+    uploadedBy: auth.currentUser?.uid
+  };
 
+  await addDoc(collection(db, data.collectionName), docData);
   return secureUrl;
 }
