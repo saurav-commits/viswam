@@ -9,10 +9,7 @@ import {
   Search, 
   Filter,
   ChevronRight,
-  Loader2,
   BookMarked,
-  Sparkles,
-  TrendingUp,
   LayoutGrid
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -57,8 +54,8 @@ export default function CoursesLibrary() {
         <section className="space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <div className="space-y-3">
-              <h1 className="text-5xl md:text-7xl font-black tracking-tighter leading-none italic uppercase">Explore tracks</h1>
-              <p className="text-muted-foreground text-lg font-bold uppercase tracking-[0.3em] opacity-60">Professional Knowledge Node</p>
+              <h1 className="text-5xl md:text-7xl font-black tracking-tighter leading-none italic uppercase">Curriculum Library</h1>
+              <p className="text-muted-foreground text-lg font-bold uppercase tracking-[0.3em] opacity-60">Elite Professional Tracks</p>
             </div>
             
             <div className="flex items-center gap-4 w-full lg:w-auto">
@@ -82,7 +79,7 @@ export default function CoursesLibrary() {
           <div className="flex flex-wrap gap-2">
              <Badge 
                onClick={() => setSelectedGenre(null)}
-               className={cn("cursor-pointer px-4 py-2 rounded-full font-black uppercase text-[10px]", !selectedGenre ? "bg-primary text-white" : "bg-secondary text-muted-foreground hover:bg-muted")}
+               className={cn("cursor-pointer px-4 py-2 rounded-full font-black uppercase text-[10px] border-none", !selectedGenre ? "bg-primary text-white" : "bg-secondary text-muted-foreground hover:bg-muted")}
              >
                ALL TRACKS
              </Badge>
@@ -90,7 +87,7 @@ export default function CoursesLibrary() {
                <Badge 
                  key={g}
                  onClick={() => setSelectedGenre(g)}
-                 className={cn("cursor-pointer px-4 py-2 rounded-full font-black uppercase text-[10px]", selectedGenre === g ? "bg-primary text-white" : "bg-secondary text-muted-foreground hover:bg-muted")}
+                 className={cn("cursor-pointer px-4 py-2 rounded-full font-black uppercase text-[10px] border-none", selectedGenre === g ? "bg-primary text-white" : "bg-secondary text-muted-foreground hover:bg-muted")}
                >
                  {g}
                </Badge>
@@ -138,7 +135,10 @@ export default function CoursesLibrary() {
                    </div>
 
                    <div className="pt-8 border-t border-slate-900/10 flex items-center justify-between">
-                      <span className="text-2xl font-black text-slate-900 italic">{course.price || '₹2,500'}</span>
+                      <div className="flex flex-col">
+                         <span className="text-[8px] font-black text-slate-900/40 uppercase tracking-widest">Enrollment Fee</span>
+                         <span className="text-2xl font-black text-slate-900 italic leading-none">{course.price || '₹2,500'}</span>
+                      </div>
                       <div className="w-12 h-12 rounded-full bg-slate-900 text-white flex items-center justify-center transition-all group-hover:scale-110">
                          <ChevronRight className="w-6 h-6" />
                       </div>

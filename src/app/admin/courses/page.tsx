@@ -13,8 +13,9 @@ import {
   Loader2,
   Camera,
   ChevronRight,
-  MoreVertical,
-  BookOpen
+  Video,
+  BookOpen,
+  DollarSign
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -37,18 +38,23 @@ export default function CourseManagementPage() {
   const db = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const thumbInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  
+  const [selectedThumb, setSelectedThumb] = useState<File | null>(null);
+  const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
 
   const [formData, setFormData] = useState({ 
     courseName: '', 
     genre: 'Science', 
     description: '', 
-    teacherName: '' 
+    teacherName: '',
+    price: '2500'
   });
 
   const coursesQuery = useMemo(() => db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc')) : null, [db]);
@@ -63,21 +69,24 @@ export default function CourseManagementPage() {
   }, [courses, searchQuery]);
 
   const handleCreateCourse = async () => {
-    if (!formData.courseName || !selectedFile || !db) {
+    if (!formData.courseName || !selectedThumb || !db) {
       window.alert("Please fill in course name and select a thumbnail.");
       return;
     }
     
     setIsSubmitting(true);
     try {
-      await FirestoreService.createCourse(selectedFile, {
+      await FirestoreService.createCourse(selectedThumb, selectedVideo, {
         ...formData,
-        teacherName: formData.teacherName || user?.displayName || 'Senior Faculty'
+        teacherName: formData.teacherName || user?.displayName || 'Senior Faculty',
+        price: `₹${formData.price}`
       });
-      toast({ title: "Course Created", description: "Metadata anchored to Firestore." });
+      
+      toast({ title: "Course Forged", description: "Curriculum node anchored to Firestore." });
       setIsDialogOpen(false);
-      setFormData({ courseName: '', genre: 'Science', description: '', teacherName: '' });
-      setSelectedFile(null);
+      setFormData({ courseName: '', genre: 'Science', description: '', teacherName: '', price: '2500' });
+      setSelectedThumb(null);
+      setSelectedVideo(null);
     } catch (e: any) {
       toast({ variant: "destructive", title: "Creation Failed", description: e.message });
     } finally {
@@ -86,7 +95,7 @@ export default function CourseManagementPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Permanently remove this course and all its metadata?')) return;
+    if (!db || !confirm('Permanently remove this track?')) return;
     try {
       await deleteDoc(doc(db, 'courses', id));
       toast({ title: "Course Removed" });
@@ -110,10 +119,10 @@ export default function CourseManagementPage() {
         <div className="flex items-center gap-4">
           <div className="relative w-64 group">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <Input placeholder="Search modules..." className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <Input placeholder="Search tracks..." className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
           <Button onClick={() => setIsDialogOpen(true)} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-xl shadow-primary/20 hover:scale-105 transition-all">
-            <Plus className="mr-2 w-5 h-5" /> NEW COURSE
+            <Plus className="mr-2 w-5 h-5" /> NEW TRACK
           </Button>
         </div>
       </header>
@@ -126,7 +135,7 @@ export default function CourseManagementPage() {
         ) : filteredCourses.length === 0 ? (
           <div className="py-40 text-center opacity-30 flex flex-col items-center gap-4">
             <BookOpen className="w-20 h-20" />
-            <p className="text-xl font-black uppercase italic">No learning tracks established</p>
+            <p className="text-xl font-black uppercase italic">No curriculum nodes detected</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -136,7 +145,10 @@ export default function CourseManagementPage() {
                    <div className="w-16 h-16 rounded-[1.5rem] overflow-hidden bg-secondary shadow-inner">
                       <img src={course.thumbnailUrl} className="w-full h-full object-cover" />
                    </div>
-                   <span className="text-[10px] bg-primary/10 text-primary font-black px-3 py-1 rounded-full uppercase">{course.genre}</span>
+                   <div className="flex flex-col items-end gap-2">
+                     <span className="text-[9px] bg-primary/10 text-primary font-black px-3 py-1 rounded-full uppercase tracking-tighter">{course.genre}</span>
+                     <span className="text-[11px] font-black italic text-foreground/60">{course.price}</span>
+                   </div>
                 </div>
                 
                 <div>
@@ -153,7 +165,7 @@ export default function CourseManagementPage() {
                     onClick={() => router.push(`/admin/courses/${course.id}`)}
                     className="flex-1 h-12 rounded-2xl bg-secondary text-foreground hover:bg-primary hover:text-white font-black uppercase text-[10px] tracking-widest transition-all"
                   >
-                    MANAGE VIDEOS
+                    MANAGE PLAYLIST
                   </Button>
                   <Button variant="ghost" size="icon" className="h-12 w-12 bg-destructive/10 text-destructive rounded-2xl hover:bg-destructive/20" onClick={() => handleDelete(course.id)}>
                     <Trash2 className="w-4 h-4" />
@@ -166,54 +178,93 @@ export default function CourseManagementPage() {
       </main>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl">
+        <DialogContent className="max-w-2xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">New Academic Track</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Metadata will be anchored to Cloudinary + Firestore</DialogDescription>
+            <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge New Curriculum Node</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Metadata + Binary Assets will be anchored to Cloudinary</DialogDescription>
           </div>
           
           <div className="space-y-6">
-            <div 
-              onClick={() => fileInputRef.current?.click()} 
-              className="aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all"
-            >
-               <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
-               {selectedFile ? (
-                 <img src={URL.createObjectURL(selectedFile)} className="w-full h-full object-cover" />
-               ) : (
-                 <div className="text-center">
-                    <Camera className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select Track Cover Art</p>
-                 </div>
-               )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               <div 
+                onClick={() => thumbInputRef.current?.click()} 
+                className="aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all"
+              >
+                 <input type="file" ref={thumbInputRef} className="hidden" accept="image/*" onChange={(e) => setSelectedThumb(e.target.files?.[0] || null)} />
+                 {selectedThumb ? (
+                   <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" />
+                 ) : (
+                   <div className="text-center">
+                      <Camera className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-4">Select Course Cover Art</p>
+                   </div>
+                 )}
+              </div>
+
+              <div 
+                onClick={() => videoInputRef.current?.click()} 
+                className={cn(
+                  "aspect-video rounded-[2rem] border-2 border-dashed flex items-center justify-center cursor-pointer transition-all group",
+                  selectedVideo ? "bg-green-500/5 border-green-500/40" : "bg-secondary border-border hover:border-primary"
+                )}
+              >
+                 <input type="file" ref={videoInputRef} className="hidden" accept="video/*" onChange={(e) => setSelectedVideo(e.target.files?.[0] || null)} />
+                 {selectedVideo ? (
+                   <div className="text-center space-y-2">
+                      <Check className="mx-auto text-green-500" />
+                      <p className="text-[9px] font-black uppercase text-green-600 truncate max-w-[150px]">{selectedVideo.name}</p>
+                   </div>
+                 ) : (
+                   <div className="text-center">
+                      <Video className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-4">Upload Preview Module</p>
+                   </div>
+                 )}
+              </div>
             </div>
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Course Name</Label>
-                <Input placeholder="e.g. Physics Pro NEET-24" value={formData.courseName} onChange={(e) => setFormData({...formData, courseName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Track Designation</Label>
+                <Input placeholder="e.g. Modern Physics NEET-24" value={formData.courseName} onChange={(e) => setFormData({...formData, courseName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
               </div>
               
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subject Genre</Label>
                   <Input placeholder="e.g. Science" value={formData.genre} onChange={(e) => setFormData({...formData, genre: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Instructor Name</Label>
-                  <Input placeholder="Lead Faculty" value={formData.teacherName} onChange={(e) => setFormData({...formData, teacherName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty Node</Label>
+                  <Input placeholder="Instructor Name" value={formData.teacherName} onChange={(e) => setFormData({...formData, teacherName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Enrollment Price (INR)</Label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
+                    <Input type="number" placeholder="2500" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 pr-6" />
+                  </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Track Description</Label>
-                <Textarea placeholder="Describe the curriculum..." value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[100px]" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Curriculum Brief</Label>
+                <Textarea placeholder="Core concepts and learning outcomes..." value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[100px]" />
               </div>
             </div>
 
-            <Button onClick={handleCreateCourse} disabled={isSubmitting || !formData.courseName || !selectedFile} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-102">
-              {isSubmitting ? <Loader2 className="animate-spin mr-2 w-5 h-5" /> : <Check className="mr-2 w-5 h-5" />}
-              FORGE TRACK NODE
+            <Button onClick={handleCreateCourse} disabled={isSubmitting || !formData.courseName || !selectedThumb} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-102">
+              {isSubmitting ? (
+                <div className="flex items-center gap-3">
+                   <Loader2 className="animate-spin w-5 h-5" />
+                   <span>ANCHORING ASSETS...</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                   <Check className="w-5 h-5" />
+                   <span>COMMIT CURRICULUM</span>
+                </div>
+              )}
             </Button>
           </div>
         </DialogContent>
