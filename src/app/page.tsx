@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-import { ArrowRight, Chrome, Loader2, GraduationCap } from 'lucide-react';
+import { ArrowRight, Chrome, GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
@@ -47,13 +47,10 @@ export default function GreetPage() {
     }
   };
 
-  if (authLoading || user) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse">Initializing Core</p>
-      </div>
-    );
+  // We return null only if the user is already authenticated to prevent content flash 
+  // before the redirect. Otherwise, we show the landing page immediately.
+  if (user && !authLoading) {
+    return null;
   }
 
   return (

@@ -6,10 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
   Video, 
-  FileText, 
   Sparkles, 
-  ChevronRight, 
-  Activity, 
   MonitorPlay, 
   Rocket, 
   BookMarked,
@@ -24,7 +21,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { collection, query, limit, orderBy, doc, where } from 'firebase/firestore';
+import { collection, query, limit, orderBy, doc } from 'firebase/firestore';
 import { DailyQuiz } from '@/components/DailyQuiz';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -91,13 +88,10 @@ function DashboardContent() {
     return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
+  // Remove the initial full-screen auth loader for a snappier dashboard entry.
+  // The skeleton states below handle the visual transition once authorized.
   if (authLoading || (isAdmin && !isPreview)) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Establishing Authorized Link</p>
-      </div>
-    );
+    return null;
   }
 
   if (!user) return null;
@@ -208,10 +202,10 @@ function DashboardContent() {
                 ) : courses?.map((course: any, idx) => (
                   <Card key={course.id} className="border-none rounded-[3rem] p-8 space-y-6 group" style={{ backgroundColor: idx % 2 === 0 ? '#C7D2FE' : '#8AC7FF' }}>
                     <div className="flex justify-between items-start">
-                       <h4 className="font-black text-slate-900 text-lg uppercase italic">{course.targetExam}</h4>
+                       <h4 className="font-black text-slate-900 text-lg uppercase italic">{course.genre}</h4>
                        <GraduationCap className="w-5 h-5 text-slate-900 opacity-20" />
                     </div>
-                    <p className="text-slate-900 text-xl font-black leading-tight line-clamp-2">{course.title}</p>
+                    <p className="text-slate-900 text-xl font-black leading-tight line-clamp-2">{course.courseName}</p>
                     <Button asChild className="w-full bg-slate-900 text-white rounded-[1.2rem] h-12 font-black uppercase text-[10px]">
                       <Link href={`/dashboard/courses/${course.id}`}>EXPLORE</Link>
                     </Button>
@@ -228,7 +222,7 @@ function DashboardContent() {
 
 export default function StudentDashboard() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
       <DashboardContent />
     </Suspense>
   );
