@@ -41,7 +41,7 @@ const navItems = [
   { name: 'Academy Hub', href: '/dashboard/courses', icon: GraduationCap },
   { name: 'Teacher Chat', href: '/dashboard/chat', icon: MessageSquare },
   { name: 'Performance', href: '/dashboard/report', icon: Sparkles },
-  { name: 'Support Us', href: '/dashboard/donate', icon: Heart },
+  { name: 'Donate Us', href: '/dashboard/donate', icon: Heart },
 ];
 
 export function SidebarNav() {
@@ -300,7 +300,7 @@ export function TopNav({ title }: { title: string }) {
             size="icon" 
             className="rounded-full bg-primary/10 text-primary hover:bg-primary/20 h-12 w-12 transition-all active:scale-95 shadow-sm"
           >
-            <Link href="/dashboard/donate" title="Support Academy">
+            <Link href="/dashboard/donate" title="Donate Us">
               <Heart className="w-6 h-6 fill-primary/20" />
             </Link>
           </Button>
