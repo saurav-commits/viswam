@@ -36,7 +36,7 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 180000); // 3-minute timeout for large videos
+    const timeoutId = setTimeout(() => controller.abort(), 180000); // 3-minute timeout
 
     const response = await fetch(CLOUDINARY_URL, {
       method: 'POST',

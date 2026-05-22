@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useAuth } from '@/firebase';
-import { doc, updateDoc, getDoc } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc } from '@/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { 
   ArrowLeft, 
@@ -11,7 +11,6 @@ import {
   Loader2, 
   Mail, 
   User, 
-  Phone, 
   AtSign, 
   Camera,
   Briefcase,
@@ -26,7 +25,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from '@/hooks/use-toast';
 import { uploadFileToCloudinary, validateImage } from '@/lib/storage';
-import Link from 'next/link';
 
 export default function EditProfilePage() {
   const { user, loading: userLoading } = useUser();
@@ -47,7 +45,6 @@ export default function EditProfilePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  // Durable Firestore sync
   const profileRef = user?.uid && db ? doc(db, 'users', user.uid) : null;
   const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
@@ -71,16 +68,13 @@ export default function EditProfilePage() {
     setUploadError(null);
 
     try {
-      // 1. Client-side Validation
       validateImage(file);
-
-      // 2. Start Upload
       setIsUploading(true);
+      
       const downloadUrl = await uploadFileToCloudinary(file, 'avatars');
       
       setFormData(prev => ({ ...prev, photoUrl: downloadUrl }));
       
-      // 3. Persist immediately to Profile
       if (profileRef) {
         await updateDoc(profileRef, { photoUrl: downloadUrl });
         await updateProfile(user, { photoURL: downloadUrl });
@@ -100,7 +94,6 @@ export default function EditProfilePage() {
 
     setIsSubmitting(true);
     try {
-      // 1. Update Firestore node (Single source of truth)
       await updateDoc(profileRef, {
         displayName: formData.displayName,
         username: formData.username.toLowerCase().replace(/\s/g, '_'),
@@ -110,7 +103,6 @@ export default function EditProfilePage() {
         updatedAt: new Date().toISOString()
       });
 
-      // 2. Sync with Firebase Auth
       await updateProfile(user, { 
         displayName: formData.displayName,
         photoURL: formData.photoUrl
@@ -155,10 +147,9 @@ export default function EditProfilePage() {
         </div>
       </header>
 
-      <main className="p-6 max-w-2xl mx-auto space-y-12 mt-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <main className="p-6 max-w-2xl mx-auto space-y-12 mt-8">
         <div className="flex flex-col items-center space-y-6">
           <div className="relative group">
-            <div className="absolute inset-0 bg-primary/20 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
             <Avatar className="w-32 h-32 border-4 border-background shadow-2xl relative z-10 transition-transform group-hover:scale-105">
               <AvatarImage src={formData.photoUrl} className="object-cover" />
               <AvatarFallback className="bg-primary/10">
@@ -170,13 +161,13 @@ export default function EditProfilePage() {
               className="absolute bottom-1 right-1 bg-primary text-white p-2.5 rounded-2xl shadow-xl z-20 border-4 border-background hover:rotate-12 transition-all active:scale-90 disabled:opacity-50"
               disabled={isUploading}
             >
-              {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+              <Camera className="w-4 h-4" />
             </button>
             <input 
               type="file" 
               ref={fileInputRef} 
               className="hidden" 
-              accept="image/jpeg,image/png,image/webp" 
+              accept="image/*" 
               onChange={handleFileChange} 
             />
           </div>
@@ -203,55 +194,41 @@ export default function EditProfilePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Name</Label>
-                <div className="relative group">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 group-focus-within:text-primary transition-colors" />
-                  <Input 
-                    value={formData.displayName}
-                    onChange={(e) => setFormData({...formData, displayName: e.target.value})}
-                    className="h-14 pl-12 bg-secondary/50 border-none rounded-2xl font-bold focus-visible:ring-2 focus-visible:ring-primary/20"
-                    placeholder="Enter full name"
-                  />
-                </div>
+                <Input 
+                  value={formData.displayName}
+                  onChange={(e) => setFormData({...formData, displayName: e.target.value})}
+                  className="h-14 bg-secondary/50 border-none rounded-2xl font-bold focus-visible:ring-2 focus-visible:ring-primary/20"
+                />
               </div>
 
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Username Handle</Label>
-                <div className="relative group">
-                  <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 group-focus-within:text-primary transition-colors" />
-                  <Input 
-                    value={formData.username}
-                    onChange={(e) => setFormData({...formData, username: e.target.value})}
-                    className="h-14 pl-12 bg-secondary/50 border-none rounded-2xl font-bold focus-visible:ring-2 focus-visible:ring-primary/20"
-                    placeholder="unique_username"
-                  />
-                </div>
+                <Input 
+                  value={formData.username}
+                  onChange={(e) => setFormData({...formData, username: e.target.value})}
+                  className="h-14 bg-secondary/50 border-none rounded-2xl font-bold focus-visible:ring-2 focus-visible:ring-primary/20"
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Secure Email</Label>
-                <div className="relative opacity-60">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                  <Input 
-                    value={user.email || ""}
-                    disabled
-                    className="h-14 pl-12 bg-muted border-none rounded-2xl cursor-not-allowed font-bold"
-                  />
-                </div>
+                <Input 
+                  value={user.email || ""}
+                  disabled
+                  className="h-14 bg-muted border-none rounded-2xl cursor-not-allowed font-bold"
+                />
               </div>
 
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Contact Sync</Label>
-                <div className="relative group">
-                  <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 group-focus-within:text-primary transition-colors" />
-                  <Input 
-                    value={formData.phoneNumber}
-                    onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})}
-                    className="h-14 pl-12 bg-secondary/50 border-none rounded-2xl font-bold focus-visible:ring-2 focus-visible:ring-primary/20"
-                    placeholder="+91 00000-00000"
-                  />
-                </div>
+                <Input 
+                  value={formData.phoneNumber}
+                  onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})}
+                  className="h-14 bg-secondary/50 border-none rounded-2xl font-bold focus-visible:ring-2 focus-visible:ring-primary/20"
+                  placeholder="+91 00000-00000"
+                />
               </div>
             </div>
           </div>
@@ -267,8 +244,7 @@ export default function EditProfilePage() {
               <Textarea 
                 value={formData.bio}
                 onChange={(e) => setFormData({...formData, bio: e.target.value})}
-                className="min-h-[140px] bg-secondary/50 border-none rounded-[1.5rem] p-6 font-medium leading-relaxed focus-visible:ring-2 focus-visible:ring-primary/20"
-                placeholder="Tell the community about your academic goals..."
+                className="min-h-[140px] bg-secondary/50 border-none rounded-[1.5rem] p-6 font-medium focus-visible:ring-2 focus-visible:ring-primary/20"
               />
             </div>
           </div>
@@ -277,17 +253,11 @@ export default function EditProfilePage() {
             <Button 
               onClick={handleSave}
               disabled={isSubmitting || isUploading}
-              className="w-full h-16 rounded-full bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest shadow-xl transition-all active:scale-95 text-sm"
+              className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl transition-all active:scale-95"
             >
               {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Check className="w-5 h-5 mr-2" />}
               SAVE IDENTITY
             </Button>
-            <button 
-              onClick={() => router.back()}
-              className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Discard Edits
-            </button>
           </div>
         </section>
       </main>

@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useUser } from '@/firebase';
-import { uploadFileToSupabase } from '@/lib/storage';
+import { uploadFileToCloudinary } from '@/lib/storage';
 import { Button } from '@/components/ui/button';
 import { 
   UploadCloud, 
@@ -24,8 +24,7 @@ interface SupabaseFileUploaderProps {
 }
 
 /**
- * Reusable File Uploader Component
- * Logic: Validates Firebase session -> Uploads to Supabase -> Returns URL to parent
+ * Reusable File Uploader Component (Standardized on Cloudinary)
  */
 export function SupabaseFileUploader({
   bucketName,
@@ -46,11 +45,9 @@ export function SupabaseFileUploader({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Reset states
     setError(null);
     setUploadedFile(null);
 
-    // 1. Security Check (Frontend Gatekeeping)
     if (!user) {
       const msg = "Please sign in to upload assets.";
       setError(msg);
@@ -61,15 +58,13 @@ export function SupabaseFileUploader({
     setIsUploading(true);
 
     try {
-      // 2. Call Utility
-      const publicUrl = await uploadFileToSupabase(bucketName, file);
+      const publicUrl = await uploadFileToCloudinary(file, bucketName);
 
-      // 3. Update UI on Success
       setUploadedFile(file);
       onUploadComplete(publicUrl);
       toast({
         title: "Upload Successful",
-        description: `${file.name} is now hosted in the ${bucketName} hub.`
+        description: `${file.name} is now hosted in the Cloudinary hub.`
       });
     } catch (err: any) {
       const errorMsg = err.message || "Upload failed during network transmission.";
@@ -114,8 +109,8 @@ export function SupabaseFileUploader({
           <div className="space-y-4 flex flex-col items-center">
             <Loader2 className="w-12 h-12 text-primary animate-spin" />
             <div>
-              <p className="text-sm font-black uppercase tracking-widest text-primary">Encrypting & Sending</p>
-              <p className="text-[10px] text-muted-foreground font-bold uppercase mt-1">Bucket: {bucketName}</p>
+              <p className="text-sm font-black uppercase tracking-widest text-primary">Transmitting Node</p>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase mt-1">Target: {bucketName}</p>
             </div>
           </div>
         ) : uploadedFile ? (
@@ -137,7 +132,7 @@ export function SupabaseFileUploader({
             <div className="space-y-1">
               <h4 className="text-sm font-black uppercase tracking-widest text-foreground">{label}</h4>
               <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tight">
-                Max 50MB • Secured by Firebase Session
+                Durable Cloudinary Anchoring
               </p>
             </div>
             {error && (
@@ -148,12 +143,11 @@ export function SupabaseFileUploader({
           </>
         )}
 
-        {/* Lock Overlay for Guests */}
         {!user && !authLoading && (
-          <div className="absolute inset-0 bg-background/90 backdrop-blur-[2px] rounded-[2rem] flex flex-col items-center justify-center p-6 text-center gap-3 z-10 animate-in fade-in duration-300">
+          <div className="absolute inset-0 bg-background/90 backdrop-blur-[2px] rounded-[2rem] flex flex-col items-center justify-center p-6 text-center gap-3 z-10">
              <AlertCircle className="w-8 h-8 text-amber-500" />
              <p className="text-xs font-black uppercase tracking-tight text-foreground">Secure Hub Locked</p>
-             <p className="text-[10px] text-muted-foreground font-bold leading-relaxed uppercase">Please authenticate via Firebase to enable cloud uploads.</p>
+             <p className="text-[10px] text-muted-foreground font-bold leading-relaxed uppercase">Please authenticate to enable cloud uploads.</p>
           </div>
         )}
       </div>
