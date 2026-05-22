@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, use, useState, useEffect } from 'react';
@@ -32,20 +33,20 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
 
   const [activeVideo, setActiveVideo] = useState<any>(null);
 
-  // 1. Fetch Course
+  // 1. Fetch Course with Real-time listener for consistent data
   const { data: course, loading: courseLoading } = useDoc(db && courseId ? doc(db, 'courses', courseId) : null);
 
   // 2. Fetch User Profile for Purchase Check
   const { data: profile } = useDoc(db && user?.uid ? doc(db, 'users', user.uid) : null);
 
-  // 3. Check Access
+  // 3. Check Access (Optimized logic)
   const hasAccess = useMemo(() => {
     if (!course || !profile) return false;
     const purchased = (profile as any).purchasedCourses || [];
     return purchased.some((c: any) => c.courseId === courseId) || (profile as any).role === 'superuser';
   }, [course, profile, courseId]);
 
-  // 4. Fetch Unlocked Videos (Only if access granted)
+  // 4. Fetch Unlocked Videos
   const videosQuery = useMemo(() => {
     if (!db || !courseId || !hasAccess) return null;
     return query(collection(db, 'course_videos'), where('courseId', '==', courseId), orderBy('orderIndex', 'asc'));
@@ -74,7 +75,6 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
   const videoList = videos || [];
   const currentVideo = activeVideo || videoList[0];
 
-  // RENDER LOCKED STATE
   if (!hasAccess) {
     return (
       <div className="min-h-screen bg-background text-foreground font-body pb-32">
@@ -87,11 +87,12 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
         <main className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 mt-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
            <div className="lg:col-span-7 space-y-8">
               <div className="aspect-video rounded-[3rem] overflow-hidden border-8 border-secondary shadow-2xl relative bg-slate-900 group">
-                 {courseData.previewVideoUrl ? (
-                   <video src={courseData.previewVideoUrl} controls className="w-full h-full object-cover" poster={courseData.thumbnailUrl} />
-                 ) : (
-                   <img src={courseData.thumbnailUrl} className="w-full h-full object-cover opacity-60" />
-                 )}
+                 <img src={courseData.thumbnailUrl} className="w-full h-full object-cover opacity-60" />
+                 <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-20 h-20 bg-primary/20 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20">
+                       <Lock className="w-8 h-8 text-white" />
+                    </div>
+                 </div>
                  <div className="absolute top-6 left-6">
                     <Badge className="bg-primary text-white font-black px-4 py-1.5 rounded-full uppercase text-[9px] border-none">PREVIEW MODE</Badge>
                  </div>
@@ -105,7 +106,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
                     <div className="p-6 bg-secondary/50 rounded-[2rem] border border-border/50 flex items-center gap-4">
                        <User className="w-6 h-6 text-primary" />
                        <div>
-                          <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Elite Instructor</p>
+                          <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Faculty Lead</p>
                           <p className="font-bold">{courseData.teacherName}</p>
                        </div>
                     </div>
@@ -131,7 +132,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
                  </div>
 
                  <div className="space-y-2">
-                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] ml-1">Limited Time Price</p>
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] ml-1">Activation Fee</p>
                     <div className="text-6xl font-black italic tracking-tighter text-foreground">{courseData.price}</div>
                  </div>
 
@@ -149,7 +150,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
                        <CheckCircle2 className="w-4 h-4 text-green-500" /> Lifetime Access to Node
                     </div>
                     <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase">
-                       <CheckCircle2 className="w-4 h-4 text-green-500" /> High-Resolution Binary Streams
+                       <CheckCircle2 className="w-4 h-4 text-green-500" /> Professional Track Verified
                     </div>
                  </div>
               </Card>
@@ -159,7 +160,6 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
     );
   }
 
-  // RENDER UNLOCKED PLAYER
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-32">
       <header className="flex items-center justify-between p-6 sticky top-0 bg-background/80 backdrop-blur-md z-50 border-b border-border/50">
@@ -169,12 +169,12 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
           </Button>
           <div className="hidden sm:block">
              <h2 className="font-black text-lg tracking-tight leading-none uppercase italic truncate max-w-[300px]">{courseData.courseName}</h2>
-             <p className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Durable Node: {courseData.teacherName}</p>
+             <p className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Authorized Hub • {courseData.teacherName}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           <Badge className="bg-green-500/10 text-green-600 font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] gap-2 border-none">
-             <ShieldCheck className="w-3.5 h-3.5" /> AUTHORIZED
+             <ShieldCheck className="w-3.5 h-3.5" /> SECURE LINK ACTIVE
           </Badge>
           <Button variant="ghost" size="icon" className="rounded-full bg-secondary">
             <Share2 className="w-5 h-5" />
@@ -183,18 +183,27 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
       </header>
 
       <main className="max-w-7xl mx-auto px-4 md:px-6 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8 space-y-8 animate-in fade-in duration-700">
+        <div className="lg:col-span-8 space-y-8">
           {currentVideo ? (
-            <div className="rounded-[3rem] overflow-hidden border-8 border-secondary aspect-video bg-black shadow-2xl relative">
-               <video 
-                 key={currentVideo.videoUrl}
-                 src={currentVideo.videoUrl} 
-                 className="w-full h-full object-contain" 
-                 controls 
-                 autoPlay 
-                 poster={courseData.thumbnailUrl}
-               />
-            </div>
+             <div className="rounded-[3rem] overflow-hidden border-8 border-secondary aspect-video bg-black shadow-2xl relative">
+                {currentVideo.source === 'youtube' ? (
+                  <iframe 
+                    className="w-full h-full"
+                    src={`https://www.youtube.com/embed/${currentVideo.videoUrl.split('v=')[1]?.split('&')[0] || currentVideo.videoUrl.split('/').pop()}?autoplay=1&modestbranding=1&rel=0`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video 
+                    key={currentVideo.videoUrl}
+                    src={currentVideo.videoUrl} 
+                    className="w-full h-full object-contain" 
+                    controls 
+                    autoPlay 
+                    poster={courseData.thumbnailUrl}
+                  />
+                )}
+             </div>
           ) : (
             <div className="aspect-video bg-secondary rounded-[3rem] flex flex-col items-center justify-center opacity-30 gap-4">
                <PlayCircle className="w-20 h-20" />
@@ -205,7 +214,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
           <Card className="rounded-[3rem] bg-card border-none p-10 md:p-12 shadow-sm relative overflow-hidden">
             <div className="space-y-6 relative z-10">
               <div className="flex items-center gap-3">
-                 <Badge className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border-none">Proprietary Content</Badge>
+                 <Badge className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border-none">Internal Node</Badge>
                  <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">• Module {currentVideo?.orderIndex || '1'}</span>
               </div>
               <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-foreground leading-none italic">
@@ -269,7 +278,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
                 onClick={() => router.push(`/dashboard/chat`)}
                 className="w-full h-14 rounded-2xl bg-slate-900 text-white font-black uppercase text-[10px] tracking-widest shadow-lg active:scale-95 transition-all"
              >
-                DOUBT RESOLUTION HUB
+                RESOLVE DOUBT HUB
              </Button>
           </Card>
         </div>

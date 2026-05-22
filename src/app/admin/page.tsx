@@ -17,13 +17,13 @@ import {
   LayoutGrid,
   TrendingUp,
   BrainCircuit,
-  MessageSquare
+  Settings2,
+  Trash2
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { useTheme } from 'next-themes';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from '@/lib/utils';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
@@ -53,9 +53,18 @@ export default function SuperuserDashboard() {
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 bg-slate-900 rounded-3xl flex items-center justify-center shadow-xl"><ShieldCheck className="w-8 h-8 text-white" /></div>
-            <h1 className="text-3xl font-black uppercase italic tracking-tighter">Superuser Hub</h1>
+            <div className="space-y-1">
+              <h1 className="text-3xl font-black uppercase italic tracking-tighter">Superuser Hub</h1>
+              <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Viswam Durable Control</p>
+            </div>
           </div>
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
+             <Button 
+               onClick={() => router.push('/admin/manage')} 
+               className="rounded-full h-12 bg-destructive text-white font-black uppercase text-[10px] tracking-widest px-8 shadow-xl shadow-destructive/20 hover:scale-105 transition-all"
+             >
+               <Trash2 className="w-4 h-4 mr-2" /> Manage Sessions
+             </Button>
              <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12">{theme === 'dark' ? <Sun /> : <Moon />}</Button>
              <Button variant="outline" onClick={() => router.push('/dashboard?preview=true')} className="rounded-full h-12 font-black uppercase text-[10px] tracking-widest px-8">Student View</Button>
           </div>
@@ -88,17 +97,17 @@ export default function SuperuserDashboard() {
               description="PDF Assessments" 
             />
            <AdminActionCard 
-              onClick={() => router.push('/admin/leads')} 
-              icon={<TrendingUp />} 
-              title="Leads" 
-              description="Potential Buyers" 
+              onClick={() => router.push('/admin/manage')} 
+              icon={<Settings2 />} 
+              title="Asset Control" 
+              description="Delete & Clean" 
             />
         </div>
 
         <section className="pt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
            <StatCard label="Live Academy Tracks" value={courses?.length || 0} icon={<LayoutGrid />} />
            <StatCard label="Registered Learners" value={allUsers?.length || 0} icon={<Users />} />
-           <StatCard label="Faculty Sessions" value="24" icon={<Video />} />
+           <StatCard label="Direct Doubt Nodes" value="Active" icon={<Video />} />
         </section>
       </div>
     </div>
