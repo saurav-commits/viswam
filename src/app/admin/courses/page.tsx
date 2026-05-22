@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useRef } from 'react';
@@ -105,8 +106,13 @@ export default function CourseManagementPage() {
       return;
     }
     
+    // INSTANT UI RESPONSE: Close dialog and show processing toast
+    setIsDialogOpen(false);
     setIsSubmitting(true);
-    setAssetError(null);
+    const { dismiss } = toast({ 
+      title: "Anchoring Curriculum...", 
+      description: "Transmitting assets to Cloudinary durable hub in background." 
+    });
     
     try {
       await FirestoreService.createCourse(selectedThumb, selectedVideo, {
@@ -115,11 +121,11 @@ export default function CourseManagementPage() {
         price: formData.price
       });
       
-      toast({ title: "Curriculum Published", description: "All binary nodes secured and anchored." });
-      setIsDialogOpen(false);
+      dismiss();
+      toast({ title: "Curriculum Published", description: "Track is now live and anchored to Firestore." });
       resetForm();
     } catch (e: any) {
-      setAssetError(e.message);
+      dismiss();
       toast({ variant: "destructive", title: "Publish Failed", description: e.message });
     } finally {
       setIsSubmitting(false);
@@ -311,7 +317,7 @@ export default function CourseManagementPage() {
               {isSubmitting ? (
                 <div className="flex items-center gap-3">
                    <Loader2 className="animate-spin w-5 h-5" />
-                   <span>ANCHORING ASSETS...</span>
+                   <span>TRANSMITTING ASSETS...</span>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">

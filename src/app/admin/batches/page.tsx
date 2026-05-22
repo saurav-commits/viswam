@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -74,7 +75,7 @@ export default function BatchManagementPage() {
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'courses'), orderBy('title', 'asc'));
+    return query(collection(db, 'courses'), orderBy('courseName', 'asc'));
   }, [db]);
 
   const { data: batches, loading: batchesLoading } = useCollection(db ? batchesQuery : null);
@@ -116,39 +117,31 @@ export default function BatchManagementPage() {
 
   const handleSave = async () => {
     if (!db || !formData.name || !formData.courseId) return;
-    setIsSubmitting(true);
+    
+    // INSTANT FEEDBACK: Close modal and show processing toast
+    setIsNotifyOpen(false);
+    const { dismiss } = toast({ title: "Synchronizing...", description: "Updating batch logic in background hub." });
 
     const selectedCourse = courses?.find(c => c.id === formData.courseId) as any;
     const batchData = {
       ...formData,
-      courseTitle: selectedCourse?.title || 'Physics Module',
+      courseTitle: selectedCourse?.courseName || 'Physics Module',
       studentCount: editingBatch ? editingBatch.studentCount : 0,
       createdAt: editingBatch ? editingBatch.createdAt : new Date().toISOString()
     };
 
-    // Trigger writes without await for instant UI update
-    if (editingBatch) {
-      updateDoc(doc(db, 'batches', editingBatch.id), batchData).catch((e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: `batches/${editingBatch.id}`,
-          operation: 'update',
-          requestResourceData: batchData
-        }));
-      });
-      toast({ title: "Batch Updated" });
-    } else {
-      addDoc(collection(db, 'batches'), batchData).catch((e) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: 'batches',
-          operation: 'create',
-          requestResourceData: batchData
-        }));
-      });
-      toast({ title: "Batch Created" });
+    try {
+      if (editingBatch) {
+        await updateDoc(doc(db, 'batches', editingBatch.id), batchData);
+      } else {
+        await addDoc(collection(db, 'batches'), batchData);
+      }
+      dismiss();
+      toast({ title: editingBatch ? "Batch Updated" : "Batch Created", description: "Changes are now live for students." });
+    } catch (e: any) {
+      dismiss();
+      toast({ variant: "destructive", title: "Sync Failed", description: e.message });
     }
-
-    setIsNotifyOpen(false);
-    setIsSubmitting(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -296,7 +289,7 @@ export default function BatchManagementPage() {
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border rounded-2xl">
                   {courses?.map((c: any) => (
-                    <SelectItem key={c.id} value={c.id} className="font-bold">{c.title}</SelectItem>
+                    <SelectItem key={c.id} value={c.id} className="font-bold">{c.courseName}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useRef } from 'react';
@@ -83,23 +84,19 @@ export default function SessionManagementPage() {
       return;
     }
 
-    if (uploadType === 'youtube' && !formData.videoUrl) {
-      toast({ variant: "destructive", title: "Missing Link", description: "Please provide a valid YouTube URL." });
-      return;
-    }
-
-    if (uploadType === 'file' && !selectedFile) {
-      toast({ variant: "destructive", title: "Missing Asset", description: "Please select an MP4 file." });
-      return;
-    }
-    
+    // INSTANT UI RESPONSE
+    setIsDialogOpen(false);
     setIsSubmitting(true);
+    const { dismiss } = toast({ 
+      title: "Forging Session...", 
+      description: "Processing academic node in background. It will appear on dashboards instantly upon completion." 
+    });
+
     try {
       let finalUrl = formData.videoUrl;
 
       if (uploadType === 'file' && selectedFile) {
         validateVideo(selectedFile);
-        toast({ title: "Binary Transmission", description: "Transmitting asset to durable Cloudinary hub..." });
         finalUrl = await uploadFileToCloudinary(selectedFile, 'sessions');
       }
 
@@ -119,10 +116,11 @@ export default function SessionManagementPage() {
       };
 
       await addDoc(collection(db, 'sessions'), sessionData);
-      toast({ title: "Node Anchored", description: "Academic stream secured in Firestore." });
-      setIsDialogOpen(false);
+      dismiss();
+      toast({ title: "Node Anchored", description: "Academic stream successfully secured in Firestore hub." });
       resetForm();
     } catch (e: any) {
+      dismiss();
       toast({ variant: "destructive", title: "Transmission Failed", description: e.message });
     } finally {
       setIsSubmitting(false);
@@ -305,7 +303,7 @@ export default function SessionManagementPage() {
               {isSubmitting ? (
                 <div className="flex items-center gap-3">
                    <Loader2 className="animate-spin w-5 h-5" />
-                   <span>ANCHORING NODE...</span>
+                   <span>PROCESSING NODE...</span>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">

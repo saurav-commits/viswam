@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useRef } from 'react';
@@ -57,7 +58,14 @@ export default function ResourceManagementPage() {
       return;
     }
     
+    // INSTANT UI RESPONSE
+    setIsDialogOpen(false);
     setIsSubmitting(true);
+    const { dismiss } = toast({ 
+      title: "Anchoring PDF Node...", 
+      description: "Transmitting binary document to cloud in background. Check vault in a few seconds." 
+    });
+
     try {
       await uploadToCloudinaryAndFirestore(selectedFile, {
         title: formData.title,
@@ -67,11 +75,12 @@ export default function ResourceManagementPage() {
         type: 'pdf'
       });
       
-      toast({ title: "Note Published", description: "Metadata saved to durable Firestore hub." });
-      setIsDialogOpen(false);
+      dismiss();
+      toast({ title: "Note Published", description: "Document successfully anchored to Firestore hub." });
       setSelectedFile(null);
       setFormData({ title: '', category: '', description: '' });
     } catch (e: any) {
+      dismiss();
       toast({ variant: "destructive", title: "Upload Failed", description: e.message });
     } finally {
       setIsSubmitting(false);

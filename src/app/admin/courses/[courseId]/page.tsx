@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useState, useRef, use } from 'react';
@@ -65,23 +66,19 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
       return;
     }
 
-    if (uploadType === 'file' && !selectedFile) {
-      toast({ variant: "destructive", title: "Missing File", description: "Please select a video file." });
-      return;
-    }
-
-    if (uploadType === 'youtube' && !formData.youtubeUrl) {
-      toast({ variant: "destructive", title: "Missing Link", description: "Please provide a YouTube URL." });
-      return;
-    }
-    
+    // INSTANT UI RESPONSE
+    setIsDialogOpen(false);
     setIsSubmitting(true);
+    const { dismiss } = toast({ 
+      title: "Anchoring Lecture...", 
+      description: "Processing asset in background. Track playlist will synchronize instantly." 
+    });
+    
     try {
       let finalUrl = formData.youtubeUrl;
 
       if (uploadType === 'file' && selectedFile) {
         validateVideo(selectedFile);
-        toast({ title: "Uploading Masterclass", description: "Transferring assets to Cloudinary durable hub..." });
         finalUrl = await uploadFileToCloudinary(selectedFile, 'course_videos');
       }
 
@@ -102,10 +99,11 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
         await updateDoc(courseRef, { totalVideos: increment(1) });
       }
 
+      dismiss();
       toast({ title: "Node Anchored", description: "Lecture successfully saved to durable track." });
-      setIsDialogOpen(false);
       resetForm();
     } catch (e: any) {
+      dismiss();
       toast({ variant: "destructive", title: "Upload Failed", description: e.message });
     } finally {
       setIsSubmitting(false);
@@ -254,7 +252,7 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
               {isSubmitting ? (
                  <div className="flex items-center gap-2">
                     <Loader2 className="animate-spin w-5 h-5" />
-                    <span>ANCHORING ASSET...</span>
+                    <span>PROCESSING...</span>
                  </div>
               ) : "COMMIT TO PLAYLIST"}
             </Button>
