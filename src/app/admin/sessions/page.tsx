@@ -17,17 +17,20 @@ import {
   PlayCircle,
   FileVideo,
   UploadCloud,
-  AlertCircle
+  AlertCircle,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { 
   Dialog, 
   DialogContent, 
   DialogTitle,
-  DialogDescription
+  DialogDescription,
+  DialogClose
 } from '@/components/ui/dialog';
 import { 
   Select, 
@@ -41,6 +44,7 @@ import { collection, query, deleteDoc, doc, orderBy, addDoc, serverTimestamp } f
 import { useToast } from '@/hooks/use-toast';
 import { uploadFileToCloudinary, validateVideo } from '@/lib/storage';
 import { cn } from '@/lib/utils';
+import { v4 as uuidv4 } from 'uuid';
 
 export default function SessionManagementPage() {
   const router = useRouter();
@@ -61,10 +65,11 @@ export default function SessionManagementPage() {
     videoUrl: '', 
     tutor: '', 
     courseId: 'general',
-    duration: '60'
+    duration: '60',
+    description: ''
   });
 
-  const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('startTime', 'desc')) : null, [db]);
+  const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('createdAt', 'desc')) : null, [db]);
   const coursesQuery = useMemo(() => db ? query(collection(db, 'courses'), orderBy('courseName', 'asc')) : null, [db]);
   
   const { data: videos, loading } = useCollection(sessionsQuery);
@@ -80,20 +85,26 @@ export default function SessionManagementPage() {
 
   const handleSave = async () => {
     if (!formData.title || !db || !user) {
-      toast({ variant: "destructive", title: "Missing Title", description: "Designation is required for academic nodes." });
+      toast({ variant: "destructive", title: "Incomplete Data", description: "Designation and course link are required." });
       return;
     }
 
-    // INSTANT UI RESPONSE
-    setIsDialogOpen(false);
+    if (uploadType === 'file' && !selectedFile) {
+      toast({ variant: "destructive", title: "No Asset", description: "Please select an MP4 masterclass to upload." });
+      return;
+    }
+
     setIsSubmitting(true);
+    
+    // Background Processing starts here
     const { dismiss } = toast({ 
-      title: "Forging Session...", 
-      description: "Processing academic node in background. It will appear on dashboards instantly upon completion." 
+      title: "Establishing Academic Node...", 
+      description: "Processing asset in durable background pipeline." 
     });
 
     try {
       let finalUrl = formData.videoUrl;
+      const sessionId = uuidv4();
 
       if (uploadType === 'file' && selectedFile) {
         validateVideo(selectedFile);
@@ -101,34 +112,43 @@ export default function SessionManagementPage() {
       }
 
       const sessionData = {
+        sessionId,
         title: formData.title,
+        description: formData.description || 'Proprietary Viswam Physics Masterclass.',
         category: formData.category || 'Academic',
         videoUrl: finalUrl,
-        tutor: formData.tutor || user.displayName || 'Academy Faculty',
+        instructorName: formData.tutor || user.displayName || 'Academy Faculty',
+        tutor: formData.tutor || user.displayName || 'Academy Faculty', // for compatibility
         courseId: formData.courseId,
         startTime: new Date().toISOString(),
+        createdAt: serverTimestamp(),
         duration: parseInt(formData.duration) || 60,
         status: 'recorded',
+        videoType: uploadType === 'file' ? 'mp4' : 'youtube',
+        visibility: 'public',
         viewCount: 0,
         thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`,
-        createdAt: serverTimestamp(),
         source: uploadType
       };
 
       await addDoc(collection(db, 'sessions'), sessionData);
+      
       dismiss();
-      toast({ title: "Node Anchored", description: "Academic stream successfully secured in Firestore hub." });
+      toast({ title: "Node Anchored", description: "Masterclass is now live in the library." });
+      
+      // Cleanup and close
+      setIsDialogOpen(false);
       resetForm();
     } catch (e: any) {
       dismiss();
-      toast({ variant: "destructive", title: "Transmission Failed", description: e.message });
+      toast({ variant: "destructive", title: "Anchor Failed", description: e.message });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const resetForm = () => {
-    setFormData({ title: '', category: 'Academic', videoUrl: '', tutor: '', courseId: 'general', duration: '60' });
+    setFormData({ title: '', category: 'Academic', videoUrl: '', tutor: '', courseId: 'general', duration: '60', description: '' });
     setSelectedFile(null);
     setUploadType('youtube');
   };
@@ -184,14 +204,14 @@ export default function SessionManagementPage() {
                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center">
                       <PlayCircle className="w-12 h-12 text-white" />
                    </div>
-                   {video.source === 'file' ? (
+                   {video.videoType === 'mp4' || video.source === 'file' ? (
                      <FileVideo className="w-10 h-10 text-primary/40" />
                    ) : (
                      <Youtube className="w-10 h-10 text-red-500/40" />
                    )}
                    <div className="absolute top-4 right-4">
                       <span className="bg-black/60 backdrop-blur-md text-[8px] font-black text-white px-3 py-1 rounded-full uppercase tracking-tighter">
-                        {video.source === 'file' ? 'Internal' : 'YouTube'}
+                        {video.videoType === 'mp4' || video.source === 'file' ? 'Internal' : 'YouTube'}
                       </span>
                    </div>
                 </div>
@@ -199,7 +219,7 @@ export default function SessionManagementPage() {
                   <h3 className="text-2xl font-black uppercase italic leading-none truncate">{video.title}</h3>
                   <div className="flex items-center gap-2 mt-2">
                     <span className="text-[10px] bg-primary/10 text-primary font-black px-3 py-1 rounded-full uppercase">{video.category}</span>
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase truncate">by {video.tutor}</span>
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase truncate">by {video.instructorName || video.tutor}</span>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -216,11 +236,18 @@ export default function SessionManagementPage() {
         )}
       </main>
 
-      <Dialog open={isDialogOpen} onOpenChange={(o) => { if(!isSubmitting) setIsDialogOpen(o); if(!o) resetForm(); }}>
-        <DialogContent className="max-w-xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar">
-          <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge Academic Node</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Select content source and link to academy track</DialogDescription>
+      <Dialog open={isDialogOpen} onOpenChange={(o) => { if(!isSubmitting) setIsDialogOpen(o); if(!o && !isSubmitting) resetForm(); }}>
+        <DialogContent className="max-w-xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar border-none">
+          <div className="flex justify-between items-start">
+            <div className="space-y-2">
+              <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge Academic Node</DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Metadata + Stream linking for durable library</DialogDescription>
+            </div>
+            {!isSubmitting && (
+              <DialogClose className="w-10 h-10 bg-secondary rounded-full flex items-center justify-center hover:bg-muted">
+                <X className="w-5 h-5" />
+              </DialogClose>
+            )}
           </div>
           
           <Tabs value={uploadType} onValueChange={(v: any) => setUploadType(v)} className="space-y-6">
@@ -238,7 +265,13 @@ export default function SessionManagementPage() {
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">YouTube Video Link</Label>
                 <div className="relative group">
                   <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                  <Input placeholder="https://youtube.com/watch?v=..." value={formData.videoUrl} onChange={(e) => setFormData({...formData, videoUrl: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12" />
+                  <Input 
+                    placeholder="https://youtube.com/watch?v=..." 
+                    value={formData.videoUrl} 
+                    onChange={(e) => setFormData({...formData, videoUrl: e.target.value})} 
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12" 
+                    disabled={isSubmitting}
+                  />
                 </div>
               </div>
             </TabsContent>
@@ -248,7 +281,8 @@ export default function SessionManagementPage() {
                  onClick={() => !isSubmitting && fileInputRef.current?.click()}
                  className={cn(
                    "h-32 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center cursor-pointer transition-all gap-2 group",
-                   selectedFile ? "bg-green-500/5 border-green-500/40" : "bg-secondary border-border hover:border-primary/50"
+                   selectedFile ? "bg-green-500/5 border-green-500/40" : "bg-secondary border-border hover:border-primary/50",
+                   isSubmitting && "opacity-50 cursor-not-allowed"
                  )}
                >
                   <input type="file" ref={fileInputRef} className="hidden" accept="video/mp4,video/x-m4v,video/*" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
@@ -269,12 +303,18 @@ export default function SessionManagementPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Session Title</Label>
-                <Input placeholder="e.g. Kinetic Theory of Gases" value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                <Input 
+                  placeholder="e.g. Kinetic Theory of Gases" 
+                  value={formData.title} 
+                  onChange={(e) => setFormData({...formData, title: e.target.value})} 
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" 
+                  disabled={isSubmitting}
+                />
               </div>
 
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Link to Curriculum Track</Label>
-                <Select value={formData.courseId} onValueChange={(v) => setFormData({...formData, courseId: v})}>
+                <Select value={formData.courseId} onValueChange={(v) => setFormData({...formData, courseId: v})} disabled={isSubmitting}>
                   <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
                     <SelectValue placeholder="Select specific course" />
                   </SelectTrigger>
@@ -290,12 +330,35 @@ export default function SessionManagementPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subject Category</Label>
-                  <Input placeholder="e.g. Science" value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Input 
+                    placeholder="e.g. Science" 
+                    value={formData.category} 
+                    onChange={(e) => setFormData({...formData, category: e.target.value})} 
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" 
+                    disabled={isSubmitting}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty Name</Label>
-                  <Input placeholder="Lead Instructor" value={formData.tutor} onChange={(e) => setFormData({...formData, tutor: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Input 
+                    placeholder="Lead Instructor" 
+                    value={formData.tutor} 
+                    onChange={(e) => setFormData({...formData, tutor: e.target.value})} 
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" 
+                    disabled={isSubmitting}
+                  />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Brief Summary</Label>
+                <Textarea 
+                  placeholder="What will students learn?" 
+                  value={formData.description} 
+                  onChange={(e) => setFormData({...formData, description: e.target.value})} 
+                  className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[80px]" 
+                  disabled={isSubmitting}
+                />
               </div>
             </div>
 
@@ -303,7 +366,7 @@ export default function SessionManagementPage() {
               {isSubmitting ? (
                 <div className="flex items-center gap-3">
                    <Loader2 className="animate-spin w-5 h-5" />
-                   <span>PROCESSING NODE...</span>
+                   <span>ANCHORING NODE...</span>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">

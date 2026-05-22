@@ -42,14 +42,15 @@ export default function SessionsLibrary() {
     }
   }, [user, authLoading, router]);
 
+  // Use a query that order by createdAt to ensure new sessions appear at top
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(100));
+    return query(collection(db, 'sessions'), orderBy('createdAt', 'desc'), limit(100));
   }, [db]);
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'courses'), orderBy('title', 'asc'));
+    return query(collection(db, 'courses'), orderBy('courseName', 'asc'));
   }, [db]);
 
   const { data: sessions, loading } = useCollection(db ? sessionsQuery : null);
@@ -63,7 +64,8 @@ export default function SessionsLibrary() {
       const lowerQuery = searchQuery.toLowerCase();
       result = result.filter(s => 
         (s as any).title.toLowerCase().includes(lowerQuery) ||
-        (s as any).tutor?.toLowerCase().includes(lowerQuery)
+        (s as any).tutor?.toLowerCase().includes(lowerQuery) ||
+        (s as any).instructorName?.toLowerCase().includes(lowerQuery)
       );
     }
 
@@ -96,9 +98,9 @@ export default function SessionsLibrary() {
         
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-10">
           <div className="space-y-4">
-            <h1 className="text-5xl md:text-7xl font-black text-foreground tracking-tighter leading-none italic uppercase">Learning Tracks</h1>
+            <h1 className="text-5xl md:text-7xl font-black text-foreground tracking-tighter leading-none italic uppercase">Master Classes</h1>
             <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-2xl opacity-80 leading-relaxed">
-              Proprietary lectures from India's Viswam Physics faculty. Your dedicated asset nodes.
+              Proprietary lectures from India's Viswam Physics faculty. High-integrity academic nodes.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
@@ -119,7 +121,7 @@ export default function SessionsLibrary() {
                >
                  <option value="all">All Modules</option>
                  {courses?.map((c: any) => (
-                   <option key={c.id} value={c.id}>{c.title}</option>
+                   <option key={c.id} value={c.id}>{c.courseName}</option>
                  ))}
                </select>
                <Filter className="absolute right-6 top-1/2 -translate-y-1/2 w-5 h-5 text-primary pointer-events-none" />
@@ -192,21 +194,14 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
             <div className="p-8 md:p-10 space-y-8 flex flex-col h-full">
               <Link href={`/dashboard/sessions/${session.id}`} className="block tap-highlight-none">
                 <div className="bg-white/95 rounded-[2.5rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-xl group-hover:scale-[1.02] transition-all duration-700 cursor-pointer border-4 border-transparent group-hover:border-white/50">
-                  {session.thumbnailUrl ? (
-                    <Image 
-                      src={session.thumbnailUrl} 
-                      alt={session.title} 
-                      fill 
-                      sizes="(max-width: 768px) 100vw, 400px"
-                      className="object-cover transition-transform duration-1000 group-hover:scale-110"
-                      unoptimized
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center gap-2 opacity-10">
-                       <FileVideo className="w-12 h-12 text-slate-900" />
-                       <span className="text-[10px] font-black uppercase">Lecture Frame</span>
-                    </div>
-                  )}
+                  <Image 
+                    src={session.thumbnailUrl || 'https://picsum.photos/seed/vid/400/250'} 
+                    alt={session.title} 
+                    fill 
+                    sizes="(max-width: 768px) 100vw, 400px"
+                    className="object-cover transition-transform duration-1000 group-hover:scale-110"
+                    unoptimized
+                  />
                   
                   <div className="absolute top-5 left-5 flex gap-2">
                     {session.status === 'live' && (
@@ -215,10 +210,10 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
                         <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live</span>
                       </div>
                     )}
-                    {session.videoUrl && session.status !== 'live' && (
+                    {(session.videoType === 'mp4' || session.source === 'file') && (
                       <div className="flex items-center gap-2 bg-slate-900/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-900" />
-                        <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest">Archive</span>
+                        <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest">Masterclass</span>
                       </div>
                     )}
                   </div>
@@ -238,17 +233,17 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   <div className="flex items-center gap-2 bg-slate-900/5 px-2.5 py-1 rounded-lg">
                     <Clock className="w-3.5 h-3.5 text-slate-800" />
-                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">{session.duration}M</span>
+                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">{session.duration || 60}M</span>
                   </div>
                   <div className="flex items-center gap-2 bg-slate-900/5 px-2.5 py-1 rounded-lg">
-                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">BY {session.tutor?.split(' ')[0]}</span>
+                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">BY { (session.instructorName || session.tutor || 'Faculty').split(' ')[0] }</span>
                   </div>
                 </div>
               </div>
 
               <Button asChild className="w-full bg-slate-900 text-white hover:bg-slate-800 border-none rounded-[1.5rem] h-16 text-xs font-black uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all duration-300 mt-6">
                 <Link href={`/dashboard/sessions/${session.id}`}>
-                  {session.status === 'live' ? 'ESTABLISH LINK' : 'ACCESS LECTURE'}
+                  ACCESS LECTURE
                   <ChevronRight className="w-4 h-4 ml-2" />
                 </Link>
               </Button>

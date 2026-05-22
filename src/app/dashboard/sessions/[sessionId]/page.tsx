@@ -125,7 +125,6 @@ export default function VideoWatchPage(props: {
   const sessionData = session as any;
   const videoUrl = sessionData.videoUrl || "";
   
-  // Robust YouTube ID extraction
   const getYouTubeId = (url: string) => {
     const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
     const match = url.match(regExp);
@@ -166,7 +165,7 @@ export default function VideoWatchPage(props: {
           </Button>
           <div className="hidden sm:flex items-center gap-2 bg-green-500/10 text-green-600 px-4 py-1.5 rounded-full border border-green-500/20">
              <CheckCircle2 className="w-3.5 h-3.5" />
-             <span className="text-[10px] font-black uppercase tracking-widest">In-App Stream Active</span>
+             <span className="text-[10px] font-black uppercase tracking-widest">Secure Stream Active</span>
           </div>
           <Button variant="ghost" size="icon" className="rounded-full bg-secondary shadow-sm">
             <Share2 className="w-5 h-5" />
@@ -183,7 +182,7 @@ export default function VideoWatchPage(props: {
             "rounded-[3rem] overflow-hidden border-8 border-secondary aspect-video bg-black shadow-[0_50px_100px_-20px_rgba(0,0,0,0.25)] relative",
             isTheaterMode && "border-none rounded-[2rem] shadow-none"
           )}>
-            {videoId ? (
+            {videoId || sessionData.videoType === 'youtube' ? (
               <iframe 
                 className="w-full h-full"
                 src={videoSrc}
@@ -200,13 +199,6 @@ export default function VideoWatchPage(props: {
                 src={videoUrl} 
               />
             )}
-            
-            {/* Quick Fullscreen Overlay (Mobile) */}
-            <div className="absolute top-4 right-4 md:hidden pointer-events-none">
-               <div className="bg-black/50 backdrop-blur-sm p-2 rounded-xl text-white/50">
-                  <Maximize2 className="w-4 h-4" />
-               </div>
-            </div>
           </div>
 
           <Card className="rounded-[3rem] bg-card border-none p-10 md:p-12 shadow-2xl relative overflow-hidden">
@@ -225,7 +217,7 @@ export default function VideoWatchPage(props: {
               <div className="flex items-center gap-4 text-muted-foreground text-xs font-bold uppercase tracking-widest border-t border-border pt-6 mt-6">
                 <span className="flex items-center gap-2"><Calendar className="w-4 h-4 text-primary" /> {sessionData.startTime ? format(new Date(sessionData.startTime), 'MMMM d, yyyy') : 'Recently Added'}</span>
                 <span className="opacity-30">•</span>
-                <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> {sessionData.duration} Minutes</span>
+                <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> {sessionData.duration || 60} Minutes</span>
               </div>
             </div>
 
@@ -238,7 +230,7 @@ export default function VideoWatchPage(props: {
                   <div className="absolute -bottom-1 -right-1 bg-green-500 w-4 h-4 rounded-full border-4 border-card" />
                 </div>
                 <div>
-                  <h4 className="font-black text-xl text-foreground uppercase italic tracking-tighter leading-none">{sessionData.tutor || 'Elite Faculty'}</h4>
+                  <h4 className="font-black text-xl text-foreground uppercase italic tracking-tighter leading-none">{sessionData.instructorName || sessionData.tutor || 'Elite Faculty'}</h4>
                   <p className="text-[10px] text-primary font-black uppercase tracking-widest mt-1.5">Academy Expert</p>
                 </div>
               </div>
