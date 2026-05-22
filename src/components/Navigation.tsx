@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -17,7 +18,8 @@ import {
   Menu,
   GraduationCap,
   MessageSquare,
-  BrainCircuit
+  BrainCircuit,
+  Heart
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth, useFirestore, useDoc } from '@/firebase';
@@ -39,6 +41,7 @@ const navItems = [
   { name: 'Academy Hub', href: '/dashboard/courses', icon: GraduationCap },
   { name: 'Teacher Chat', href: '/dashboard/chat', icon: MessageSquare },
   { name: 'Performance', href: '/dashboard/report', icon: Sparkles },
+  { name: 'Support Us', href: '/dashboard/donate', icon: Heart },
 ];
 
 export function SidebarNav() {
@@ -88,7 +91,6 @@ export function SidebarNav() {
 
       <nav className="flex-1 space-y-2">
         {navItems.map((item) => {
-          // Special logic for Dashboard to prevent it being active for every /dashboard/* route
           const isActive = item.href === '/dashboard' 
             ? pathname === '/dashboard' 
             : pathname === item.href || pathname.startsWith(item.href + '/');
@@ -292,6 +294,16 @@ export function TopNav({ title }: { title: string }) {
               </Button>
             </Link>
           )}
+          <Button 
+            asChild
+            variant="ghost" 
+            size="icon" 
+            className="rounded-full bg-primary/10 text-primary hover:bg-primary/20 h-12 w-12 transition-all active:scale-95 shadow-sm"
+          >
+            <Link href="/dashboard/donate" title="Support Academy">
+              <Heart className="w-6 h-6 fill-primary/20" />
+            </Link>
+          </Button>
           <Button 
             onClick={() => setShowQuizSelector(true)}
             variant="ghost" 

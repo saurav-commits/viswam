@@ -16,7 +16,8 @@ import {
   LayoutDashboard,
   MessageSquare,
   GraduationCap,
-  BrainCircuit
+  BrainCircuit,
+  Heart
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -190,7 +191,24 @@ function DashboardContent() {
             </section>
           </div>
 
-          <div className="lg:col-span-4 space-y-16">
+          <div className="lg:col-span-4 space-y-12">
+            <section className="space-y-6">
+               <div className="flex items-center gap-3 px-1">
+                  <Heart className="w-5 h-5 text-primary" />
+                  <h2 className="text-primary font-black text-[11px] uppercase tracking-[0.3em]">Philanthropy</h2>
+               </div>
+               <Card className="border-none rounded-[2.5rem] bg-slate-900 p-8 space-y-6 shadow-2xl relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-primary/40 transition-colors" />
+                  <div className="space-y-4 relative z-10">
+                     <h4 className="text-2xl font-black italic uppercase text-white tracking-tighter leading-tight">Support Our Academy</h4>
+                     <p className="text-slate-400 text-sm font-medium leading-relaxed">Your contribution fuels specialized physics education for the next generation.</p>
+                     <Button asChild className="w-full h-14 rounded-2xl bg-primary text-white hover:bg-primary/90 font-black uppercase tracking-widest text-xs shadow-xl active:scale-95 transition-all">
+                        <Link href="/dashboard/donate">MAKE A DIFFERENCE</Link>
+                     </Button>
+                  </div>
+               </Card>
+            </section>
+
             <section className="space-y-8">
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-3">

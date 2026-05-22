@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useUser, useFirestore, useDoc, useAuth } from '@/firebase';
@@ -17,7 +18,8 @@ import {
   Mail,
   User as UserIcon,
   Phone,
-  LayoutGrid
+  LayoutGrid,
+  Heart
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -130,6 +132,13 @@ export default function ProfilePage() {
               <ProfileLink href="/dashboard/profile/edit" icon={<UserCircle className="w-5 h-5" />} label="Edit Personal Info" />
               <ProfileLink href="/dashboard/batches" icon={<LayoutGrid className="w-5 h-5" />} label="Batch Details" />
               <ProfileLink href="/dashboard/profile/courses" icon={<Archive className="w-5 h-5" />} label="My Learning Tracks" />
+            </div>
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground px-1">Philanthropy</h3>
+            <div className="space-y-2">
+              <ProfileLink href="/dashboard/donate" icon={<Heart className="w-5 h-5 text-primary" />} label="Support Academy (Donate)" />
             </div>
           </section>
 
