@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/dialog';
 import { collection, query, deleteDoc, doc, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { FirestoreService, validateImage } from '@/lib/storage';
+import { FirestoreService, validateImage, validateVideo } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 
 export default function CourseManagementPage() {
@@ -74,21 +74,34 @@ export default function CourseManagementPage() {
   const handleThumbSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     try {
       validateImage(file);
       setSelectedThumb(file);
       setAssetError(null);
     } catch (err: any) {
       setAssetError(err.message);
-      toast({ variant: "destructive", title: "Asset Error", description: err.message });
-      e.target.value = ''; // Reset input
+      toast({ variant: "destructive", title: "Image Refused", description: err.message });
+      e.target.value = '';
+    }
+  };
+
+  const handleVideoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      validateVideo(file);
+      setSelectedVideo(file);
+      setAssetError(null);
+    } catch (err: any) {
+      setAssetError(err.message);
+      toast({ variant: "destructive", title: "Video Refused", description: err.message });
+      e.target.value = '';
     }
   };
 
   const handleCreateCourse = async () => {
     if (!formData.courseName || !selectedThumb || !db) {
-      toast({ variant: "destructive", title: "Incomplete Data", description: "Course name and thumbnail are mandatory." });
+      toast({ variant: "destructive", title: "Missing Metadata", description: "Designation and Cover Art are mandatory." });
       return;
     }
     
@@ -98,29 +111,34 @@ export default function CourseManagementPage() {
     try {
       await FirestoreService.createCourse(selectedThumb, selectedVideo, {
         ...formData,
-        teacherName: formData.teacherName || user?.displayName || 'Senior Faculty',
+        teacherName: formData.teacherName || user?.displayName || 'Academy Faculty',
         price: `₹${formData.price}`
       });
       
-      toast({ title: "Course Forged", description: "Curriculum node anchored to Firestore." });
+      toast({ title: "Curriculum Published", description: "All binary nodes secured and anchored." });
       setIsDialogOpen(false);
-      setFormData({ courseName: '', genre: 'Science', description: '', teacherName: '', price: '2500' });
-      setSelectedThumb(null);
-      setSelectedVideo(null);
+      resetForm();
     } catch (e: any) {
       console.error(e);
       setAssetError(e.message);
-      toast({ variant: "destructive", title: "Creation Failed", description: e.message || "An unexpected error occurred during asset anchoring." });
+      toast({ variant: "destructive", title: "Publish Failed", description: e.message });
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const resetForm = () => {
+    setFormData({ courseName: '', genre: 'Science', description: '', teacherName: '', price: '2500' });
+    setSelectedThumb(null);
+    setSelectedVideo(null);
+    setAssetError(null);
+  };
+
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Permanently remove this track?')) return;
+    if (!db || !confirm('Permanently remove this track from durable hub?')) return;
     try {
       await deleteDoc(doc(db, 'courses', id));
-      toast({ title: "Course Removed" });
+      toast({ title: "Track Purged" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     }
@@ -130,7 +148,7 @@ export default function CourseManagementPage() {
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted transition-colors">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
@@ -141,7 +159,7 @@ export default function CourseManagementPage() {
         <div className="flex items-center gap-4">
           <div className="relative w-64 group">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <Input placeholder="Search tracks..." className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold focus-visible:ring-2 focus-visible:ring-primary/20" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <Input placeholder="Search tracks..." className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
           <Button onClick={() => setIsDialogOpen(true)} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-xl shadow-primary/20 hover:scale-105 transition-all">
             <Plus className="mr-2 w-5 h-5" /> NEW TRACK
@@ -228,11 +246,6 @@ export default function CourseManagementPage() {
                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-4">Select Course Cover Art</p>
                    </div>
                  )}
-                 {selectedThumb && !isSubmitting && (
-                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <p className="text-[10px] font-black text-white uppercase tracking-widest">Change Cover</p>
-                   </div>
-                 )}
               </div>
 
               <div 
@@ -243,7 +256,7 @@ export default function CourseManagementPage() {
                   isSubmitting && "opacity-50 cursor-not-allowed"
                 )}
               >
-                 <input type="file" ref={videoInputRef} className="hidden" accept="video/*" onChange={(e) => setSelectedVideo(e.target.files?.[0] || null)} />
+                 <input type="file" ref={videoInputRef} className="hidden" accept="video/*" onChange={handleVideoSelect} />
                  {selectedVideo ? (
                    <div className="text-center space-y-2">
                       <Check className="mx-auto text-green-500" />
@@ -294,13 +307,6 @@ export default function CourseManagementPage() {
                 <Textarea disabled={isSubmitting} placeholder="Core concepts and learning outcomes..." value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[100px]" />
               </div>
             </div>
-
-            {isSubmitting && (
-              <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 flex items-center gap-3 animate-pulse">
-                <AlertCircle className="w-4 h-4 text-primary" />
-                <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Transmission Active: Binary assets are moving to Cloudinary hub</p>
-              </div>
-            )}
 
             <Button onClick={handleCreateCourse} disabled={isSubmitting || !formData.courseName || !selectedThumb} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-102">
               {isSubmitting ? (

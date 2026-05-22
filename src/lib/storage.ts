@@ -25,7 +25,38 @@ export function validateImage(file: File) {
 }
 
 /**
- * Basic helper to upload a file to Cloudinary and return the secure URL.
+ * Validates a video file for type and size.
+ */
+export function validateVideo(file: File) {
+  const allowedTypes = ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'];
+  const maxSize = 100 * 1024 * 1024; // 100MB
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Supported formats: MP4, MOV, WEBM.');
+  }
+
+  if (file.size > maxSize) {
+    throw new Error('Video size must be below 100MB.');
+  }
+
+  return true;
+}
+
+/**
+ * Validates a PDF file.
+ */
+export function validatePDF(file: File) {
+  if (file.type !== 'application/pdf') {
+    throw new Error('Only PDF documents are allowed.');
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    throw new Error('PDF size must be below 20MB.');
+  }
+  return true;
+}
+
+/**
+ * Basic helper to upload a file to Cloudinary with a 2-minute timeout.
  */
 export async function uploadFileToCloudinary(file: File, folder: string): Promise<string> {
   const formData = new FormData();
@@ -35,7 +66,7 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60s timeout
+    const timeoutId = setTimeout(() => controller.abort(), 120000); // 120s timeout for videos
 
     const response = await fetch(CLOUDINARY_URL, {
       method: 'POST',
@@ -55,9 +86,9 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
   } catch (err: any) {
     console.error("Cloudinary Error:", err);
     if (err.name === 'AbortError') {
-      throw new Error("Upload timed out. Please check your connection.");
+      throw new Error("Transmission timed out. Please check your network stability.");
     }
-    throw new Error(err.message || "Cloudinary is unreachable.");
+    throw new Error(err.message || "Cloudinary hub is currently unreachable.");
   }
 }
 
@@ -65,9 +96,6 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
  * High-level service for managing educational content nodes.
  */
 export const FirestoreService = {
-  /**
-   * Creates a new course entry with Cloudinary assets.
-   */
   async createCourse(
     thumbnailFile: File, 
     previewVideoFile: File | null,
@@ -83,10 +111,9 @@ export const FirestoreService = {
     const db = getFirestore();
     if (!auth.currentUser) throw new Error("Unauthorized access attempt detected.");
 
-    // Validate image first
     validateImage(thumbnailFile);
+    if (previewVideoFile) validateVideo(previewVideoFile);
 
-    // 1. Parallel Upload to Cloudinary
     const uploadPromises = [
       uploadFileToCloudinary(thumbnailFile, 'courses/thumbnails')
     ];
@@ -97,7 +124,6 @@ export const FirestoreService = {
 
     const [thumbnailUrl, previewVideoUrl] = await Promise.all(uploadPromises);
 
-    // 2. Anchor Metadata to Firestore
     const courseData = {
       courseName: data.courseName,
       genre: data.genre,
@@ -113,48 +139,17 @@ export const FirestoreService = {
     };
 
     return await addDoc(collection(db, 'courses'), courseData);
-  },
-
-  /**
-   * Uploads a video to Cloudinary and links it to a course in Firestore.
-   */
-  async addVideoToCourse(file: File, data: { courseId: string; title: string; description: string; orderIndex: number }) {
-    const auth = getAuth();
-    const db = getFirestore();
-    if (!auth.currentUser) throw new Error("Unauthorized");
-
-    const videoUrl = await uploadFileToCloudinary(file, 'videos');
-
-    const videoData = {
-      courseId: data.courseId,
-      title: data.title,
-      description: data.description,
-      videoUrl,
-      thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`,
-      orderIndex: data.orderIndex,
-      uploadedAt: serverTimestamp()
-    };
-
-    await addDoc(collection(db, 'course_videos'), videoData);
-
-    const courseRef = doc(db, 'courses', data.courseId);
-    await updateDoc(courseRef, {
-      totalVideos: increment(1)
-    });
-
-    return videoUrl;
   }
 };
 
-/**
- * @deprecated Use FirestoreService for new implementations.
- */
 export async function uploadToCloudinaryAndFirestore(
   file: File,
   data: any
 ): Promise<string> {
   const db = getFirestore();
   const auth = getAuth();
+
+  if (data.type === 'pdf') validatePDF(file);
   
   const secureUrl = await uploadFileToCloudinary(file, data.collectionName);
   
@@ -172,10 +167,29 @@ export async function uploadToCloudinaryAndFirestore(
 }
 
 export async function uploadCourseVideo(courseId: string, file: File, data: any) {
-  return FirestoreService.addVideoToCourse(file, {
+  validateVideo(file);
+  const db = getFirestore();
+  const auth = getAuth();
+  if (!auth.currentUser) throw new Error("Unauthorized");
+
+  const videoUrl = await uploadFileToCloudinary(file, 'course_videos');
+
+  const videoData = {
     courseId,
     title: data.title,
     description: data.description,
-    orderIndex: data.orderIndex
+    videoUrl,
+    thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`,
+    orderIndex: data.orderIndex,
+    uploadedAt: serverTimestamp()
+  };
+
+  await addDoc(collection(db, 'course_videos'), videoData);
+
+  const courseRef = doc(db, 'courses', courseId);
+  await updateDoc(courseRef, {
+    totalVideos: increment(1)
   });
+
+  return videoUrl;
 }

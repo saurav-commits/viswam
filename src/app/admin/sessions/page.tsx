@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useRef } from 'react';
@@ -17,7 +16,8 @@ import {
   PlayCircle,
   FileVideo,
   Layers,
-  UploadCloud
+  UploadCloud,
+  AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -39,7 +39,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { collection, query, deleteDoc, doc, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { uploadFileToCloudinary } from '@/lib/storage';
+import { uploadFileToCloudinary, validateVideo } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 
 export default function SessionManagementPage() {
@@ -80,17 +80,17 @@ export default function SessionManagementPage() {
 
   const handleSave = async () => {
     if (!formData.title || !db || !user) {
-      toast({ variant: "destructive", title: "Missing Data", description: "Session title is required." });
+      toast({ variant: "destructive", title: "Missing Title", description: "Designation is required for academic nodes." });
       return;
     }
 
     if (uploadType === 'youtube' && !formData.videoUrl) {
-      toast({ variant: "destructive", title: "Missing URL", description: "Please provide a YouTube link." });
+      toast({ variant: "destructive", title: "Missing Link", description: "Please provide a valid YouTube URL." });
       return;
     }
 
     if (uploadType === 'file' && !selectedFile) {
-      toast({ variant: "destructive", title: "Missing File", description: "Please select an MP4 file." });
+      toast({ variant: "destructive", title: "Missing Asset", description: "Please select an MP4 file." });
       return;
     }
     
@@ -99,7 +99,8 @@ export default function SessionManagementPage() {
       let finalUrl = formData.videoUrl;
 
       if (uploadType === 'file' && selectedFile) {
-        toast({ title: "Uploading Asset", description: "Transmitting binary to Cloudinary durable hub..." });
+        validateVideo(selectedFile);
+        toast({ title: "Binary Transmission", description: "Transmitting asset to durable Cloudinary hub..." });
         finalUrl = await uploadFileToCloudinary(selectedFile, 'sessions');
       }
 
@@ -119,11 +120,11 @@ export default function SessionManagementPage() {
       };
 
       await addDoc(collection(db, 'sessions'), sessionData);
-      toast({ title: "Node Anchored", description: "Academic stream successfully saved to Firestore." });
+      toast({ title: "Node Anchored", description: "Academic stream secured in Firestore." });
       setIsDialogOpen(false);
       resetForm();
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Anchoring Failed", description: e.message });
+      toast({ variant: "destructive", title: "Transmission Failed", description: e.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -136,10 +137,10 @@ export default function SessionManagementPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Permanently remove this session node?')) return;
+    if (!db || !confirm('Permanently remove this session node from durable hub?')) return;
     try {
       await deleteDoc(doc(db, 'sessions', id));
-      toast({ title: "Session Removed" });
+      toast({ title: "Node Removed" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     }
@@ -300,6 +301,13 @@ export default function SessionManagementPage() {
                 </div>
               </div>
             </div>
+
+            {isSubmitting && (
+              <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 flex items-center gap-3 animate-pulse">
+                <AlertCircle className="w-4 h-4 text-primary" />
+                <p className="text-[9px] font-bold uppercase tracking-widest text-primary">Transmission Active: Secure assets are moving to durable hub</p>
+              </div>
+            )}
 
             <Button onClick={handleSave} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-102">
               {isSubmitting ? (
