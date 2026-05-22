@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -41,7 +40,6 @@ const navItems = [
   { name: 'Academy Hub', href: '/dashboard/courses', icon: GraduationCap },
   { name: 'Teacher Chat', href: '/dashboard/chat', icon: MessageSquare },
   { name: 'Performance', href: '/dashboard/report', icon: Sparkles },
-  { name: 'Donate Us', href: '/dashboard/donate', icon: Heart },
 ];
 
 export function SidebarNav() {
@@ -70,21 +68,21 @@ export function SidebarNav() {
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-72 p-6 shrink-0 hidden md:flex sticky top-0">
       <div className="mb-12 px-2">
         <Link href="/dashboard" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-lg relative shrink-0 group-hover:scale-105 transition-transform duration-500">
+          <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl relative shrink-0 group-hover:scale-105 transition-all duration-500 border-2 border-white/10">
             <Image 
               src={LOGO_URL} 
               alt="Viswam Physics Logo" 
               fill 
-              sizes="40px"
-              className="object-contain p-1"
+              sizes="48px"
+              className="object-contain p-1.5"
               unoptimized
             />
           </div>
           <div className="flex flex-col">
-            <span className="font-headline font-black text-lg tracking-tighter leading-none text-white italic uppercase group-hover:text-primary transition-colors">
+            <span className="font-headline font-black text-xl tracking-tighter leading-none text-white italic uppercase group-hover:text-primary transition-colors">
               Viswam Physics
             </span>
-            <span className="text-[8px] text-primary font-black uppercase tracking-[0.4em] mt-1 opacity-80">Academy</span>
+            <span className="text-[9px] text-primary font-black uppercase tracking-[0.4em] mt-1 opacity-80">Academy Core</span>
           </div>
         </Link>
       </div>
@@ -100,71 +98,82 @@ export function SidebarNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex items-center justify-between px-5 py-4 rounded-[1.5rem] text-sm font-bold transition-all duration-300 group tap-highlight-none",
+                "flex items-center justify-between px-5 py-4 rounded-[1.8rem] text-sm font-bold transition-all duration-500 group tap-highlight-none",
                 isActive 
-                  ? "bg-primary text-white shadow-2xl shadow-primary/20 scale-[1.02]" 
+                  ? "bg-primary text-white shadow-[0_15px_40px_-10px_rgba(var(--primary),0.4)] scale-[1.02]" 
                   : "text-muted-foreground hover:text-white hover:bg-white/5"
               )}
             >
               <div className="flex items-center gap-4">
-                <item.icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", isActive ? "text-white" : "text-muted-foreground group-hover:text-primary")} />
-                {item.name}
+                <item.icon className={cn("w-5 h-5 transition-all duration-500 group-hover:scale-110", isActive ? "text-white" : "text-muted-foreground group-hover:text-primary")} />
+                <span className="tracking-tight">{item.name}</span>
               </div>
-              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse shadow-[0_0_10px_rgba(255,255,255,0.8)]" />}
             </Link>
           );
         })}
 
-        <Link
-          href="/support"
-          className={cn(
-            "flex items-center gap-4 px-5 py-4 rounded-[1.5rem] text-sm font-bold transition-all group tap-highlight-none",
-            (pathname === '/support' || pathname.startsWith('/support/')) 
-              ? "bg-primary text-white shadow-2xl shadow-primary/20" 
-              : "text-muted-foreground hover:text-white hover:bg-white/5"
-          )}
-        >
-          <LifeBuoy className={cn("w-5 h-5", (pathname === '/support' || pathname.startsWith('/support/')) ? "" : "text-muted-foreground group-hover:text-primary")} />
-          Support
-        </Link>
+        <div className="pt-8 space-y-2">
+          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground px-5 mb-2 opacity-40">Academy Protocol</p>
+          
+          <Link
+            href="/dashboard/donate"
+            className={cn(
+              "flex items-center gap-4 px-5 py-4 rounded-[1.8rem] text-sm font-bold transition-all group tap-highlight-none",
+              pathname === '/dashboard/donate' ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:text-white hover:bg-white/5"
+            )}
+          >
+            <Heart className={cn("w-5 h-5 transition-transform group-hover:scale-110", pathname === '/dashboard/donate' ? "fill-white" : "text-muted-foreground group-hover:text-primary")} />
+            Donate Us
+          </Link>
+
+          <Link
+            href="/support"
+            className={cn(
+              "flex items-center gap-4 px-5 py-4 rounded-[1.8rem] text-sm font-bold transition-all group tap-highlight-none",
+              (pathname === '/support' || pathname.startsWith('/support/')) ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:text-white hover:bg-white/5"
+            )}
+          >
+            <LifeBuoy className={cn("w-5 h-5 transition-transform group-hover:scale-110", (pathname === '/support' || pathname.startsWith('/support/')) ? "" : "text-muted-foreground group-hover:text-primary")} />
+            Support Hub
+          </Link>
+        </div>
 
         {isAdmin && (
           <Link
             href="/admin"
             className={cn(
-              "flex items-center gap-4 px-5 py-4 mt-8 rounded-[1.5rem] text-sm font-black transition-all group border border-cyan-500/20 tap-highlight-none",
+              "flex items-center gap-4 px-5 py-4 mt-8 rounded-[1.8rem] text-sm font-black transition-all group border border-cyan-500/20 tap-highlight-none bg-cyan-500/5",
               (pathname === '/admin' || pathname.startsWith('/admin/')) 
-                ? "bg-cyan-500/20 text-cyan-400" 
-                : "text-cyan-400 hover:text-cyan-400 hover:bg-cyan-500/10"
+                ? "bg-cyan-500 text-white shadow-xl" 
+                : "text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/20"
             )}
           >
-            <ShieldCheck className="w-5 h-5" />
+            <ShieldCheck className="w-5 h-5 group-hover:rotate-12 transition-transform" />
             Admin Suite
           </Link>
         )}
       </nav>
 
-      <div className="mt-auto space-y-6">
-        <div className="pt-6 border-t border-sidebar-border">
-          <Link href="/dashboard/profile" className="flex items-center gap-4 px-3 py-2 rounded-2xl hover:bg-white/5 transition-all group tap-highlight-none">
-            <div className={cn(
-              "w-12 h-12 rounded-full flex items-center justify-center transition-all bg-white/10 text-muted-foreground ring-2 ring-transparent group-hover:ring-primary/50 group-hover:bg-primary/20 group-hover:text-white",
-              (pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) && "bg-primary text-white ring-primary/50"
-            )}>
-              <User className="w-6 h-6" />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className={cn("text-sm font-black truncate text-white transition-colors", (pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) && "text-primary")}>
-                {displayName}
-              </span>
-              <span className="text-[9px] text-muted-foreground truncate uppercase font-black tracking-[0.2em] mt-0.5">{user?.email ? 'Verified Member' : 'Guest'}</span>
-            </div>
-          </Link>
-          <button onClick={handleSignOut} className="w-full flex items-center gap-4 px-5 py-4 mt-3 rounded-[1.5rem] text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors tap-highlight-none">
-            <LogOut className="w-4 h-4" />
-            End Session
-          </button>
-        </div>
+      <div className="mt-auto space-y-4 pt-6 border-t border-sidebar-border">
+        <Link href="/dashboard/profile" className="flex items-center gap-4 px-4 py-3 rounded-2xl hover:bg-white/5 transition-all group tap-highlight-none border border-transparent hover:border-white/5">
+          <div className={cn(
+            "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-500 bg-white/5 text-muted-foreground ring-4 ring-transparent group-hover:ring-primary/20 group-hover:bg-primary/20 group-hover:text-white",
+            (pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) && "bg-primary text-white ring-primary/30"
+          )}>
+            <User className="w-6 h-6" />
+          </div>
+          <div className="flex flex-col min-w-0">
+            <span className={cn("text-sm font-black truncate text-white transition-colors duration-500", (pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) && "text-primary")}>
+              {displayName}
+            </span>
+            <span className="text-[9px] text-muted-foreground truncate uppercase font-black tracking-[0.2em] mt-1">{user?.email ? 'Authorized Node' : 'Guest'}</span>
+          </div>
+        </Link>
+        <button onClick={handleSignOut} className="w-full flex items-center gap-4 px-5 py-4 rounded-[1.5rem] text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300 tap-highlight-none">
+          <LogOut className="w-4 h-4" />
+          End Session
+        </button>
       </div>
     </div>
   );
@@ -186,8 +195,8 @@ export function MobileNav() {
   const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
   
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-sidebar/95 backdrop-blur-2xl border-t border-sidebar-border z-50 px-6 flex items-center justify-between pb-safe">
-      {navItems.slice(0, 5).map((item) => {
+    <div className="md:hidden fixed bottom-0 left-0 right-0 h-22 bg-sidebar/95 backdrop-blur-2xl border-t border-sidebar-border z-50 px-6 flex items-center justify-between pb-safe pt-2">
+      {navItems.slice(0, 4).map((item) => {
         const isActive = item.href === '/dashboard' 
           ? pathname === '/dashboard' 
           : pathname === item.href || pathname.startsWith(item.href + '/');
@@ -197,11 +206,13 @@ export function MobileNav() {
             key={item.href} 
             href={item.href} 
             className={cn(
-              "flex flex-col items-center gap-1.5 transition-all duration-300 tap-highlight-none",
+              "flex flex-col items-center gap-2 transition-all duration-500 tap-highlight-none px-2",
               isActive ? "text-primary scale-110" : "text-muted-foreground opacity-60"
             )}
           >
-            <item.icon className={cn("w-6 h-6", isActive && "fill-primary/10")} />
+            <div className={cn("p-2.5 rounded-2xl transition-all duration-500", isActive && "bg-primary/10 shadow-inner")}>
+              <item.icon className={cn("w-6 h-6", isActive && "fill-primary/10")} />
+            </div>
             <span className="text-[8px] font-black uppercase tracking-[0.1em]">{item.name}</span>
           </Link>
         );
@@ -209,11 +220,13 @@ export function MobileNav() {
       <Link 
         href={isAdmin ? "/admin" : "/dashboard/profile"} 
         className={cn(
-          "flex flex-col items-center gap-1.5 transition-all duration-300 tap-highlight-none",
+          "flex flex-col items-center gap-2 transition-all duration-500 tap-highlight-none px-2",
           (pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) ? "text-primary scale-110" : "text-muted-foreground opacity-60"
         )}
       >
-        {isAdmin ? <ShieldCheck className="w-6 h-6" /> : <User className="w-6 h-6" />}
+        <div className={cn("p-2.5 rounded-2xl transition-all duration-500", (pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) && "bg-primary/10 shadow-inner")}>
+          {isAdmin ? <ShieldCheck className="w-6 h-6" /> : <User className="w-6 h-6" />}
+        </div>
         <span className="text-[8px] font-black uppercase tracking-[0.1em]">{isAdmin ? 'Admin' : firstName}</span>
       </Link>
     </div>
@@ -228,32 +241,32 @@ export function TopNav({ title }: { title: string }) {
 
   return (
     <>
-      <div className="h-20 flex items-center justify-between px-6 md:px-12 border-b border-border sticky top-0 bg-background/80 backdrop-blur-xl z-40 transition-all duration-500">
-        <div className="flex items-center gap-6">
+      <header className="h-24 flex items-center justify-between px-6 md:px-12 border-b border-border sticky top-0 bg-background/80 backdrop-blur-xl z-40 transition-all duration-500">
+        <div className="flex items-center gap-8">
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden rounded-2xl bg-secondary text-foreground tap-highlight-none h-12 w-12 hover:bg-muted">
+              <Button variant="ghost" size="icon" className="md:hidden rounded-[1.2rem] bg-secondary text-foreground tap-highlight-none h-12 w-12 hover:bg-muted shadow-sm">
                 <Menu className="w-6 h-6" />
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-[85vw] max-w-sm bg-sidebar border-r-sidebar-border p-0">
               <SheetTitle className="sr-only">Viswam Physics Menu</SheetTitle>
               <SheetDescription className="sr-only">Navigation for Viswam Physics elite modules.</SheetDescription>
-              <div className="p-10 h-full flex flex-col">
-                <div className="mb-12 flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-xl relative shrink-0">
+              <div className="p-12 h-full flex flex-col">
+                <div className="mb-14 flex items-center gap-5">
+                  <div className="w-14 h-14 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-2xl relative shrink-0">
                     <Image 
                       src={LOGO_URL} 
                       alt="Viswam Physics Logo" 
                       fill 
-                      sizes="48px"
-                      className="object-contain p-1"
+                      sizes="56px"
+                      className="object-contain p-2"
                       unoptimized
                     />
                   </div>
                   <div className="flex flex-col">
                     <span className="font-headline font-black text-2xl text-white tracking-tighter leading-none italic uppercase">Viswam Physics</span>
-                    <span className="text-[10px] text-primary font-black uppercase tracking-[0.3em] mt-1 opacity-70">Academy of Excellence</span>
+                    <span className="text-[10px] text-primary font-black uppercase tracking-[0.3em] mt-1.5 opacity-70">Academy Core</span>
                   </div>
                 </div>
                 <nav className="flex-1 space-y-3">
@@ -267,14 +280,14 @@ export function TopNav({ title }: { title: string }) {
                         key={item.href}
                         href={item.href}
                         className={cn(
-                          "flex items-center gap-5 px-6 py-5 rounded-[2rem] text-sm font-bold transition-all duration-300 tap-highlight-none",
+                          "flex items-center gap-6 px-8 py-5 rounded-[2.2rem] text-sm font-bold transition-all duration-500 tap-highlight-none",
                           isActive 
-                            ? "bg-primary text-white shadow-2xl shadow-primary/20 scale-[1.02]" 
+                            ? "bg-primary text-white shadow-2xl shadow-primary/30 scale-[1.02]" 
                             : "text-muted-foreground hover:text-white hover:bg-white/5"
                         )}
                       >
                         <item.icon className="w-6 h-6" />
-                        {item.name}
+                        <span className="tracking-tight">{item.name}</span>
                       </Link>
                     );
                   })}
@@ -282,60 +295,67 @@ export function TopNav({ title }: { title: string }) {
               </div>
             </SheetContent>
           </Sheet>
-          <h2 className="text-xl md:text-3xl font-headline font-black tracking-tighter text-foreground italic uppercase truncate max-w-[200px] md:max-w-none">{title}</h2>
+          <div className="space-y-1">
+             <h2 className="text-2xl md:text-4xl font-headline font-black tracking-tighter text-foreground italic uppercase truncate max-w-[200px] md:max-w-none leading-none">{title}</h2>
+             <p className="hidden md:block text-[9px] text-primary font-black uppercase tracking-[0.4em] opacity-60">Viswam Durable Hub v1.2</p>
+          </div>
         </div>
 
         <div className="flex items-center gap-3 md:gap-5">
           {isAdmin && (
             <Link href="/admin">
-              <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-12 px-6 font-black text-[10px] uppercase tracking-widest hidden sm:flex shadow-sm transition-all active:scale-95">
+              <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-12 px-6 font-black text-[10px] uppercase tracking-widest hidden lg:flex shadow-sm transition-all active:scale-95">
                 <ShieldCheck className="w-4 h-4" />
                 Admin Hub
               </Button>
             </Link>
           )}
-          <Button 
-            asChild
-            variant="ghost" 
-            size="icon" 
-            className="rounded-full bg-primary/10 text-primary hover:bg-primary/20 h-12 w-12 transition-all active:scale-95 shadow-sm"
-          >
-            <Link href="/dashboard/donate" title="Donate Us">
-              <Heart className="w-6 h-6 fill-primary/20" />
-            </Link>
-          </Button>
-          <Button 
-            onClick={() => setShowQuizSelector(true)}
-            variant="ghost" 
-            size="icon" 
-            className="rounded-full bg-primary/10 text-primary hover:bg-primary/20 h-12 w-12 transition-all active:scale-95 shadow-sm"
-            title="Start Assessment"
-          >
-            <BrainCircuit className="w-6 h-6" />
-          </Button>
+          <div className="flex items-center bg-secondary/50 rounded-full p-1.5 gap-1.5 border border-border/50">
+            <Button 
+              asChild
+              variant="ghost" 
+              size="icon" 
+              className="rounded-full bg-background text-primary hover:bg-primary hover:text-white h-11 w-11 transition-all duration-500 active:scale-95 shadow-sm group"
+            >
+              <Link href="/dashboard/donate" title="Donate Us">
+                <Heart className="w-5 h-5 fill-primary/20 group-hover:fill-white" />
+              </Link>
+            </Button>
+            <Button 
+              onClick={() => setShowQuizSelector(true)}
+              variant="ghost" 
+              size="icon" 
+              className="rounded-full bg-background text-primary hover:bg-primary hover:text-white h-11 w-11 transition-all duration-500 active:scale-95 shadow-sm"
+              title="Start Assessment"
+            >
+              <BrainCircuit className="w-5 h-5" />
+            </Button>
+            <div className="w-px h-6 bg-border mx-1 hidden sm:block" />
+            <Button 
+              asChild 
+              variant="ghost" 
+              size="icon" 
+              className="rounded-full bg-background text-muted-foreground hover:bg-muted h-11 w-11 transition-all active:scale-95 shadow-sm"
+            >
+              <Link href="/dashboard/chat" title="Teacher Chat">
+                <MessageSquare className="w-5 h-5" />
+              </Link>
+            </Button>
+            <NotificationCenter />
+          </div>
+          
           <Button 
             asChild 
             variant="ghost" 
             size="icon" 
-            className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-95"
-          >
-            <Link href="/dashboard/chat" title="Teacher Chat">
-              <MessageSquare className="w-5 h-5" />
-            </Link>
-          </Button>
-          <NotificationCenter />
-          <Button 
-            asChild 
-            variant="ghost" 
-            size="icon" 
-            className="rounded-full bg-secondary text-muted-foreground hover:bg-muted h-12 w-12 transition-all active:scale-95 cursor-pointer"
+            className="rounded-full bg-secondary h-12 w-12 transition-all active:scale-95 border border-border/50 shadow-sm"
           >
             <Link href="/dashboard/settings" title="Account Settings" prefetch={true}>
-              <Settings className="w-5 h-5" />
+              <Settings className="w-5 h-5 text-muted-foreground" />
             </Link>
           </Button>
         </div>
-      </div>
+      </header>
       <QuizSelector open={showQuizSelector} onOpenChange={setShowQuizSelector} />
     </>
   );
