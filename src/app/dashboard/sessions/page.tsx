@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { TopNav } from '@/components/Navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, orderBy, limit, where } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
+import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -21,20 +20,25 @@ import {
   Filter,
   FileVideo,
   ChevronRight,
-  CheckCircle2
+  CheckCircle2,
+  Bookmark
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
 
 export default function SessionsLibrary() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
+  
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCourse, setSelectedCourse] = useState<string | 'all'>('all');
+  const [selectedCourseId, setSelectedCourseId] = useState<string | 'all'>('all');
+
+  const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
+  const { data: profile } = useDoc(profileRef);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -42,7 +46,6 @@ export default function SessionsLibrary() {
     }
   }, [user, authLoading, router]);
 
-  // Use a query that order by createdAt to ensure new sessions appear at top
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'sessions'), orderBy('createdAt', 'desc'), limit(100));
@@ -53,8 +56,18 @@ export default function SessionsLibrary() {
     return query(collection(db, 'courses'), orderBy('courseName', 'asc'));
   }, [db]);
 
-  const { data: sessions, loading } = useCollection(db ? sessionsQuery : null);
+  const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
   const { data: courses } = useCollection(db ? coursesQuery : null);
+
+  const purchasedCourseIds = useMemo(() => {
+    const purchased = (profile as any)?.purchasedCourses || [];
+    return purchased.map((c: any) => c.courseId);
+  }, [profile]);
+
+  const enrolledTracks = useMemo(() => {
+    if (!courses) return [];
+    return courses.filter(c => purchasedCourseIds.includes(c.id));
+  }, [courses, purchasedCourseIds]);
 
   const filteredSessions = useMemo(() => {
     if (!sessions) return [];
@@ -69,12 +82,12 @@ export default function SessionsLibrary() {
       );
     }
 
-    if (selectedCourse !== 'all') {
-      result = result.filter(s => (s as any).courseId === selectedCourse);
+    if (selectedCourseId !== 'all') {
+      result = result.filter(s => (s as any).courseId === selectedCourseId);
     }
 
     return result;
-  }, [sessions, searchQuery, selectedCourse]);
+  }, [sessions, searchQuery, selectedCourseId]);
 
   const liveSessions = useMemo(() => filteredSessions.filter(s => (s as any).status === 'live'), [filteredSessions]);
   const recordedSessions = useMemo(() => filteredSessions.filter(s => (s as any).status === 'recorded'), [filteredSessions]);
@@ -116,10 +129,10 @@ export default function SessionsLibrary() {
             <div className="relative">
                <select 
                  className="h-20 px-8 bg-secondary/60 border-none rounded-[2rem] text-sm font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-secondary transition-all pr-14"
-                 value={selectedCourse}
-                 onChange={(e) => setSelectedCourse(e.target.value)}
+                 value={selectedCourseId}
+                 onChange={(e) => setSelectedCourseId(e.target.value)}
                >
-                 <option value="all">All Modules</option>
+                 <option value="all">All Available Modules</option>
                  {courses?.map((c: any) => (
                    <option key={c.id} value={c.id}>{c.courseName}</option>
                  ))}
@@ -129,6 +142,33 @@ export default function SessionsLibrary() {
           </div>
         </div>
 
+        {/* Track Selection Chips */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 px-1">
+             <Bookmark className="w-4 h-4 text-primary" />
+             <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Your Learning Tracks</h3>
+          </div>
+          <div className="flex flex-wrap gap-3">
+             <Button 
+               variant={selectedCourseId === 'all' ? 'default' : 'secondary'}
+               onClick={() => setSelectedCourseId('all')}
+               className={cn("rounded-full px-8 h-12 font-black text-[10px] uppercase tracking-widest", selectedCourseId === 'all' ? "bg-primary text-white" : "bg-secondary text-muted-foreground")}
+             >
+               GLOBAL HUB
+             </Button>
+             {enrolledTracks.map((course: any) => (
+               <Button 
+                 key={course.id}
+                 variant={selectedCourseId === course.id ? 'default' : 'secondary'}
+                 onClick={() => setSelectedCourseId(course.id)}
+                 className={cn("rounded-full px-8 h-12 font-black text-[10px] uppercase tracking-widest", selectedCourseId === course.id ? "bg-primary text-white" : "bg-secondary text-muted-foreground")}
+               >
+                 {course.courseName}
+               </Button>
+             ))}
+          </div>
+        </section>
+
         <Tabs defaultValue="all" className="space-y-4">
           <TabsList className="bg-secondary/50 p-1.5 rounded-full h-16 w-full lg:w-auto overflow-x-auto no-scrollbar flex shadow-inner mb-8">
             <TabsTrigger value="all" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Library Hub</TabsTrigger>
@@ -137,7 +177,7 @@ export default function SessionsLibrary() {
             <TabsTrigger value="upcoming" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Upcoming</TabsTrigger>
           </TabsList>
 
-          {loading ? (
+          {sessionsLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
               {[1, 2, 3, 4].map(i => (
                 <div key={i} className="aspect-[4/5] bg-secondary rounded-[3.5rem] p-10 space-y-8 animate-pulse" />

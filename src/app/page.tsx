@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { ArrowRight, Chrome, GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useUser, useFirestore } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
@@ -17,6 +18,7 @@ export default function GreetPage() {
   const router = useRouter();
   const { toast } = useToast();
   const auth = useAuth();
+  const db = useFirestore();
   const { user, loading: authLoading } = useUser();
   const landingGraphic = PlaceHolderImages.find(img => img.id === 'landing-graphic') || PlaceHolderImages[0];
 
@@ -32,11 +34,32 @@ export default function GreetPage() {
   }, [user, authLoading, router, isAdmin]);
 
   const handleGoogleSignIn = async () => {
-    if (!auth) return;
+    if (!auth || !db) return;
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
-      const isUserAdmin = result.user.email && ADMIN_EMAILS.includes(result.user.email.toLowerCase());
+      const firebaseUser = result.user;
+      
+      // Sync profile to ensure role is established
+      const userRef = doc(db, 'users', firebaseUser.uid);
+      const userSnap = await getDoc(userRef);
+      
+      if (!userSnap.exists()) {
+        const isUserAdmin = firebaseUser.email && ADMIN_EMAILS.includes(firebaseUser.email.toLowerCase());
+        await setDoc(userRef, {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email || '',
+          displayName: firebaseUser.displayName || 'Student',
+          photoUrl: firebaseUser.photoURL || '',
+          role: isUserAdmin ? 'superuser' : 'student',
+          createdAt: serverTimestamp(),
+          lastLoginAt: serverTimestamp()
+        });
+      } else {
+        await setDoc(userRef, { lastLoginAt: serverTimestamp() }, { merge: true });
+      }
+
+      const isUserAdmin = firebaseUser.email && ADMIN_EMAILS.includes(firebaseUser.email.toLowerCase());
       router.replace(isUserAdmin ? '/admin' : '/dashboard');
     } catch (error: any) {
       toast({
@@ -47,8 +70,6 @@ export default function GreetPage() {
     }
   };
 
-  // We return null only if the user is already authenticated to prevent content flash 
-  // before the redirect. Otherwise, we show the landing page immediately.
   if (user && !authLoading) {
     return null;
   }
