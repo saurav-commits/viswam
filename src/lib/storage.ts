@@ -7,6 +7,24 @@ const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dzyac5a7m/auto/upload";
 const UPLOAD_PRESET = "student_uploads";
 
 /**
+ * Validates an image file for type and size.
+ */
+export function validateImage(file: File) {
+  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  const maxSize = 5 * 1024 * 1024; // 5MB
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Only JPG, PNG, and WebP images are allowed.');
+  }
+
+  if (file.size > maxSize) {
+    throw new Error('Image size must be below 5MB.');
+  }
+
+  return true;
+}
+
+/**
  * Basic helper to upload a file to Cloudinary and return the secure URL.
  */
 export async function uploadFileToCloudinary(file: File, folder: string): Promise<string> {
@@ -16,10 +34,16 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
   formData.append('folder', `viswam/${folder}`);
 
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60s timeout
+
     const response = await fetch(CLOUDINARY_URL, {
       method: 'POST',
       body: formData,
+      signal: controller.signal
     });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       const errorData = await response.json();
@@ -30,6 +54,9 @@ export async function uploadFileToCloudinary(file: File, folder: string): Promis
     return data.secure_url;
   } catch (err: any) {
     console.error("Cloudinary Error:", err);
+    if (err.name === 'AbortError') {
+      throw new Error("Upload timed out. Please check your connection.");
+    }
     throw new Error(err.message || "Cloudinary is unreachable.");
   }
 }
@@ -55,6 +82,9 @@ export const FirestoreService = {
     const auth = getAuth();
     const db = getFirestore();
     if (!auth.currentUser) throw new Error("Unauthorized access attempt detected.");
+
+    // Validate image first
+    validateImage(thumbnailFile);
 
     // 1. Parallel Upload to Cloudinary
     const uploadPromises = [

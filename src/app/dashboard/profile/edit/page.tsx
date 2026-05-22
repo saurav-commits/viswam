@@ -16,7 +16,8 @@ import {
   Camera,
   Briefcase,
   ShieldCheck,
-  Smartphone
+  Smartphone,
+  AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from '@/hooks/use-toast';
-import { uploadFileToCloudinary } from '@/lib/storage';
+import { uploadFileToCloudinary, validateImage } from '@/lib/storage';
 import Link from 'next/link';
 
 export default function EditProfilePage() {
@@ -44,6 +45,7 @@ export default function EditProfilePage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Durable Firestore sync
   const profileRef = user?.uid && db ? doc(db, 'users', user.uid) : null;
@@ -66,13 +68,19 @@ export default function EditProfilePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
+    setUploadError(null);
+
     try {
+      // 1. Client-side Validation
+      validateImage(file);
+
+      // 2. Start Upload
       setIsUploading(true);
       const downloadUrl = await uploadFileToCloudinary(file, 'avatars');
       
       setFormData(prev => ({ ...prev, photoUrl: downloadUrl }));
       
-      // Persist immediately if requested, or just update state
+      // 3. Persist immediately to Profile
       if (profileRef) {
         await updateDoc(profileRef, { photoUrl: downloadUrl });
         await updateProfile(user, { photoURL: downloadUrl });
@@ -80,6 +88,7 @@ export default function EditProfilePage() {
 
       toast({ title: "Avatar Updated", description: "Your new profile image is active." });
     } catch (error: any) {
+      setUploadError(error.message);
       toast({ variant: "destructive", title: "Upload Failed", description: error.message });
     } finally {
       setIsUploading(false);
@@ -153,7 +162,7 @@ export default function EditProfilePage() {
             <Avatar className="w-32 h-32 border-4 border-background shadow-2xl relative z-10 transition-transform group-hover:scale-105">
               <AvatarImage src={formData.photoUrl} className="object-cover" />
               <AvatarFallback className="bg-primary/10">
-                <User className="w-12 h-12 text-primary" />
+                {isUploading ? <Loader2 className="w-8 h-8 text-primary animate-spin" /> : <User className="w-12 h-12 text-primary" />}
               </AvatarFallback>
             </Avatar>
             <button 
@@ -167,11 +176,21 @@ export default function EditProfilePage() {
               type="file" 
               ref={fileInputRef} 
               className="hidden" 
-              accept="image/*" 
+              accept="image/jpeg,image/png,image/webp" 
               onChange={handleFileChange} 
             />
           </div>
-          <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Image for Cloudinary Hub</p>
+          <div className="text-center space-y-2">
+            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Image for Cloudinary Hub</p>
+            {isUploading && (
+              <p className="text-[9px] font-bold text-primary animate-pulse uppercase">Transmitting Binary to Cloud...</p>
+            )}
+            {uploadError && (
+              <p className="text-[9px] font-bold text-destructive uppercase flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" /> {uploadError}
+              </p>
+            )}
+          </div>
         </div>
 
         <section className="space-y-10">

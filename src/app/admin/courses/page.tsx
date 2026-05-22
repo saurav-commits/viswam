@@ -16,7 +16,8 @@ import {
   Video,
   BookOpen,
   DollarSign,
-  AlertCircle
+  AlertCircle,
+  XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -31,7 +32,7 @@ import {
 } from '@/components/ui/dialog';
 import { collection, query, deleteDoc, doc, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { FirestoreService } from '@/lib/storage';
+import { FirestoreService, validateImage } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 
 export default function CourseManagementPage() {
@@ -46,6 +47,7 @@ export default function CourseManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [assetError, setAssetError] = useState<string | null>(null);
   
   const [selectedThumb, setSelectedThumb] = useState<File | null>(null);
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
@@ -69,6 +71,21 @@ export default function CourseManagementPage() {
     );
   }, [courses, searchQuery]);
 
+  const handleThumbSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      validateImage(file);
+      setSelectedThumb(file);
+      setAssetError(null);
+    } catch (err: any) {
+      setAssetError(err.message);
+      toast({ variant: "destructive", title: "Asset Error", description: err.message });
+      e.target.value = ''; // Reset input
+    }
+  };
+
   const handleCreateCourse = async () => {
     if (!formData.courseName || !selectedThumb || !db) {
       toast({ variant: "destructive", title: "Incomplete Data", description: "Course name and thumbnail are mandatory." });
@@ -76,6 +93,8 @@ export default function CourseManagementPage() {
     }
     
     setIsSubmitting(true);
+    setAssetError(null);
+    
     try {
       await FirestoreService.createCourse(selectedThumb, selectedVideo, {
         ...formData,
@@ -90,6 +109,7 @@ export default function CourseManagementPage() {
       setSelectedVideo(null);
     } catch (e: any) {
       console.error(e);
+      setAssetError(e.message);
       toast({ variant: "destructive", title: "Creation Failed", description: e.message || "An unexpected error occurred during asset anchoring." });
     } finally {
       setIsSubmitting(false);
@@ -182,7 +202,10 @@ export default function CourseManagementPage() {
       <Dialog open={isDialogOpen} onOpenChange={(open) => !isSubmitting && setIsDialogOpen(open)}>
         <DialogContent className="max-w-2xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar">
           <div className="space-y-2">
-            <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge New Curriculum Node</DialogTitle>
+            <div className="flex items-center justify-between">
+              <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge New Curriculum Node</DialogTitle>
+              {isSubmitting && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
+            </div>
             <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Metadata + Binary Assets will be anchored to Cloudinary</DialogDescription>
           </div>
           
@@ -191,17 +214,23 @@ export default function CourseManagementPage() {
                <div 
                 onClick={() => !isSubmitting && thumbInputRef.current?.click()} 
                 className={cn(
-                  "aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all",
-                  isSubmitting && "opacity-50 cursor-not-allowed"
+                  "aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all relative",
+                  isSubmitting && "opacity-50 cursor-not-allowed",
+                  selectedThumb && "border-green-500/40 bg-green-500/5"
                 )}
               >
-                 <input type="file" ref={thumbInputRef} className="hidden" accept="image/*" onChange={(e) => setSelectedThumb(e.target.files?.[0] || null)} />
+                 <input type="file" ref={thumbInputRef} className="hidden" accept="image/jpeg,image/png,image/webp" onChange={handleThumbSelect} />
                  {selectedThumb ? (
                    <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" />
                  ) : (
                    <div className="text-center">
                       <Camera className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-4">Select Course Cover Art</p>
+                   </div>
+                 )}
+                 {selectedThumb && !isSubmitting && (
+                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <p className="text-[10px] font-black text-white uppercase tracking-widest">Change Cover</p>
                    </div>
                  )}
               </div>
@@ -228,6 +257,13 @@ export default function CourseManagementPage() {
                  )}
               </div>
             </div>
+
+            {assetError && (
+              <div className="p-4 bg-destructive/10 rounded-2xl border border-destructive/20 flex items-center gap-3">
+                 <XCircle className="w-4 h-4 text-destructive" />
+                 <p className="text-[10px] font-bold uppercase text-destructive tracking-widest">{assetError}</p>
+              </div>
+            )}
 
             <div className="space-y-4">
               <div className="space-y-2">
@@ -262,7 +298,7 @@ export default function CourseManagementPage() {
             {isSubmitting && (
               <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 flex items-center gap-3 animate-pulse">
                 <AlertCircle className="w-4 h-4 text-primary" />
-                <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Transmission Active: Please do not close this modal</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Transmission Active: Binary assets are moving to Cloudinary hub</p>
               </div>
             )}
 
