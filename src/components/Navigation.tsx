@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -89,7 +88,11 @@ export function SidebarNav() {
 
       <nav className="flex-1 space-y-2">
         {navItems.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+          // Special logic for Dashboard to prevent it being active for every /dashboard/* route
+          const isActive = item.href === '/dashboard' 
+            ? pathname === '/dashboard' 
+            : pathname === item.href || pathname.startsWith(item.href + '/');
+
           return (
             <Link
               key={item.href}
@@ -114,12 +117,12 @@ export function SidebarNav() {
           href="/support"
           className={cn(
             "flex items-center gap-4 px-5 py-4 rounded-[1.5rem] text-sm font-bold transition-all group tap-highlight-none",
-            pathname === '/support' 
+            (pathname === '/support' || pathname.startsWith('/support/')) 
               ? "bg-primary text-white shadow-2xl shadow-primary/20" 
               : "text-muted-foreground hover:text-white hover:bg-white/5"
           )}
         >
-          <LifeBuoy className={cn("w-5 h-5", pathname === '/support' ? "" : "text-muted-foreground group-hover:text-primary")} />
+          <LifeBuoy className={cn("w-5 h-5", (pathname === '/support' || pathname.startsWith('/support/')) ? "" : "text-muted-foreground group-hover:text-primary")} />
           Support
         </Link>
 
@@ -128,7 +131,7 @@ export function SidebarNav() {
             href="/admin"
             className={cn(
               "flex items-center gap-4 px-5 py-4 mt-8 rounded-[1.5rem] text-sm font-black transition-all group border border-cyan-500/20 tap-highlight-none",
-              pathname === '/admin' 
+              (pathname === '/admin' || pathname.startsWith('/admin/')) 
                 ? "bg-cyan-500/20 text-cyan-400" 
                 : "text-cyan-400 hover:text-cyan-400 hover:bg-cyan-500/10"
             )}
@@ -144,12 +147,12 @@ export function SidebarNav() {
           <Link href="/dashboard/profile" className="flex items-center gap-4 px-3 py-2 rounded-2xl hover:bg-white/5 transition-all group tap-highlight-none">
             <div className={cn(
               "w-12 h-12 rounded-full flex items-center justify-center transition-all bg-white/10 text-muted-foreground ring-2 ring-transparent group-hover:ring-primary/50 group-hover:bg-primary/20 group-hover:text-white",
-              pathname === '/dashboard/profile' && "bg-primary text-white ring-primary/50"
+              (pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) && "bg-primary text-white ring-primary/50"
             )}>
               <User className="w-6 h-6" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className={cn("text-sm font-black truncate text-white transition-colors", pathname === '/dashboard/profile' && "text-primary")}>
+              <span className={cn("text-sm font-black truncate text-white transition-colors", (pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) && "text-primary")}>
                 {displayName}
               </span>
               <span className="text-[9px] text-muted-foreground truncate uppercase font-black tracking-[0.2em] mt-0.5">{user?.email ? 'Verified Member' : 'Guest'}</span>
@@ -183,7 +186,10 @@ export function MobileNav() {
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-sidebar/95 backdrop-blur-2xl border-t border-sidebar-border z-50 px-6 flex items-center justify-between pb-safe">
       {navItems.slice(0, 5).map((item) => {
-        const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+        const isActive = item.href === '/dashboard' 
+          ? pathname === '/dashboard' 
+          : pathname === item.href || pathname.startsWith(item.href + '/');
+
         return (
           <Link 
             key={item.href} 
@@ -202,7 +208,7 @@ export function MobileNav() {
         href={isAdmin ? "/admin" : "/dashboard/profile"} 
         className={cn(
           "flex flex-col items-center gap-1.5 transition-all duration-300 tap-highlight-none",
-          (pathname === '/admin' || pathname === '/dashboard/profile') ? "text-primary scale-110" : "text-muted-foreground opacity-60"
+          (pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) ? "text-primary scale-110" : "text-muted-foreground opacity-60"
         )}
       >
         {isAdmin ? <ShieldCheck className="w-6 h-6" /> : <User className="w-6 h-6" />}
@@ -250,7 +256,10 @@ export function TopNav({ title }: { title: string }) {
                 </div>
                 <nav className="flex-1 space-y-3">
                   {navItems.map((item) => {
-                    const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                    const isActive = item.href === '/dashboard' 
+                      ? pathname === '/dashboard' 
+                      : pathname === item.href || pathname.startsWith(item.href + '/');
+
                     return (
                       <Link
                         key={item.href}
