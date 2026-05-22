@@ -5,10 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { 
   Select, 
   SelectContent, 
@@ -16,9 +13,10 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { Loader2, ArrowRight, User, Globe, Mail } from 'lucide-react';
+import { Loader2, ChevronDown, User, Mail, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile } from 'firebase/auth';
+import { cn } from '@/lib/utils';
 
 const ADMIN_EMAILS = ["admin@viswamphysics.com", "iawebcommunity@gmail.com", "emr09147@gmail.com"];
 
@@ -30,7 +28,7 @@ export default function ProfileSetupPage() {
   
   const [step, setStep] = useState<'name' | 'nationality'>('name');
   const [displayName, setDisplayName] = useState('');
-  const [nationality, setNationality] = useState('Indian');
+  const [nationality, setNationality] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkingProfile, setCheckingProfile] = useState(true);
 
@@ -52,8 +50,6 @@ export default function ProfileSetupPage() {
           else if (user.displayName) setDisplayName(user.displayName);
         }
       } catch (e) {
-        // If offline or error, don't block the UI, just show the setup form
-        console.warn("Could not fetch existing profile data during setup check:", e);
         setCheckingProfile(false);
         if (user.displayName) setDisplayName(user.displayName);
       }
@@ -66,13 +62,13 @@ export default function ProfileSetupPage() {
   }, [user, userLoading, db, router]);
 
   const handleCompleteSetup = async () => {
-    if (!user || !db || !displayName) return;
+    if (!user || !db || !displayName || !nationality) return;
 
     setIsSubmitting(true);
     try {
       const isAdmin = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
       
-      const updatePromise = setDoc(doc(db, 'users', user.uid), {
+      await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         email: user.email || '',
         displayName: displayName,
@@ -81,22 +77,12 @@ export default function ProfileSetupPage() {
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      const authUpdatePromise = updateProfile(user, { displayName });
+      await updateProfile(user, { displayName });
 
-      await Promise.all([updatePromise, authUpdatePromise]);
-
-      toast({
-        title: "Profile Ready",
-        description: `Welcome, ${displayName}!`,
-      });
-      
+      toast({ title: "Identity Anchored", description: "Welcome to Viswam Physics Academy." });
       router.replace(isAdmin ? '/admin' : '/dashboard');
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Setup Failed",
-        description: error.message || "Failed to save profile details.",
-      });
+      toast({ variant: "destructive", title: "Setup Failed", description: error.message });
       setIsSubmitting(false);
     }
   };
@@ -104,97 +90,99 @@ export default function ProfileSetupPage() {
   if (userLoading || checkingProfile) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        <Loader2 className="w-10 h-10 text-primary animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[120px]" />
-      </div>
-
-      <Card className="w-full max-w-md bg-card border border-border rounded-[2.5rem] p-8 md:p-12 space-y-8 relative z-10 backdrop-blur-xl shadow-2xl">
-        <div className="text-center space-y-2">
-          <h1 className="text-3xl font-headline font-bold text-foreground tracking-tight">
-            {step === 'name' ? 'Tell us your name' : 'Almost there'}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {step === 'name' ? 'How should we address you?' : 'Final detail to customize your experience'}
-          </p>
-        </div>
-
+    <div className="min-h-screen bg-white text-[#1a1a1a] font-body flex flex-col p-8 md:p-20 relative overflow-hidden">
+      <main className="flex-1 flex flex-col justify-center max-w-2xl">
         {step === 'name' ? (
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Account Email</Label>
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
-                <Input 
-                  value={user?.email || ""}
-                  disabled 
-                  className="h-14 pl-12 bg-secondary/50 border-border rounded-2xl text-muted-foreground cursor-not-allowed"
-                />
-              </div>
+          <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <div className="space-y-4">
+              <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.1]">What is your<br />full name?</h1>
+              <p className="text-xl text-muted-foreground font-medium">This will be used for your official certificates.</p>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Name</Label>
+            
+            <div className="space-y-6">
               <div className="relative group">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 group-focus-within:text-primary transition-colors pointer-events-none" />
-                <Input 
-                  id="name"
-                  placeholder="e.g. Rahul Sharma" 
+                <input 
+                  type="text"
+                  placeholder="Enter your name"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="h-14 pl-12 bg-secondary border-border rounded-2xl text-lg text-foreground focus:border-primary/50 transition-all"
+                  className="w-full text-2xl md:text-3xl font-bold py-4 border-b-2 border-[#eee] focus:border-primary outline-none transition-all placeholder:text-[#ccc]"
                 />
               </div>
+              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">
+                <ShieldCheck className="w-3.5 h-3.5" /> Data Anchored to Secure Hub
+              </div>
             </div>
-            <Button 
-              className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all"
-              onClick={() => setStep('nationality')}
-              disabled={!displayName}
-            >
-              Continue <ArrowRight className="w-5 h-5 ml-2" />
-            </Button>
+
+            <div className="fixed bottom-12 left-8 md:left-20 flex flex-col gap-8">
+              <div className="flex gap-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className={cn("h-1.5 w-12 rounded-full", i === 1 ? "bg-primary" : "bg-[#e5e7eb]")} />
+                ))}
+              </div>
+              <Button 
+                onClick={() => setStep('nationality')}
+                disabled={!displayName.trim()}
+                className="h-16 px-12 bg-primary hover:bg-primary/90 text-white rounded-2xl text-xl font-bold w-fit shadow-xl shadow-primary/20"
+              >
+                Next
+              </Button>
+            </div>
           </div>
         ) : (
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">What is your nationality?</Label>
+          <div className="space-y-12 animate-in fade-in slide-in-from-right-4 duration-700">
+            <div className="space-y-4">
+              <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.1]">What's your<br />nationality?</h1>
+              <p className="text-xl text-muted-foreground font-medium">Choose the nation that you reside in.</p>
+            </div>
+            
+            <div className="space-y-6 max-w-xs">
               <Select value={nationality} onValueChange={setNationality}>
-                <SelectTrigger className="h-14 bg-secondary border-border rounded-2xl text-foreground">
-                  <Globe className="w-5 h-5 mr-2 text-muted-foreground" />
-                  <SelectValue placeholder="Select nationality" />
+                <SelectTrigger className="w-full h-auto py-4 px-0 border-none text-2xl font-bold shadow-none focus:ring-0 rounded-none border-b-2 border-[#eee]">
+                  <SelectValue placeholder="Select..." />
                 </SelectTrigger>
-                <SelectContent className="bg-card border-border text-foreground">
-                  <SelectItem value="Indian">Indian</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
+                <SelectContent className="bg-white border-none shadow-2xl rounded-3xl p-2">
+                  <SelectItem value="Indian" className="text-lg font-bold py-3 px-6 rounded-2xl focus:bg-primary focus:text-white">Indian</SelectItem>
+                  <SelectItem value="Other" className="text-lg font-bold py-3 px-6 rounded-2xl focus:bg-primary focus:text-white">Other</SelectItem>
                 </SelectContent>
               </Select>
+              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">
+                <ShieldCheck className="w-3.5 h-3.5" /> Identity Records Synchronized
+              </div>
             </div>
-            <div className="flex flex-col gap-4">
-              <Button 
-                className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all"
-                onClick={handleCompleteSetup}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : 'Start Learning'}
-              </Button>
-              <Button 
-                variant="ghost" 
-                className="text-muted-foreground hover:text-foreground"
-                onClick={() => setStep('name')}
-                disabled={isSubmitting}
-              >
-                Back to Name
-              </Button>
+
+            <div className="fixed bottom-12 left-8 md:left-20 flex flex-col gap-8">
+              <div className="flex gap-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className={cn("h-1.5 w-12 rounded-full", i === 3 ? "bg-primary" : (i < 3 ? "bg-primary/40" : "bg-[#e5e7eb]"))} />
+                ))}
+              </div>
+              <div className="flex items-center gap-4">
+                <Button 
+                  onClick={handleCompleteSetup}
+                  disabled={isSubmitting || !nationality}
+                  className="h-16 px-12 bg-primary hover:bg-primary/90 text-white rounded-2xl text-xl font-bold w-fit shadow-xl shadow-primary/20 transition-all active:scale-95"
+                >
+                  {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : "Next"}
+                </Button>
+                <button onClick={() => setStep('name')} className="text-muted-foreground font-bold hover:text-foreground transition-colors">Back</button>
+              </div>
             </div>
           </div>
         )}
-      </Card>
+      </main>
+
+      <footer className="absolute top-8 right-8 text-right hidden sm:block">
+         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-40">
+           Viswam Physics Academy<br />Profile Integration Hub
+         </p>
+      </footer>
     </div>
   );
 }
