@@ -1,28 +1,29 @@
-
 'use server';
 /**
- * @fileOverview A Genkit flow that parses exam questions from PDFs or text content.
+ * @fileOverview A high-fidelity Genkit flow that strictly extracts structured assessment nodes 
+ * from documents (PDFs) or text content. Designed for the "Intel Table" system.
  */
 
 import { ai, generateWithFailover } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const QuestionSchema = z.object({
-  text: z.string().describe('The question text.'),
+  text: z.string().describe('The question text as found in the source.'),
   type: z.enum(['mcq', 'true_false', 'short_answer']).describe('The type of question.'),
-  options: z.array(z.string()).optional().describe('List of options for MCQs (exactly 4).'),
-  correctAnswer: z.string().describe('The correct answer (A, B, C, D for MCQs).'),
-  explanation: z.string().optional().describe('Brief explanation.'),
+  options: z.array(z.string()).optional().describe('List of options for MCQs (extracted strictly from source).'),
+  correctAnswer: z.string().describe('The correct answer as specified in the source.'),
+  explanation: z.string().optional().describe('Brief explanation if available in the source.'),
 });
 
 const ExamParserInputSchema = z.object({
-  content: z.string().optional().describe('Text content to parse.'),
-  pdfUri: z.string().optional().describe('PDF data URI of the old exam paper.'),
+  chapterName: z.string().describe('The designation for this assessment hub.'),
+  content: z.string().optional().describe('Text content to analyze.'),
+  pdfUri: z.string().optional().describe("A photo/PDF of a document, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:application/pdf;base64,<encoded_data>'."),
 });
 
 const ExamParserOutputSchema = z.object({
-  title: z.string().describe('Suggested title for the exam.'),
-  questions: z.array(QuestionSchema).describe('Extracted structured questions.'),
+  chapterName: z.string().describe('The confirmed title for the assessment.'),
+  questions: z.array(QuestionSchema).describe('Extracted structured questions from the source.'),
 });
 
 export type ExamParserOutput = z.infer<typeof ExamParserOutputSchema>;
@@ -41,17 +42,17 @@ const examParserFlow = ai.defineFlow(
     const result = await generateWithFailover({
       prompt: [
         {
-          text: `You are an expert academic assistant. Your task is to analyze the provided study material and extract structured test questions.
+          text: `You are an elite academic "Intel Extraction" engine. 
           
-          If a PDF is provided, process all pages.
+          TASK: Strictly analyze the provided document/text and extract structured test questions.
           
-          Rules:
-          1. For MCQs, ensure there are exactly 4 logical options.
-          2. If only 2 options exist, treat it as True/False.
-          3. Generate a clear academic title based on the content.
-          4. Ensure the output strictly matches the schema.
+          RULES:
+          1. DATA FIDELITY: You must ONLY use information provided in the source. Do not hallucinate or use external knowledge.
+          2. MCQ STRUCTURE: Ensure all options provided in the document are captured correctly.
+          3. DESIGNATION: Use the provided name: "${input.chapterName}".
+          4. COMPLETENESS: Capture all detectable questions from the source.
           
-          Content to analyze: ${input.content || ''}`
+          Source Content: ${input.content || 'See attached document node.'}`
         },
         input.pdfUri ? { media: { url: input.pdfUri, contentType: 'application/pdf' } } : null
       ].filter(Boolean),
