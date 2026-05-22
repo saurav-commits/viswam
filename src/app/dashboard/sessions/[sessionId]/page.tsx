@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, use, useEffect, useState } from 'react';
@@ -22,13 +21,15 @@ import {
   CheckCircle2,
   Calendar,
   FileVideo,
-  MessageCircleMore
+  MessageCircleMore,
+  BrainCircuit
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { AIExpertChat } from '@/components/AIExpertChat';
 
 export default function VideoWatchPage(props: { 
   params: Promise<{ sessionId: string }>,
@@ -42,6 +43,7 @@ export default function VideoWatchPage(props: {
   const { user } = useUser();
 
   const [hasTrackedView, setHasTrackedView] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   const sessionRef = useMemo(() => {
     if (!db || !sessionId) return null;
@@ -203,18 +205,23 @@ export default function VideoWatchPage(props: {
            {/* Faculty Bridge */}
            <div className="pt-4 border-t border-slate-300">
               <div className="flex items-center justify-between gap-4">
-                 <div className="flex items-center gap-4">
-                    <Avatar className="w-14 h-14 rounded-full border-2 border-white shadow-md">
-                       <AvatarFallback className="bg-slate-200 text-slate-600"><User /></AvatarFallback>
-                    </Avatar>
-                    <div className="space-y-0.5">
-                       <h4 className="font-black text-lg text-slate-900 uppercase leading-none">{sessionData.instructorName || sessionData.tutor || 'PVV SATYANARAYANA'}</h4>
-                       <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Physics Faculty</p>
+                 <div className="flex items-center justify-between gap-4 flex-1">
+                    <div className="flex items-center gap-4">
+                       <Avatar className="w-14 h-14 rounded-full border-2 border-white shadow-md">
+                          <AvatarFallback className="bg-slate-200 text-slate-600"><User /></AvatarFallback>
+                       </Avatar>
+                       <div className="space-y-0.5">
+                          <h4 className="font-black text-lg text-slate-900 uppercase leading-none">{sessionData.instructorName || sessionData.tutor || 'PVV SATYANARAYANA'}</h4>
+                          <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Physics Faculty</p>
+                       </div>
                     </div>
+                    <Button 
+                      onClick={() => setIsChatOpen(true)}
+                      className="rounded-full bg-primary text-white px-8 h-14 font-black text-sm uppercase tracking-widest shadow-xl shadow-primary/20 active:scale-95 transition-all flex items-center gap-3"
+                    >
+                       <BrainCircuit className="w-5 h-5" /> ASK DOUBT
+                    </Button>
                  </div>
-                 <Button className="rounded-full bg-slate-900 text-white px-8 h-14 font-black text-sm uppercase tracking-widest shadow-xl active:scale-95 transition-all">
-                    ASK DOUBT
-                 </Button>
               </div>
 
               {/* Course Description Node */}
@@ -226,6 +233,8 @@ export default function VideoWatchPage(props: {
            </div>
         </div>
       </main>
+
+      <AIExpertChat open={isChatOpen} onOpenChange={setIsChatOpen} />
     </div>
   );
 }

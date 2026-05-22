@@ -28,6 +28,7 @@ import { useMemo, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import { NotificationCenter } from './NotificationCenter';
 import { QuizSelector } from './QuizSelector';
+import { AIExpertChat } from './AIExpertChat';
 
 const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
@@ -238,6 +239,7 @@ export function TopNav({ title }: { title: string }) {
   const pathname = usePathname();
   const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
   const [showQuizSelector, setShowQuizSelector] = useState(false);
+  const [showAIChat, setShowAIChat] = useState(false);
 
   return (
     <>
@@ -322,24 +324,23 @@ export function TopNav({ title }: { title: string }) {
               </Link>
             </Button>
             <Button 
+              onClick={() => setShowAIChat(true)}
+              variant="ghost" 
+              size="icon" 
+              className="rounded-full bg-background text-primary hover:bg-primary hover:text-white h-11 w-11 transition-all duration-500 active:scale-95 shadow-sm"
+              title="24/7 Expert Chat"
+            >
+              <BrainCircuit className="w-5 h-5" />
+            </Button>
+            <div className="w-px h-6 bg-border mx-1 hidden sm:block" />
+            <Button 
               onClick={() => setShowQuizSelector(true)}
               variant="ghost" 
               size="icon" 
               className="rounded-full bg-background text-primary hover:bg-primary hover:text-white h-11 w-11 transition-all duration-500 active:scale-95 shadow-sm"
               title="Start Assessment"
             >
-              <BrainCircuit className="w-5 h-5" />
-            </Button>
-            <div className="w-px h-6 bg-border mx-1 hidden sm:block" />
-            <Button 
-              asChild 
-              variant="ghost" 
-              size="icon" 
-              className="rounded-full bg-background text-muted-foreground hover:bg-muted h-11 w-11 transition-all active:scale-95 shadow-sm"
-            >
-              <Link href="/dashboard/chat" title="Teacher Chat">
-                <MessageSquare className="w-5 h-5" />
-              </Link>
+              <Sparkles className="w-5 h-5" />
             </Button>
             <NotificationCenter />
           </div>
@@ -357,6 +358,7 @@ export function TopNav({ title }: { title: string }) {
         </div>
       </header>
       <QuizSelector open={showQuizSelector} onOpenChange={setShowQuizSelector} />
+      <AIExpertChat open={showAIChat} onOpenChange={setShowAIChat} />
     </>
   );
 }
