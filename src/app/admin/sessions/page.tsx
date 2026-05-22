@@ -15,7 +15,6 @@ import {
   Link2,
   PlayCircle,
   FileVideo,
-  Layers,
   UploadCloud,
   AlertCircle
 } from 'lucide-react';
@@ -150,7 +149,7 @@ export default function SessionManagementPage() {
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
@@ -301,13 +300,6 @@ export default function SessionManagementPage() {
                 </div>
               </div>
             </div>
-
-            {isSubmitting && (
-              <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 flex items-center gap-3 animate-pulse">
-                <AlertCircle className="w-4 h-4 text-primary" />
-                <p className="text-[9px] font-bold uppercase tracking-widest text-primary">Transmission Active: Secure assets are moving to durable hub</p>
-              </div>
-            )}
 
             <Button onClick={handleSave} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-102">
               {isSubmitting ? (

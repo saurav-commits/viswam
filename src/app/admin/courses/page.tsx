@@ -112,14 +112,13 @@ export default function CourseManagementPage() {
       await FirestoreService.createCourse(selectedThumb, selectedVideo, {
         ...formData,
         teacherName: formData.teacherName || user?.displayName || 'Academy Faculty',
-        price: `₹${formData.price}`
+        price: formData.price
       });
       
       toast({ title: "Curriculum Published", description: "All binary nodes secured and anchored." });
       setIsDialogOpen(false);
       resetForm();
     } catch (e: any) {
-      console.error(e);
       setAssetError(e.message);
       toast({ variant: "destructive", title: "Publish Failed", description: e.message });
     } finally {
@@ -205,7 +204,7 @@ export default function CourseManagementPage() {
                     onClick={() => router.push(`/admin/courses/${course.id}`)}
                     className="flex-1 h-12 rounded-2xl bg-secondary text-foreground hover:bg-primary hover:text-white font-black uppercase text-[10px] tracking-widest transition-all"
                   >
-                    MANAGE PLAYLIST
+                    MANAGE HUB
                   </Button>
                   <Button variant="ghost" size="icon" className="h-12 w-12 bg-destructive/10 text-destructive rounded-2xl hover:bg-destructive/20" onClick={() => handleDelete(course.id)}>
                     <Trash2 className="w-4 h-4" />

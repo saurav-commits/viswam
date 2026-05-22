@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -18,7 +17,8 @@ import {
   TrendingUp,
   BrainCircuit,
   Settings2,
-  Trash2
+  Trash2,
+  Database
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,6 @@ export default function SuperuserDashboard() {
   const db = useFirestore();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
-  
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -54,7 +53,7 @@ export default function SuperuserDashboard() {
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 bg-slate-900 rounded-3xl flex items-center justify-center shadow-xl"><ShieldCheck className="w-8 h-8 text-white" /></div>
             <div className="space-y-1">
-              <h1 className="text-3xl font-black uppercase italic tracking-tighter">Superuser Hub</h1>
+              <h1 className="text-3xl font-black uppercase italic tracking-tighter leading-none">Superuser Hub</h1>
               <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Viswam Durable Control</p>
             </div>
           </div>
@@ -70,13 +69,19 @@ export default function SuperuserDashboard() {
           </div>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
            <AdminActionCard 
               onClick={() => router.push('/admin/courses')} 
               icon={<GraduationCap />} 
               title="Curriculum" 
               description="Manage Tracks" 
               highlight 
+            />
+           <AdminActionCard 
+              onClick={() => router.push('/admin/sessions')} 
+              icon={<Video />} 
+              title="Masterclasses" 
+              description="Upload Sessions" 
             />
            <AdminActionCard 
               onClick={() => router.push('/admin/resources')} 
@@ -88,26 +93,20 @@ export default function SuperuserDashboard() {
               onClick={() => router.push('/admin/quizzes')} 
               icon={<BrainCircuit />} 
               title="Quiz Studio" 
-              description="Manual Uploads" 
-            />
-           <AdminActionCard 
-              onClick={() => router.push('/admin/exam-generator')} 
-              icon={<FileUp />} 
-              title="Exam Forge" 
-              description="PDF Assessments" 
+              description="Assessments" 
             />
            <AdminActionCard 
               onClick={() => router.push('/admin/manage')} 
-              icon={<Settings2 />} 
+              icon={<Database />} 
               title="Asset Control" 
-              description="Delete & Clean" 
+              description="Purge Hub" 
             />
         </div>
 
         <section className="pt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-           <StatCard label="Live Academy Tracks" value={courses?.length || 0} icon={<LayoutGrid />} />
-           <StatCard label="Registered Learners" value={allUsers?.length || 0} icon={<Users />} />
-           <StatCard label="Direct Doubt Nodes" value="Active" icon={<Video />} />
+           <StatCard label="Active Tracks" value={courses?.length || 0} icon={<LayoutGrid />} />
+           <StatCard label="Academy Users" value={allUsers?.length || 0} icon={<Users />} />
+           <StatCard label="System Integrity" value="Operational" icon={<ShieldCheck />} />
         </section>
       </div>
     </div>

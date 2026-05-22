@@ -40,7 +40,6 @@ export default function ResourceManagementPage() {
 
   const [formData, setFormData] = useState({ title: '', category: '', description: '' });
 
-  // Corrected collection name: studyMaterials
   const materialsQuery = useMemo(() => db ? query(collection(db, 'studyMaterials'), orderBy('uploadedAt', 'desc')) : null, [db]);
   const { data: materials, loading } = useCollection(materialsQuery);
 
@@ -54,7 +53,7 @@ export default function ResourceManagementPage() {
 
   const handleSave = async () => {
     if (!formData.title || !formData.category || !selectedFile) {
-      window.alert("Please fill all fields and select a PDF file.");
+      toast({ variant: "destructive", title: "Missing Info", description: "Complete all fields and select a PDF node." });
       return;
     }
     
@@ -68,12 +67,12 @@ export default function ResourceManagementPage() {
         type: 'pdf'
       });
       
-      toast({ title: "Note Published", description: "Metadata saved to Firestore." });
+      toast({ title: "Note Published", description: "Metadata saved to durable Firestore hub." });
       setIsDialogOpen(false);
       setSelectedFile(null);
       setFormData({ title: '', category: '', description: '' });
     } catch (e: any) {
-      window.alert("Upload Failed: " + e.message);
+      toast({ variant: "destructive", title: "Upload Failed", description: e.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -93,7 +92,7 @@ export default function ResourceManagementPage() {
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState, useRef, use } from 'react';
@@ -33,7 +32,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { collection, query, deleteDoc, doc, orderBy, where, addDoc, serverTimestamp, increment, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { uploadFileToCloudinary } from '@/lib/storage';
+import { uploadFileToCloudinary, validateVideo } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 
 export default function CourseVideoManager(props: { params: Promise<{ courseId: string }> }) {
@@ -50,11 +49,9 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
 
   const [formData, setFormData] = useState({ title: '', description: '', orderIndex: '0', youtubeUrl: '' });
 
-  // 1. Fetch Parent Course Data
   const courseRef = useMemo(() => db && courseId ? doc(db, 'courses', courseId) : null, [db, courseId]);
   const { data: course } = useDoc(courseRef);
 
-  // 2. Fetch Linked Videos
   const videosQuery = useMemo(() => {
     if (!db || !courseId) return null;
     return query(collection(db, 'course_videos'), where('courseId', '==', courseId), orderBy('orderIndex', 'asc'));
@@ -83,6 +80,7 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
       let finalUrl = formData.youtubeUrl;
 
       if (uploadType === 'file' && selectedFile) {
+        validateVideo(selectedFile);
         toast({ title: "Uploading Masterclass", description: "Transferring assets to Cloudinary durable hub..." });
         finalUrl = await uploadFileToCloudinary(selectedFile, 'course_videos');
       }
