@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -19,7 +20,8 @@ import {
   MonitorPlay,
   Filter,
   FileVideo,
-  ChevronRight
+  ChevronRight,
+  CheckCircle2
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
