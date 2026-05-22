@@ -1,3 +1,4 @@
+
 "use client";
 
 import { use, useEffect, useState, useMemo } from 'react';
@@ -12,12 +13,10 @@ import {
   CheckCircle2, 
   XCircle,
   Trophy,
-  BrainCircuit,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Progress } from '@/components/ui/progress';
 
 export default function QuizPlayerPage(props: { params: Promise<{ quizId: string }> }) {
   const router = useRouter();
@@ -157,6 +156,12 @@ export default function QuizPlayerPage(props: { params: Promise<{ quizId: string
             const isCorrect = opt === currentQuestion.correctAnswer;
             const showResult = selectedOption !== null;
 
+            // Logic: 
+            // If selected: GREEN if right, RED if wrong.
+            // If NOT selected: GREEN if it was the correct answer and student picked wrong.
+            const shouldBeGreen = showResult && isCorrect;
+            const shouldBeRed = showResult && isSelected && !isCorrect;
+
             return (
               <button
                 key={opt}
@@ -165,17 +170,21 @@ export default function QuizPlayerPage(props: { params: Promise<{ quizId: string
                 className={cn(
                   "w-full p-5 md:p-6 rounded-2xl border-none text-left transition-all flex items-center gap-5 group relative",
                   !showResult ? "bg-white/50 hover:bg-white shadow-sm active:scale-[0.99]" : 
-                  (isCorrect ? "bg-green-500 text-white shadow-xl" : 
-                  (isSelected ? "bg-red-500 text-white shadow-xl" : "bg-white/30 opacity-40"))
+                  (shouldBeGreen ? "bg-green-500 text-white shadow-xl scale-[1.02]" : 
+                  (shouldBeRed ? "bg-red-500 text-white shadow-xl" : "bg-white/30 opacity-40"))
                 )}
               >
                 <div className={cn(
                   "w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors",
                   !showResult ? "border-muted-foreground/30" : "border-transparent bg-white/20"
                 )}>
-                  {showResult && (isCorrect ? <CheckCircle2 className="w-4 h-4" /> : (isSelected ? <XCircle className="w-4 h-4" /> : null))}
+                  {showResult && (shouldBeGreen ? <CheckCircle2 className="w-4 h-4" /> : (shouldBeRed ? <XCircle className="w-4 h-4" /> : null))}
                 </div>
                 <span className="font-bold text-lg md:text-xl tracking-tight leading-tight">{opt}</span>
+                
+                {shouldBeGreen && isSelected && (
+                  <span className="absolute right-6 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full">Correct</span>
+                )}
               </button>
             );
           })}
@@ -199,10 +208,10 @@ export default function QuizPlayerPage(props: { params: Promise<{ quizId: string
             {isSubmitting ? (
               <Loader2 className="w-6 h-6 animate-spin" />
             ) : (
-              <>
-                <ArrowRight className="w-7 h-7 bg-white text-primary rounded-full p-1 ml-auto" />
-                <span className="sr-only">Next</span>
-              </>
+              <div className="flex items-center justify-center gap-3 font-black uppercase tracking-widest text-sm">
+                <span>{currentIdx === questions.length - 1 ? 'Finish Assessment' : 'Next Question'}</span>
+                <ArrowRight className="w-7 h-7 bg-white text-primary rounded-full p-1" />
+              </div>
             )}
           </button>
         </div>
