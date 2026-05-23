@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo } from 'react';
@@ -5,7 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-import { ArrowRight, Chrome, GraduationCap } from 'lucide-react';
+import { ArrowRight, Chrome, GraduationCap, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser, useFirestore, useDoc } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
