@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, useUser } from '@/firebase';
+import { useUser, useFirestore, useCollection } from '@/firebase';
 import { 
   ArrowLeft, 
   Megaphone, 
@@ -17,7 +17,9 @@ import {
   Info,
   CheckCircle2,
   Trash2,
-  BellRing
+  BellRing,
+  Inbox,
+  Trash
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -31,7 +33,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { collection, addDoc, serverTimestamp, query, orderBy, limit, deleteDoc, doc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, query, orderBy, limit, deleteDoc, doc, writeBatch, getDocs } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -42,6 +44,7 @@ export default function AdminNotificationHub() {
   const { toast } = useToast();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
   const [targetType, setTargetType] = useState<'all' | 'role' | 'individual'>('all');
   
   const [formData, setFormData] = useState({
@@ -54,7 +57,7 @@ export default function AdminNotificationHub() {
 
   const recentNotifsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'notifications'), orderBy('timestamp', 'desc'), limit(10));
+    return query(collection(db, 'notifications'), orderBy('timestamp', 'desc'), limit(15));
   }, [db]);
 
   const { data: recentNotifs, loading: loadingNotifs } = useCollection(recentNotifsQuery);
@@ -95,11 +98,30 @@ export default function AdminNotificationHub() {
     toast({ title: "Record Purged" });
   };
 
+  const handleClearAll = async () => {
+    if (!db || !recentNotifs || recentNotifs.length === 0) return;
+    if (!confirm('Permanently purge all recent transmission records from this hub?')) return;
+
+    setIsClearing(true);
+    try {
+      const batch = writeBatch(db);
+      recentNotifs.forEach(notif => {
+        batch.delete(doc(db, 'notifications', notif.id));
+      });
+      await batch.commit();
+      toast({ title: "Hub Synchronized", description: "Transmission log has been wiped." });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Sync Failed", description: e.message });
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted shadow-sm">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
@@ -218,16 +240,36 @@ export default function AdminNotificationHub() {
 
         {/* History Area */}
         <div className="lg:col-span-5 space-y-6">
-           <div className="flex items-center gap-3 px-2">
-              <Clock className="w-4 h-4 text-primary" />
-              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Recent Transmissions</h3>
+           <div className="flex items-center justify-between px-2">
+              <div className="flex items-center gap-3">
+                <Clock className="w-4 h-4 text-primary" />
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Recent Transmissions</h3>
+              </div>
+              {recentNotifs && recentNotifs.length > 0 && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={handleClearAll}
+                  disabled={isClearing}
+                  className="h-8 px-4 rounded-full text-[9px] font-black uppercase tracking-widest text-destructive hover:bg-destructive/10"
+                >
+                  {isClearing ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Trash className="w-3 h-3 mr-1" />}
+                  Clear Log
+                </Button>
+              )}
            </div>
 
            <div className="space-y-3">
               {loadingNotifs ? (
                 [1,2,3].map(i => <div key={i} className="h-24 bg-secondary rounded-3xl animate-pulse" />)
-              ) : recentNotifs?.length === 0 ? (
-                <div className="py-20 text-center opacity-30 italic text-sm">No recent communications anchored.</div>
+              ) : !recentNotifs || recentNotifs.length === 0 ? (
+                <div className="py-32 text-center space-y-6 opacity-20 bg-secondary/30 rounded-[3rem] border-2 border-dashed border-border">
+                  <Inbox className="w-16 h-16 mx-auto" />
+                  <div className="space-y-1">
+                    <p className="text-xl font-black uppercase italic tracking-tighter">Log Clear</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest">No recent communications anchored.</p>
+                  </div>
+                </div>
               ) : (
                 recentNotifs?.map((notif: any) => (
                   <Card key={notif.id} className="p-6 bg-card border-none rounded-[2rem] shadow-sm group hover:shadow-md transition-all relative overflow-hidden">
@@ -253,6 +295,7 @@ export default function AdminNotificationHub() {
                         size="icon" 
                         onClick={() => handleDelete(notif.id)}
                         className="h-9 w-9 bg-destructive/5 text-destructive rounded-lg hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                        title="Purge Record"
                        >
                           <Trash2 className="w-4 h-4" />
                        </Button>
