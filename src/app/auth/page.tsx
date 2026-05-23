@@ -26,7 +26,7 @@ import {
   signInWithPopup,
   User as FirebaseUser
 } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, getDoc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { rateLimiter, sanitizeInput } from '@/lib/security';
@@ -53,24 +53,27 @@ export default function AuthPage() {
       const userSnap = await getDoc(userRef);
       existingData = userSnap.data();
     } catch (e) {
-      console.warn("Could not fetch existing profile data.");
+      console.warn("Durable hub pre-fetch failed.");
     }
 
     if (existingData?.banned) {
-      throw new Error("This account has been sanctioned for policy violations.");
+      throw new Error("This node has been sanctioned for policy violations.");
     }
 
     const finalName = sanitizeInput(name || existingData?.displayName || user.displayName || 'Student');
 
+    // Merge logic: ensure role persists if pre-authorized
+    const finalRole = existingData?.role || 'student';
+
     await setDoc(userRef, {
       uid: user.uid,
-      email: user.email || '',
+      email: user.email?.toLowerCase() || '',
       displayName: finalName,
-      role: existingData?.role || 'student',
+      role: finalRole,
       approved: existingData?.approved ?? true,
       banned: existingData?.banned ?? false,
       themePreference: existingData?.themePreference || 'system',
-      createdAt: existingData?.createdAt || serverTimestamp(),
+      teacherDashboardAccess: finalRole === 'teacher' || finalRole === 'admin' || finalRole === 'superadmin',
       lastLoginAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     }, { merge: true });
@@ -85,8 +88,10 @@ export default function AuthPage() {
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
-      await syncUserProfile(result.user);
-      router.replace('/dashboard');
+      const existing = await syncUserProfile(result.user);
+      
+      const role = existing?.role || 'student';
+      router.replace((role === 'admin' || role === 'teacher' || role === 'superadmin') ? '/admin' : '/dashboard');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
       setIsLoading(false);
@@ -106,18 +111,20 @@ export default function AuthPage() {
     setIsLoading(true);
     try {
       if (authMode === 'login') {
-        const result = await signInWithEmailAndPassword(auth, email, password);
-        await syncUserProfile(result.user);
-        router.replace('/dashboard');
+        const result = await signInWithEmailAndPassword(auth, email.toLowerCase(), password);
+        const existing = await syncUserProfile(result.user);
+        
+        const role = existing?.role || 'student';
+        router.replace((role === 'admin' || role === 'teacher' || role === 'superadmin') ? '/admin' : '/dashboard');
       } else if (authMode === 'signup') {
-        const result = await createUserWithEmailAndPassword(auth, email, password);
+        const result = await createUserWithEmailAndPassword(auth, email.toLowerCase(), password);
         if (result.user && displayName) {
           await updateProfile(result.user, { displayName: sanitizeInput(displayName) });
         }
         await syncUserProfile(result.user, displayName);
         router.replace('/auth/setup');
       } else {
-        await sendPasswordResetEmail(auth, email);
+        await sendPasswordResetEmail(auth, email.toLowerCase());
         toast({ title: "Reset Node Transmitted", description: "Check your email for recovery instructions." });
         setAuthMode('login');
       }

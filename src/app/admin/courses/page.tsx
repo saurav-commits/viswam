@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { 
@@ -17,7 +17,8 @@ import {
   Video,
   BookOpen,
   DollarSign,
-  XCircle
+  XCircle,
+  AlertTriangle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -30,7 +31,7 @@ import {
   DialogTitle,
   DialogDescription
 } from '@/components/ui/dialog';
-import { collection, query, deleteDoc, doc, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, deleteDoc, doc, orderBy, addDoc, serverTimestamp, getDocs, where, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { uploadFileToCloudinary, validateImage, validateVideo } from '@/lib/storage';
 import { cn } from '@/lib/utils';
@@ -48,7 +49,6 @@ export default function CourseManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [assetError, setAssetError] = useState<string | null>(null);
   
   const [selectedThumb, setSelectedThumb] = useState<File | null>(null);
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
@@ -78,7 +78,6 @@ export default function CourseManagementPage() {
       return;
     }
     
-    setIsDialogOpen(false);
     setIsSubmitting(true);
     const { dismiss } = toast({ 
       title: "Anchoring Curriculum...", 
@@ -103,7 +102,7 @@ export default function CourseManagementPage() {
         thumbnailUrl,
         previewVideoUrl,
         price: formData.price.startsWith('₹') ? formData.price : `₹${formData.price}`,
-        teacherName: formData.teacherName || user.displayName || 'Faculty Node',
+        teacherName: formData.teacherName || user.displayName || 'Academy Faculty',
         createdAt: serverTimestamp(),
         createdBy: user.uid,
         totalVideos: 0,
@@ -115,6 +114,7 @@ export default function CourseManagementPage() {
       
       dismiss();
       toast({ title: "Curriculum Published", description: "Track is now live and anchored to Firestore." });
+      setIsDialogOpen(false);
       resetForm();
     } catch (e: any) {
       dismiss();
@@ -128,14 +128,23 @@ export default function CourseManagementPage() {
     setFormData({ courseName: '', genre: 'Science', description: '', teacherName: '', price: '2500' });
     setSelectedThumb(null);
     setSelectedVideo(null);
-    setAssetError(null);
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Permanently remove this track from durable hub?')) return;
+    if (!db || !confirm('Permanently remove this track and all associated lectures?')) return;
+    
     try {
-      await deleteDoc(doc(db, 'courses', id));
-      toast({ title: "Track Purged" });
+      const batch = writeBatch(db);
+      
+      // 1. Find related videos
+      const videoSnap = await getDocs(query(collection(db, 'course_videos'), where('courseId', '==', id)));
+      videoSnap.forEach(v => batch.delete(doc(db, 'course_videos', v.id)));
+      
+      // 2. Delete the course itself
+      batch.delete(doc(db, 'courses', id));
+      
+      await batch.commit();
+      toast({ title: "Track Purged", description: "Course and related lecture nodes removed." });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     }
@@ -188,9 +197,9 @@ export default function CourseManagementPage() {
                    </div>
                 </div>
                 
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-2xl font-black uppercase italic leading-none truncate">{course.courseName}</h3>
-                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2">By {course.teacherName}</p>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2 truncate">By {course.teacherName}</p>
                 </div>
 
                 <div className="flex items-center gap-4 text-xs font-black text-muted-foreground">
@@ -221,7 +230,7 @@ export default function CourseManagementPage() {
               <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge New Curriculum Node</DialogTitle>
               {isSubmitting && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
             </div>
-            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Persistence ensured via durable Firestore hubs.</DialogDescription>
+            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Durable Firestore persistence enabled.</DialogDescription>
           </div>
           
           <div className="space-y-6">
@@ -241,9 +250,9 @@ export default function CourseManagementPage() {
                  {selectedThumb ? (
                    <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" alt="Selected" />
                  ) : (
-                   <div className="text-center">
+                   <div className="text-center px-4">
                       <Camera className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
-                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-4">Select Course Cover Art</p>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select Course Cover Art</p>
                    </div>
                  )}
               </div>
@@ -266,9 +275,9 @@ export default function CourseManagementPage() {
                       <p className="text-[9px] font-black uppercase text-green-600 truncate max-w-[150px]">{selectedVideo.name}</p>
                    </div>
                  ) : (
-                   <div className="text-center">
+                   <div className="text-center px-4">
                       <Video className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
-                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-4">Upload Preview Module</p>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upload Preview Module</p>
                    </div>
                  )}
               </div>

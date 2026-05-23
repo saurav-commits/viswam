@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -9,7 +10,10 @@ import {
   orderBy, 
   doc, 
   updateDoc,
-  where
+  where,
+  setDoc,
+  serverTimestamp,
+  getDocs
 } from 'firebase/firestore';
 import { 
   ArrowLeft, 
@@ -24,7 +28,11 @@ import {
   Loader2,
   Lock,
   Unlock,
-  UserPlus
+  UserPlus,
+  Mail,
+  Plus,
+  CheckCircle2,
+  X
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,6 +44,14 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
+import { 
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogClose
+} from "@/components/ui/dialog";
 import { 
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +70,9 @@ export default function UserManagementPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [isAddTeacherOpen, setIsAddTeacherOpen] = useState(false);
+  const [isSubmittingTeacher, setIsSubmittingTeacher] = useState(false);
+  const [newTeacher, setNewTeacher] = useState({ email: '', username: '' });
 
   // Check if current user is superadmin
   const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
@@ -68,9 +87,10 @@ export default function UserManagementPage() {
 
   useEffect(() => {
     if (!authLoading && !profileLoading && currentUserProfile) {
-      if ((currentUserProfile as any).role !== 'superadmin') {
+      const role = (currentUserProfile as any).role;
+      if (role !== 'superadmin' && role !== 'admin') {
         router.replace('/admin');
-        toast({ variant: "destructive", title: "Access Denied", description: "Superadmin privileges required." });
+        toast({ variant: "destructive", title: "Access Denied", description: "Identity Hub restricted." });
       }
     }
   }, [currentUserProfile, profileLoading, authLoading, router, toast]);
@@ -88,10 +108,54 @@ export default function UserManagementPage() {
   const handleUpdateRole = async (userId: string, newRole: string) => {
     if (!db) return;
     try {
-      await updateDoc(doc(db, 'users', userId), { role: newRole });
-      toast({ title: "Role Updated", description: `User is now a ${newRole}.` });
+      await updateDoc(doc(db, 'users', userId), { 
+        role: newRole,
+        teacherDashboardAccess: newRole === 'teacher' || newRole === 'admin' || newRole === 'superadmin'
+      });
+      toast({ title: "Role Updated", description: `User role transitioned to ${newRole}.` });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
+    }
+  };
+
+  const handleAddTeacher = async () => {
+    if (!db || !newTeacher.email || !newTeacher.username) return;
+    
+    setIsSubmittingTeacher(true);
+    try {
+      // Check if user already exists
+      const q = query(collection(db, 'users'), where('email', '==', newTeacher.email.toLowerCase()));
+      const snap = await getDocs(q);
+      
+      if (!snap.empty) {
+        // Just update existing user
+        const userId = snap.docs[0].id;
+        await updateDoc(doc(db, 'users', userId), {
+          role: 'teacher',
+          teacherDashboardAccess: true
+        });
+      } else {
+        // Create pre-authorized profile node
+        const tempId = `temp_${Date.now()}`;
+        await setDoc(doc(db, 'users', tempId), {
+          email: newTeacher.email.toLowerCase(),
+          username: newTeacher.username.toLowerCase(),
+          role: 'teacher',
+          approved: true,
+          banned: false,
+          teacherDashboardAccess: true,
+          createdAt: serverTimestamp(),
+          isPreAuthorized: true
+        });
+      }
+
+      toast({ title: "Faculty Authorized", description: `${newTeacher.username} has been added to the academy.` });
+      setIsAddTeacherOpen(false);
+      setNewTeacher({ email: '', username: '' });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Sync Failed", description: e.message });
+    } finally {
+      setIsSubmittingTeacher(false);
     }
   };
 
@@ -100,7 +164,7 @@ export default function UserManagementPage() {
     try {
       await updateDoc(doc(db, 'users', userId), { banned: !currentStatus });
       toast({ 
-        title: !currentStatus ? "User Banned" : "User Restored", 
+        title: !currentStatus ? "User Sanctioned" : "User Restored", 
         description: !currentStatus ? "Access revoked immediately." : "Access granted." 
       });
     } catch (e: any) {
@@ -124,8 +188,8 @@ export default function UserManagementPage() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
-            <h1 className="text-3xl font-black italic uppercase tracking-tighter">Identity Core</h1>
-            <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">RBAC Command Center</p>
+            <h1 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Identity Hub</h1>
+            <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Authorized RBAC Management</p>
           </div>
         </div>
 
@@ -139,27 +203,45 @@ export default function UserManagementPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="h-12 w-full sm:w-40 bg-secondary border-none rounded-2xl font-bold">
-              <SelectValue placeholder="All Roles" />
-            </SelectTrigger>
-            <SelectContent className="bg-card rounded-2xl border-border">
-              <SelectItem value="all">All Roles</SelectItem>
-              <SelectItem value="student">Students</SelectItem>
-              <SelectItem value="teacher">Teachers</SelectItem>
-              <SelectItem value="admin">Admins</SelectItem>
-              <SelectItem value="superadmin">Superadmins</SelectItem>
-            </SelectContent>
-          </Select>
+          <Button onClick={() => setIsAddTeacherOpen(true)} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-xl shadow-primary/20 hover:scale-105 transition-all">
+            <UserPlus className="w-4 h-4 mr-2" /> ADD TEACHER
+          </Button>
         </div>
       </header>
 
       <main className="max-w-[1400px] mx-auto px-6 mt-12">
+        <div className="mb-8 flex gap-2 overflow-x-auto no-scrollbar pb-2">
+           <Badge 
+            onClick={() => setRoleFilter('all')} 
+            className={cn("cursor-pointer px-6 py-2 rounded-full font-black uppercase text-[9px] tracking-widest border-none transition-all", roleFilter === 'all' ? "bg-primary text-white" : "bg-secondary text-muted-foreground")}
+           >
+             All Nodes
+           </Badge>
+           <Badge 
+            onClick={() => setRoleFilter('student')} 
+            className={cn("cursor-pointer px-6 py-2 rounded-full font-black uppercase text-[9px] tracking-widest border-none transition-all", roleFilter === 'student' ? "bg-primary text-white" : "bg-secondary text-muted-foreground")}
+           >
+             Students
+           </Badge>
+           <Badge 
+            onClick={() => setRoleFilter('teacher')} 
+            className={cn("cursor-pointer px-6 py-2 rounded-full font-black uppercase text-[9px] tracking-widest border-none transition-all", roleFilter === 'teacher' ? "bg-primary text-white" : "bg-secondary text-muted-foreground")}
+           >
+             Faculty
+           </Badge>
+           <Badge 
+            onClick={() => setRoleFilter('admin')} 
+            className={cn("cursor-pointer px-6 py-2 rounded-full font-black uppercase text-[9px] tracking-widest border-none transition-all", roleFilter === 'admin' ? "bg-primary text-white" : "bg-secondary text-muted-foreground")}
+           >
+             Admins
+           </Badge>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredUsers.map((u: any) => (
             <Card key={u.id} className={cn(
-              "border-none rounded-[2.5rem] bg-card p-8 space-y-6 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden",
-              u.banned && "opacity-60 grayscale"
+              "border-none rounded-[2.5rem] bg-card p-8 space-y-6 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden border border-border/50",
+              u.banned && "opacity-60 grayscale bg-muted/20"
             )}>
               <div className="flex justify-between items-start">
                  <div className="w-14 h-14 rounded-2xl bg-secondary flex items-center justify-center shadow-inner overflow-hidden">
@@ -179,13 +261,13 @@ export default function UserManagementPage() {
                      {u.role}
                    </Badge>
                    {u.banned && (
-                     <Badge className="bg-destructive text-white text-[8px] font-black uppercase">Banned</Badge>
+                     <Badge className="bg-destructive text-white text-[8px] font-black uppercase">Sanctioned</Badge>
                    )}
                  </div>
               </div>
 
-              <div>
-                <h3 className="text-xl font-black uppercase italic leading-none truncate">{u.displayName || 'Anonymous'}</h3>
+              <div className="min-w-0">
+                <h3 className="text-xl font-black uppercase italic leading-none truncate">{u.displayName || u.username || 'Anonymous'}</h3>
                 <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1.5 truncate">{u.email}</p>
               </div>
 
@@ -200,7 +282,6 @@ export default function UserManagementPage() {
                     <DropdownMenuItem onClick={() => handleUpdateRole(u.id, 'student')}>Student Node</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleUpdateRole(u.id, 'teacher')}>Faculty Node</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleUpdateRole(u.id, 'admin')}>Admin Node</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleUpdateRole(u.id, 'superadmin')} className="text-red-500 font-bold">Superadmin</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
 
@@ -227,6 +308,54 @@ export default function UserManagementPage() {
           </div>
         )}
       </main>
+
+      <Dialog open={isAddTeacherOpen} onOpenChange={setIsAddTeacherOpen}>
+        <DialogContent className="max-w-md rounded-[3rem] p-10 outline-none gap-8 shadow-2xl border-none">
+          <div className="flex justify-between items-start">
+             <div className="space-y-1">
+                <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Forge Faculty Node</DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Authorize new instructor identity</DialogDescription>
+             </div>
+             <DialogClose className="w-10 h-10 bg-secondary rounded-full flex items-center justify-center">
+                <X className="w-4 h-4" />
+             </DialogClose>
+          </div>
+
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Instructor Email</label>
+              <div className="relative group">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <Input 
+                  placeholder="faculty@viswam.edu"
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12"
+                  value={newTeacher.email}
+                  onChange={(e) => setNewTeacher({...newTeacher, email: e.target.value})}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty Alias (Username)</label>
+              <Input 
+                placeholder="e.g. physics_pro"
+                className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
+                value={newTeacher.username}
+                onChange={(e) => setNewTeacher({...newTeacher, username: e.target.value})}
+              />
+            </div>
+
+            <Button 
+              onClick={handleAddTeacher}
+              disabled={isSubmittingTeacher || !newTeacher.email || !newTeacher.username}
+              className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-[1.02]"
+            >
+              {isSubmittingTeacher ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <CheckCircle2 className="w-5 h-5 mr-2" />}
+              {isSubmittingTeacher ? "ANCHORING..." : "COMMIT FACULTY NODE"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

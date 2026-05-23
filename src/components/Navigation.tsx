@@ -1,8 +1,9 @@
+
 "use client";
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { 
   LayoutDashboard, 
@@ -46,6 +47,7 @@ const navItems = [
 
 export function SidebarNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { user } = useUser();
   const db = useFirestore();
   const auth = useAuth();
@@ -60,11 +62,12 @@ export function SidebarNav() {
   const handleSignOut = async () => {
     if (auth) {
       await signOut(auth);
+      router.push('/auth');
     }
   };
 
   const userData = profile as any;
-  const displayName = userData?.displayName || user?.displayName || 'Student';
+  const displayName = userData?.displayName || userData?.username || user?.displayName || 'Student';
   const role = userData?.role || 'student';
   const isAdmin = role === 'admin' || role === 'superadmin' || role === 'teacher';
 
@@ -196,7 +199,7 @@ export function MobileNav() {
   const { data: profile } = useDoc(profileRef);
 
   const userData = profile as any;
-  const firstName = userData?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Profile';
+  const firstName = userData?.displayName?.split(' ')[0] || userData?.username?.split(' ')[0] || 'Profile';
   const role = userData?.role || 'student';
   const isAdmin = role === 'admin' || role === 'superadmin' || role === 'teacher';
   
@@ -334,7 +337,7 @@ export function TopNav({ title }: { title: string }) {
           </Sheet>
           <div className="space-y-1">
              <h2 className="text-2xl md:text-4xl font-headline font-black tracking-tighter text-foreground italic uppercase truncate max-w-[200px] md:max-w-none leading-none">{title}</h2>
-             <p className="hidden md:block text-[9px] text-primary font-black uppercase tracking-[0.4em] opacity-60">Viswam RBAC Protocol v2.0</p>
+             <p className="hidden md:block text-[9px] text-primary font-black uppercase tracking-[0.4em] opacity-60">Authorized Protocol v2.0</p>
           </div>
         </div>
 
