@@ -25,6 +25,7 @@ export default function GreetPage() {
   const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
   useEffect(() => {
+    // REDIRECTION PROTOCOL
     if (!authLoading && !profileLoading && user && profile) {
       const role = (profile as any).role || 'student';
       const isBanned = (profile as any).banned || false;
@@ -34,6 +35,7 @@ export default function GreetPage() {
         return;
       }
 
+      // Automatically branch based on database role
       if (role === 'admin' || role === 'superadmin' || role === 'teacher') {
         router.replace('/admin');
       } else {
@@ -55,7 +57,7 @@ export default function GreetPage() {
       if (!userSnap.exists()) {
         await setDoc(userRef, {
           uid: firebaseUser.uid,
-          email: firebaseUser.email || '',
+          email: firebaseUser.email?.toLowerCase() || '',
           displayName: firebaseUser.displayName || 'Student',
           photoUrl: firebaseUser.photoURL || '',
           role: 'student',
@@ -68,7 +70,7 @@ export default function GreetPage() {
         await setDoc(userRef, { lastLoginAt: serverTimestamp() }, { merge: true });
       }
 
-      router.replace('/dashboard');
+      // Redirection is handled by the useEffect above once profile loads
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -78,8 +80,13 @@ export default function GreetPage() {
     }
   };
 
-  if ((user && !authLoading) || authLoading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+  if (authLoading || (user && profileLoading)) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
+        <Loader2 className="w-12 h-12 animate-spin text-primary" />
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse">Establishing Identity Link</p>
+      </div>
+    );
   }
 
   return (
@@ -113,7 +120,6 @@ export default function GreetPage() {
             className="object-contain relative z-10 transition-opacity duration-300" 
             priority
             unoptimized
-            data-ai-hint="science emblem"
           />
         </div>
 
@@ -131,14 +137,14 @@ export default function GreetPage() {
             <Link href="/auth" className="block w-full">
               <Button className="w-full h-14 rounded-full bg-primary text-white font-black uppercase tracking-widest text-[10px] md:text-xs hover:bg-primary/90 transition-all flex items-center justify-center gap-3 shadow-2xl shadow-primary/20 group">
                 <GraduationCap className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
-                Student Login <ArrowRight className="w-3 h-3 md:w-4 md:h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                Login to Hub <ArrowRight className="w-3 h-3 md:w-4 md:h-4 ml-1 group-hover:translate-x-1 transition-transform" />
               </Button>
             </Link>
           </div>
           
           <div className="space-y-3 pt-4">
             <p className="text-[9px] md:text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
-              Secured by <span className="text-primary">Viswam Durable Hub</span>
+              Secured by <span className="text-primary">Viswam Durable Hub v2.0</span>
             </p>
           </div>
         </div>

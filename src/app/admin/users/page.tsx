@@ -74,10 +74,11 @@ export default function UserManagementPage() {
   const [isSubmittingTeacher, setIsSubmittingTeacher] = useState(false);
   const [newTeacher, setNewTeacher] = useState({ email: '', username: '' });
 
-  // Check if current user is superadmin
+  // 1. Durable User Profile Link
   const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
   const { data: currentUserProfile, loading: profileLoading } = useDoc(profileRef);
 
+  // 2. Full Academy Directory listener
   const usersQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'users'), orderBy('createdAt', 'desc'));
@@ -88,9 +89,9 @@ export default function UserManagementPage() {
   useEffect(() => {
     if (!authLoading && !profileLoading && currentUserProfile) {
       const role = (currentUserProfile as any).role;
-      if (role !== 'superadmin' && role !== 'admin') {
-        router.replace('/admin');
-        toast({ variant: "destructive", title: "Access Denied", description: "Identity Hub restricted." });
+      if (role !== 'superadmin' && role !== 'admin' && role !== 'teacher') {
+        router.replace('/dashboard');
+        toast({ variant: "destructive", title: "Access Denied", description: "Identity Hub restricted to personnel nodes." });
       }
     }
   }, [currentUserProfile, profileLoading, authLoading, router, toast]);
@@ -98,7 +99,7 @@ export default function UserManagementPage() {
   const filteredUsers = useMemo(() => {
     if (!allUsers) return [];
     return allUsers.filter((u: any) => {
-      const matchSearch = (u.displayName || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+      const matchSearch = (u.displayName || u.username || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
                           (u.email || '').toLowerCase().includes(searchQuery.toLowerCase());
       const matchRole = roleFilter === 'all' || u.role === roleFilter;
       return matchSearch && matchRole;
@@ -112,7 +113,7 @@ export default function UserManagementPage() {
         role: newRole,
         teacherDashboardAccess: newRole === 'teacher' || newRole === 'admin' || newRole === 'superadmin'
       });
-      toast({ title: "Role Updated", description: `User role transitioned to ${newRole}.` });
+      toast({ title: "Role Updated", description: `User role transitioned to ${newRole} node.` });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     }
@@ -123,20 +124,19 @@ export default function UserManagementPage() {
     
     setIsSubmittingTeacher(true);
     try {
-      // Check if user already exists
+      // Check for collision in identity hub
       const q = query(collection(db, 'users'), where('email', '==', newTeacher.email.toLowerCase()));
       const snap = await getDocs(q);
       
       if (!snap.empty) {
-        // Just update existing user
         const userId = snap.docs[0].id;
         await updateDoc(doc(db, 'users', userId), {
           role: 'teacher',
           teacherDashboardAccess: true
         });
       } else {
-        // Create pre-authorized profile node
-        const tempId = `temp_${Date.now()}`;
+        // Pre-authorize future node
+        const tempId = `auth_${Date.now()}`;
         await setDoc(doc(db, 'users', tempId), {
           email: newTeacher.email.toLowerCase(),
           username: newTeacher.username.toLowerCase(),
@@ -149,7 +149,7 @@ export default function UserManagementPage() {
         });
       }
 
-      toast({ title: "Faculty Authorized", description: `${newTeacher.username} has been added to the academy.` });
+      toast({ title: "Faculty Authorized", description: `${newTeacher.username} can now sign in via Google.` });
       setIsAddTeacherOpen(false);
       setNewTeacher({ email: '', username: '' });
     } catch (e: any) {
@@ -164,8 +164,8 @@ export default function UserManagementPage() {
     try {
       await updateDoc(doc(db, 'users', userId), { banned: !currentStatus });
       toast({ 
-        title: !currentStatus ? "User Sanctioned" : "User Restored", 
-        description: !currentStatus ? "Access revoked immediately." : "Access granted." 
+        title: !currentStatus ? "Identity Sanctioned" : "Identity Restored", 
+        description: !currentStatus ? "Revoked node access." : "Restored node access." 
       });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
@@ -174,8 +174,9 @@ export default function UserManagementPage() {
 
   if (authLoading || profileLoading || usersLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Scanning Identity Directory</p>
       </div>
     );
   }
@@ -197,7 +198,7 @@ export default function UserManagementPage() {
           <div className="relative group w-full sm:w-64">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
             <Input 
-              placeholder="Scan identities..." 
+              placeholder="Scan identity nodes..." 
               className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -246,7 +247,7 @@ export default function UserManagementPage() {
               <div className="flex justify-between items-start">
                  <div className="w-14 h-14 rounded-2xl bg-secondary flex items-center justify-center shadow-inner overflow-hidden">
                     {u.photoUrl ? (
-                      <img src={u.photoUrl} className="w-full h-full object-cover" />
+                      <img src={u.photoUrl} className="w-full h-full object-cover" alt="Profile" />
                     ) : (
                       <Users className="w-7 h-7 text-muted-foreground" />
                     )}
@@ -267,7 +268,7 @@ export default function UserManagementPage() {
               </div>
 
               <div className="min-w-0">
-                <h3 className="text-xl font-black uppercase italic leading-none truncate">{u.displayName || u.username || 'Anonymous'}</h3>
+                <h3 className="text-xl font-black uppercase italic leading-none truncate">{u.displayName || u.username || 'Uninitialized'}</h3>
                 <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1.5 truncate">{u.email}</p>
               </div>
 
@@ -304,7 +305,7 @@ export default function UserManagementPage() {
         {filteredUsers.length === 0 && (
           <div className="py-40 text-center opacity-30 flex flex-col items-center gap-4">
              <ShieldAlert className="w-20 h-20" />
-             <p className="text-2xl font-black italic uppercase tracking-tighter">No Identities Found</p>
+             <p className="text-2xl font-black italic uppercase tracking-tighter">No Identities Detected</p>
           </div>
         )}
       </main>
@@ -338,7 +339,7 @@ export default function UserManagementPage() {
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty Alias (Username)</label>
               <Input 
-                placeholder="e.g. physics_pro"
+                placeholder="e.g. physics_expert"
                 className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
                 value={newTeacher.username}
                 onChange={(e) => setNewTeacher({...newTeacher, username: e.target.value})}

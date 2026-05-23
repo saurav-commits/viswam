@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -30,8 +31,6 @@ import { DailyQuiz } from '@/components/DailyQuiz';
 import { QuizSelector } from '@/components/QuizSelector';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
-
 function DashboardContent() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
@@ -43,7 +42,7 @@ function DashboardContent() {
   const [mounted, setMounted] = useState(false);
   const [showQuizSelector, setShowQuizSelector] = useState(false);
 
-  // Optimized Durable Real-time Listeners
+  // 1. Durable Real-time Listeners from Firestore
   const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(2)) : null, [db]);
   const coursesQuery = useMemo(() => db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(3)) : null, [db]);
   
@@ -52,20 +51,14 @@ function DashboardContent() {
 
   const dataLoading = sessionsLoading || coursesLoading;
 
-  const isAdmin = useMemo(() => user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()), [user?.email]);
-
   useEffect(() => {
     setMounted(true);
-    if (authLoading) return;
-    if (!user) {
+    if (!authLoading && !user) {
       router.replace('/auth');
-      return;
     }
-    if (isAdmin && !isPreview) {
-      router.replace('/admin');
-    }
-  }, [user, authLoading, router, isAdmin, isPreview]);
+  }, [user, authLoading, router]);
 
+  // 2. Persistent User Profile
   const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
   const { data: profile } = useDoc(profileRef);
 
@@ -75,15 +68,15 @@ function DashboardContent() {
     }
   }, [profile]);
 
+  // Time tracker logic
   useEffect(() => {
     const timer = setInterval(() => setLiveTodayTime(prev => prev + 1), 1000);
     return () => clearInterval(timer);
   }, []);
 
   const firstName = useMemo(() => {
-    if (isAdmin) return "Admin";
     return (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Student';
-  }, [isAdmin, profile, user?.displayName]);
+  }, [profile, user?.displayName]);
 
   const formatTime = (totalSeconds: number) => {
     const h = Math.floor(totalSeconds / 3600);
@@ -92,15 +85,11 @@ function DashboardContent() {
     return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
-  if (authLoading || (isAdmin && !isPreview)) {
-    return null;
-  }
-
-  if (!user) return null;
+  if (!mounted || authLoading || !user) return null;
 
   return (
     <div className="flex-1 flex flex-col">
-      <TopNav title={isPreview ? "Preview Hub" : "Durable Feed"} />
+      <TopNav title={isPreview ? "Preview Mode" : "Academy Feed"} />
       <DailyQuiz />
       <QuizSelector open={showQuizSelector} onOpenChange={setShowQuizSelector} />
       
@@ -117,7 +106,7 @@ function DashboardContent() {
               Greetings,<br />{firstName}!
             </h1>
             <p className="text-muted-foreground text-xl md:text-2xl font-medium max-w-3xl leading-relaxed opacity-80">
-              Welcome to the elite core of Viswam Physics. Your specialized academic tracks and masterclass modules are synchronized for the next cycle.
+              Welcome to the elite core of Viswam Physics. Your specialized academic tracks are synchronized for the current cycle.
             </p>
           </div>
           
@@ -195,7 +184,7 @@ function DashboardContent() {
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                {dataLoading ? [1,2].map(i => <Skeleton key={i} className="aspect-video rounded-[3.5rem]" />) : sessions?.length === 0 ? (
+                {dataLoading ? [1,2].map(i => <Skeleton key={i} className="aspect-video rounded-[3.5rem]" />) : (sessions?.length === 0) ? (
                   <div className="col-span-full py-20 text-center opacity-30 italic font-medium bg-secondary/30 rounded-[3.5rem] border-2 border-dashed border-border">No live sessions recorded yet.</div>
                 ) : sessions?.map((session: any, idx) => (
                   <Card key={session.id} className={cn("border-none rounded-[3.5rem] overflow-hidden group transition-all duration-700 hover:-translate-y-4 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.05)] hover:shadow-2xl", idx % 2 === 0 ? "bg-[#8AC7FF]" : "bg-[#EE8B60]")}>
@@ -233,7 +222,7 @@ function DashboardContent() {
               </div>
               
               <div className="space-y-6">
-                {dataLoading ? [1,2,3].map(i => <Skeleton key={i} className="h-44 rounded-[3.5rem]" />) : courses?.length === 0 ? (
+                {dataLoading ? [1,2,3].map(i => <Skeleton key={i} className="h-44 rounded-[3.5rem]" />) : (courses?.length === 0) ? (
                   <div className="py-20 text-center opacity-30 italic font-medium bg-secondary/30 rounded-[3.5rem] border-2 border-dashed border-border">No modules discovered in library.</div>
                 ) : courses?.map((course: any, idx) => (
                   <Card 
