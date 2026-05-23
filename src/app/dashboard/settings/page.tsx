@@ -16,7 +16,10 @@ import {
   Palette,
   Loader2,
   Eye,
-  EyeOff
+  EyeOff,
+  Sun,
+  Moon,
+  Monitor
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -24,6 +27,7 @@ import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useMemo } from 'react';
+import { useTheme } from 'next-themes';
 
 export default function SettingsPage() {
   const { user, loading: authLoading } = useUser();
@@ -31,6 +35,7 @@ export default function SettingsPage() {
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   const profileRef = useMemo(() => {
@@ -43,7 +48,7 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState({
     notifications: true,
     privacy: 'private',
-    theme: 'light',
+    theme: 'system',
     highContrast: false,
     eyeProtect: false
   });
@@ -75,6 +80,11 @@ export default function SettingsPage() {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleThemeChange = (newTheme: string) => {
+    setTheme(newTheme);
+    updateSettings({ ...settings, theme: newTheme });
   };
 
   const handlePasswordReset = async () => {
@@ -128,6 +138,78 @@ export default function SettingsPage() {
         )}
 
         <section className="space-y-4">
+          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Appearance</h2>
+          
+          <Card className="bg-card border-border rounded-3xl p-5 space-y-6 shadow-sm">
+            <div className="flex items-center gap-4">
+              <Sun className="w-5 h-5 text-muted-foreground" />
+              <div className="flex-1">
+                 <span className="text-sm font-semibold block">Theme Protocol</span>
+                 <span className="text-[10px] text-muted-foreground font-medium">Choose your academic visual mode</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 bg-secondary/50 p-1 rounded-2xl">
+               <button 
+                onClick={() => handleThemeChange('light')}
+                className={cn(
+                  "flex flex-col items-center gap-2 py-3 rounded-xl transition-all",
+                  theme === 'light' ? "bg-background shadow-md text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+               >
+                 <Sun className="w-4 h-4" />
+                 <span className="text-[9px] font-black uppercase">Light</span>
+               </button>
+               <button 
+                onClick={() => handleThemeChange('dark')}
+                className={cn(
+                  "flex flex-col items-center gap-2 py-3 rounded-xl transition-all",
+                  theme === 'dark' ? "bg-background shadow-md text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+               >
+                 <Moon className="w-4 h-4" />
+                 <span className="text-[9px] font-black uppercase">Dark</span>
+               </button>
+               <button 
+                onClick={() => handleThemeChange('system')}
+                className={cn(
+                  "flex flex-col items-center gap-2 py-3 rounded-xl transition-all",
+                  theme === 'system' ? "bg-background shadow-md text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+               >
+                 <Monitor className="w-4 h-4" />
+                 <span className="text-[9px] font-black uppercase">System</span>
+               </button>
+            </div>
+          </Card>
+
+          <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between shadow-sm">
+            <div className="flex items-center gap-4">
+              <Palette className="w-5 h-5 text-muted-foreground" />
+              <span className="text-sm font-semibold">High Contrast Mode</span>
+            </div>
+            <Switch 
+              checked={settings.highContrast} 
+              onCheckedChange={(v) => updateSettings({...settings, highContrast: v})}
+            />
+          </Card>
+
+          <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between shadow-sm">
+            <div className="flex items-center gap-4">
+              <Eye className="w-5 h-5 text-muted-foreground" />
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold">Eye Protect Mode</span>
+                <span className="text-[10px] text-muted-foreground font-medium">Warm tones for focus</span>
+              </div>
+            </div>
+            <Switch 
+              checked={settings.eyeProtect} 
+              onCheckedChange={(v) => updateSettings({...settings, eyeProtect: v})}
+            />
+          </Card>
+        </section>
+
+        <section className="space-y-4">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Security</h2>
           <Card className="bg-card border-border rounded-3xl overflow-hidden divide-y divide-border shadow-sm">
             <button 
@@ -170,35 +252,6 @@ export default function SettingsPage() {
                 </div>
               )}
             </div>
-          </Card>
-        </section>
-
-        <section className="space-y-4">
-          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Appearance</h2>
-          
-          <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between shadow-sm">
-            <div className="flex items-center gap-4">
-              <Palette className="w-5 h-5 text-muted-foreground" />
-              <span className="text-sm font-semibold">High Contrast Mode</span>
-            </div>
-            <Switch 
-              checked={settings.highContrast} 
-              onCheckedChange={(v) => updateSettings({...settings, highContrast: v})}
-            />
-          </Card>
-
-          <Card className="bg-card border-border rounded-3xl p-5 flex items-center justify-between shadow-sm">
-            <div className="flex items-center gap-4">
-              <Eye className="w-5 h-5 text-muted-foreground" />
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold">Eye Protect Mode</span>
-                <span className="text-[10px] text-muted-foreground font-medium">Warm tones for focus</span>
-              </div>
-            </div>
-            <Switch 
-              checked={settings.eyeProtect} 
-              onCheckedChange={(v) => updateSettings({...settings, eyeProtect: v})}
-            />
           </Card>
         </section>
 

@@ -18,17 +18,20 @@ import {
   GraduationCap,
   MessageSquare,
   BrainCircuit,
-  Heart
+  Heart,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth, useFirestore, useDoc } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { useMemo, useState } from 'react';
-import { doc } from 'firebase/firestore';
+import { useMemo, useState, useEffect } from 'react';
+import { doc, updateDoc } from 'firebase/firestore';
 import { NotificationCenter } from './NotificationCenter';
 import { QuizSelector } from './QuizSelector';
 import { AIExpertChat } from './AIExpertChat';
+import { useTheme } from 'next-themes';
 
 const LOGO_URL = "https://i.ibb.co/JRknMTph/image.png";
 
@@ -240,6 +243,7 @@ export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
   const db = useFirestore();
   const pathname = usePathname();
+  const { theme, setTheme } = useTheme();
 
   const profileRef = useMemo(() => {
     if (!db || !user?.uid) return null;
@@ -253,6 +257,24 @@ export function TopNav({ title }: { title: string }) {
   
   const [showQuizSelector, setShowQuizSelector] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const toggleTheme = async () => {
+    const newTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(newTheme);
+    
+    // Sync to Firestore for durable persistence
+    if (db && user?.uid) {
+      const userRef = doc(db, 'users', user.uid);
+      updateDoc(userRef, {
+        'settings.theme': newTheme
+      }).catch(() => {});
+    }
+  };
 
   return (
     <>
@@ -326,6 +348,15 @@ export function TopNav({ title }: { title: string }) {
             </Link>
           )}
           <div className="flex items-center bg-secondary/50 rounded-full p-1.5 gap-1.5 border border-border/50">
+            <Button 
+              onClick={toggleTheme}
+              variant="ghost" 
+              size="icon" 
+              className="rounded-full bg-background text-primary hover:bg-primary hover:text-white h-11 w-11 transition-all duration-500 active:scale-95 shadow-sm"
+              title="Toggle Appearance"
+            >
+              {mounted && theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </Button>
             <Button 
               asChild
               variant="ghost" 

@@ -49,13 +49,17 @@
     --secondary-foreground: 210 20% 98%;
     --muted: 215 27.9% 14%;
     --muted-foreground: 217.9 10.6% 64.9%;
-    --accent: 215 27.9% 14%;
+    --accent: 220 96% 52%;
     --accent-foreground: 210 20% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 20% 98%;
     --border: 215 27.9% 16.9%;
     --input: 215 27.9% 16.9%;
     --ring: 216 12.2% 83.9%;
+    
+    --sidebar-background: 224 71.4% 4.1%;
+    --sidebar-foreground: 210 20% 98%;
+    --sidebar-border: 215 27.9% 16.9%;
   }
 }
 
@@ -66,7 +70,7 @@
   body {
     @apply bg-background text-foreground font-body antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s ease;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline;
@@ -136,4 +140,19 @@ html {
 
 .animate-slide-up {
   animation: slide-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Theme specific overrides */
+.eye-protect {
+  filter: sepia(0.3) contrast(0.9);
+}
+
+.high-contrast {
+  --foreground: 0 0% 0%;
+  --border: 0 0% 0%;
+}
+
+.dark.high-contrast {
+  --foreground: 0 0% 100%;
+  --border: 0 0% 100%;
 }
