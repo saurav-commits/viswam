@@ -17,7 +17,6 @@ import {
   Video,
   BookOpen,
   DollarSign,
-  AlertCircle,
   XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -31,10 +30,11 @@ import {
   DialogTitle,
   DialogDescription
 } from '@/components/ui/dialog';
-import { collection, query, deleteDoc, doc, orderBy } from 'firebase/firestore';
+import { collection, query, deleteDoc, doc, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { FirestoreService, validateImage, validateVideo } from '@/lib/storage';
+import { uploadFileToCloudinary, validateImage, validateVideo } from '@/lib/storage';
 import { cn } from '@/lib/utils';
+import { v4 as uuidv4 } from 'uuid';
 
 export default function CourseManagementPage() {
   const router = useRouter();
@@ -72,54 +72,46 @@ export default function CourseManagementPage() {
     );
   }, [courses, searchQuery]);
 
-  const handleThumbSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      validateImage(file);
-      setSelectedThumb(file);
-      setAssetError(null);
-    } catch (err: any) {
-      setAssetError(err.message);
-      toast({ variant: "destructive", title: "Image Refused", description: err.message });
-      e.target.value = '';
-    }
-  };
-
-  const handleVideoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      validateVideo(file);
-      setSelectedVideo(file);
-      setAssetError(null);
-    } catch (err: any) {
-      setAssetError(err.message);
-      toast({ variant: "destructive", title: "Video Refused", description: err.message });
-      e.target.value = '';
-    }
-  };
-
   const handleCreateCourse = async () => {
-    if (!formData.courseName || !selectedThumb || !db) {
-      toast({ variant: "destructive", title: "Missing Metadata", description: "Designation and Cover Art are mandatory." });
+    if (!formData.courseName || !selectedThumb || !db || !user) {
+      toast({ variant: "destructive", title: "Missing Metadata", description: "Designation and Cover Art are required." });
       return;
     }
     
-    // INSTANT UI RESPONSE: Close dialog and show processing toast
     setIsDialogOpen(false);
     setIsSubmitting(true);
     const { dismiss } = toast({ 
       title: "Anchoring Curriculum...", 
-      description: "Transmitting assets to Cloudinary durable hub in background." 
+      description: "Transmitting assets to Cloudinary durable hub." 
     });
     
     try {
-      await FirestoreService.createCourse(selectedThumb, selectedVideo, {
-        ...formData,
-        teacherName: formData.teacherName || user?.displayName || 'Academy Faculty',
-        price: formData.price
-      });
+      // 1. Upload assets
+      const thumbnailUrl = await uploadFileToCloudinary(selectedThumb, 'courses/thumbnails');
+      let previewVideoUrl = '';
+      if (selectedVideo) {
+        previewVideoUrl = await uploadFileToCloudinary(selectedVideo, 'courses/previews');
+      }
+
+      // 2. Persistent Firestore Entry
+      const courseId = uuidv4();
+      const courseData = {
+        courseId,
+        courseName: formData.courseName,
+        genre: formData.genre,
+        description: formData.description,
+        thumbnailUrl,
+        previewVideoUrl,
+        price: formData.price.startsWith('₹') ? formData.price : `₹${formData.price}`,
+        teacherName: formData.teacherName || user.displayName || 'Faculty Node',
+        createdAt: serverTimestamp(),
+        createdBy: user.uid,
+        totalVideos: 0,
+        isPublished: true,
+        enrolledStudents: 0
+      };
+
+      await addDoc(collection(db, 'courses'), courseData);
       
       dismiss();
       toast({ title: "Curriculum Published", description: "Track is now live and anchored to Firestore." });
@@ -153,7 +145,7 @@ export default function CourseManagementPage() {
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted shadow-sm">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
@@ -185,10 +177,10 @@ export default function CourseManagementPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredCourses.map((course: any) => (
-              <Card key={course.id} className="border-none rounded-[3rem] bg-card p-10 space-y-6 shadow-sm group hover:shadow-2xl transition-all relative overflow-hidden">
+              <Card key={course.id} className="border-none rounded-[3rem] bg-card p-10 space-y-6 shadow-sm group hover:shadow-2xl transition-all relative overflow-hidden border border-border/50">
                 <div className="flex justify-between items-start">
                    <div className="w-16 h-16 rounded-[1.5rem] overflow-hidden bg-secondary shadow-inner">
-                      <img src={course.thumbnailUrl} className="w-full h-full object-cover" />
+                      <img src={course.thumbnailUrl} className="w-full h-full object-cover" alt="Thumbnail" />
                    </div>
                    <div className="flex flex-col items-end gap-2">
                      <span className="text-[9px] bg-primary/10 text-primary font-black px-3 py-1 rounded-full uppercase tracking-tighter">{course.genre}</span>
@@ -223,13 +215,13 @@ export default function CourseManagementPage() {
       </main>
 
       <Dialog open={isDialogOpen} onOpenChange={(open) => !isSubmitting && setIsDialogOpen(open)}>
-        <DialogContent className="max-w-2xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar">
+        <DialogContent className="max-w-2xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar border-none">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge New Curriculum Node</DialogTitle>
               {isSubmitting && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
             </div>
-            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Metadata + Binary Assets will be anchored to Cloudinary</DialogDescription>
+            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Persistence ensured via durable Firestore hubs.</DialogDescription>
           </div>
           
           <div className="space-y-6">
@@ -242,9 +234,12 @@ export default function CourseManagementPage() {
                   selectedThumb && "border-green-500/40 bg-green-500/5"
                 )}
               >
-                 <input type="file" ref={thumbInputRef} className="hidden" accept="image/jpeg,image/png,image/webp" onChange={handleThumbSelect} />
+                 <input type="file" ref={thumbInputRef} className="hidden" accept="image/jpeg,image/png,image/webp" onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if(f && validateImage(f)) setSelectedThumb(f);
+                 }} />
                  {selectedThumb ? (
-                   <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" />
+                   <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" alt="Selected" />
                  ) : (
                    <div className="text-center">
                       <Camera className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -261,7 +256,10 @@ export default function CourseManagementPage() {
                   isSubmitting && "opacity-50 cursor-not-allowed"
                 )}
               >
-                 <input type="file" ref={videoInputRef} className="hidden" accept="video/*" onChange={handleVideoSelect} />
+                 <input type="file" ref={videoInputRef} className="hidden" accept="video/*" onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if(f && validateVideo(f)) setSelectedVideo(f);
+                 }} />
                  {selectedVideo ? (
                    <div className="text-center space-y-2">
                       <Check className="mx-auto text-green-500" />
@@ -275,13 +273,6 @@ export default function CourseManagementPage() {
                  )}
               </div>
             </div>
-
-            {assetError && (
-              <div className="p-4 bg-destructive/10 rounded-2xl border border-destructive/20 flex items-center gap-3">
-                 <XCircle className="w-4 h-4 text-destructive" />
-                 <p className="text-[10px] font-bold uppercase text-destructive tracking-widest">{assetError}</p>
-              </div>
-            )}
 
             <div className="space-y-4">
               <div className="space-y-2">
@@ -314,17 +305,7 @@ export default function CourseManagementPage() {
             </div>
 
             <Button onClick={handleCreateCourse} disabled={isSubmitting || !formData.courseName || !selectedThumb} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-102">
-              {isSubmitting ? (
-                <div className="flex items-center gap-3">
-                   <Loader2 className="animate-spin w-5 h-5" />
-                   <span>TRANSMITTING ASSETS...</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                   <Check className="w-5 h-5" />
-                   <span>COMMIT CURRICULUM</span>
-                </div>
-              )}
+              {isSubmitting ? "TRANSMITTING ASSETS..." : "COMMIT CURRICULUM"}
             </Button>
           </div>
         </DialogContent>

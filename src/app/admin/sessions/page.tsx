@@ -17,7 +17,6 @@ import {
   PlayCircle,
   FileVideo,
   UploadCloud,
-  AlertCircle,
   X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -95,11 +94,9 @@ export default function SessionManagementPage() {
     }
 
     setIsSubmitting(true);
-    
-    // Background Processing starts here
     const { dismiss } = toast({ 
       title: "Establishing Academic Node...", 
-      description: "Processing asset in durable background pipeline." 
+      description: "Transmitting binary to durable cloud hub." 
     });
 
     try {
@@ -118,7 +115,7 @@ export default function SessionManagementPage() {
         category: formData.category || 'Academic',
         videoUrl: finalUrl,
         instructorName: formData.tutor || user.displayName || 'Academy Faculty',
-        tutor: formData.tutor || user.displayName || 'Academy Faculty', // for compatibility
+        tutor: formData.tutor || user.displayName || 'Academy Faculty',
         courseId: formData.courseId,
         startTime: new Date().toISOString(),
         createdAt: serverTimestamp(),
@@ -134,9 +131,7 @@ export default function SessionManagementPage() {
       await addDoc(collection(db, 'sessions'), sessionData);
       
       dismiss();
-      toast({ title: "Node Anchored", description: "Masterclass is now live in the library." });
-      
-      // Cleanup and close
+      toast({ title: "Node Anchored", description: "Masterclass is now live and stored permanently." });
       setIsDialogOpen(false);
       resetForm();
     } catch (e: any) {
@@ -167,7 +162,7 @@ export default function SessionManagementPage() {
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12 hover:bg-muted shadow-sm">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
@@ -199,7 +194,7 @@ export default function SessionManagementPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredVideos.map((video: any) => (
-              <Card key={video.id} className="border-none rounded-[3rem] bg-card p-10 space-y-6 shadow-sm group hover:shadow-2xl transition-all relative overflow-hidden">
+              <Card key={video.id} className="border-none rounded-[3rem] bg-card p-10 space-y-6 shadow-sm group hover:shadow-2xl transition-all relative overflow-hidden border border-border/50">
                 <div className="aspect-video relative rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center shadow-inner">
                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center">
                       <PlayCircle className="w-12 h-12 text-white" />
@@ -211,7 +206,7 @@ export default function SessionManagementPage() {
                    )}
                    <div className="absolute top-4 right-4">
                       <span className="bg-black/60 backdrop-blur-md text-[8px] font-black text-white px-3 py-1 rounded-full uppercase tracking-tighter">
-                        {video.videoType === 'mp4' || video.source === 'file' ? 'Internal' : 'YouTube'}
+                        {video.videoType === 'mp4' ? 'Internal' : 'YouTube'}
                       </span>
                    </div>
                 </div>
@@ -349,31 +344,10 @@ export default function SessionManagementPage() {
                   />
                 </div>
               </div>
-
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Brief Summary</Label>
-                <Textarea 
-                  placeholder="What will students learn?" 
-                  value={formData.description} 
-                  onChange={(e) => setFormData({...formData, description: e.target.value})} 
-                  className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[80px]" 
-                  disabled={isSubmitting}
-                />
-              </div>
             </div>
 
             <Button onClick={handleSave} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-102">
-              {isSubmitting ? (
-                <div className="flex items-center gap-3">
-                   <Loader2 className="animate-spin w-5 h-5" />
-                   <span>ANCHORING NODE...</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                   <Check className="w-5 h-5" />
-                   <span>COMMIT SESSION</span>
-                </div>
-              )}
+              {isSubmitting ? "ANCHORING NODE..." : "COMMIT SESSION"}
             </Button>
           </Tabs>
         </DialogContent>

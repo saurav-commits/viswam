@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -12,9 +13,7 @@ import {
   Lock, 
   UserPlus, 
   LogIn, 
-  Sparkles,
   Chrome,
-  AlertCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useFirestore, useUser } from '@/firebase';
@@ -30,7 +29,7 @@ import {
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { rateLimiter, logSecurityEvent, sanitizeInput } from '@/lib/security';
+import { rateLimiter, sanitizeInput } from '@/lib/security';
 
 export default function AuthPage() {
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'forgot'>('login');
@@ -38,7 +37,6 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [failedAttempts, setFailedAttempts] = useState(0);
   
   const auth = useAuth();
   const db = useFirestore();
@@ -71,8 +69,10 @@ export default function AuthPage() {
       role: existingData?.role || 'student',
       approved: existingData?.approved ?? true,
       banned: existingData?.banned ?? false,
+      themePreference: existingData?.themePreference || 'system',
       createdAt: existingData?.createdAt || serverTimestamp(),
-      lastLoginAt: serverTimestamp()
+      lastLoginAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
     }, { merge: true });
     
     return existingData;
@@ -97,10 +97,9 @@ export default function AuthPage() {
     e.preventDefault();
     if (!auth || !db) return;
 
-    // Rate Limiting
     const rl = rateLimiter.check('auth_attempt', 10, 60000);
     if (!rl.allowed) {
-      toast({ variant: "destructive", title: "Rate Limit Exceeded", description: "Please slow down." });
+      toast({ variant: "destructive", title: "Rate Limit Exceeded", description: "Too many attempts. Please wait." });
       return;
     }
 
@@ -119,7 +118,7 @@ export default function AuthPage() {
         router.replace('/auth/setup');
       } else {
         await sendPasswordResetEmail(auth, email);
-        toast({ title: "Email Sent", description: "Check your inbox." });
+        toast({ title: "Reset Node Transmitted", description: "Check your email for recovery instructions." });
         setAuthMode('login');
       }
     } catch (error: any) {
@@ -158,21 +157,21 @@ export default function AuthPage() {
           </div>
 
           <div className="space-y-1 text-center md:text-left px-2">
-            <h2 className="text-3xl md:text-5xl font-headline font-bold text-foreground tracking-tight">
-              {authMode === 'login' ? 'Welcome Back' : authMode === 'signup' ? 'Create Account' : 'Reset Password'}
+            <h2 className="text-3xl md:text-5xl font-headline font-black text-foreground tracking-tighter uppercase italic">
+              {authMode === 'login' ? 'Welcome Back' : authMode === 'signup' ? 'New Identity' : 'Reset Node'}
             </h2>
           </div>
         </div>
 
         <div className="space-y-4 md:space-y-6">
-          <Button onClick={handleGoogleSignIn} disabled={isLoading} variant="outline" className="w-full h-12 md:h-14 rounded-xl md:rounded-2xl border-border bg-card text-foreground hover:bg-accent font-bold flex items-center justify-center gap-3 transition-all">
+          <Button onClick={handleGoogleSignIn} disabled={isLoading} variant="outline" className="w-full h-12 md:h-14 rounded-xl md:rounded-2xl border-border bg-card text-foreground hover:bg-accent font-bold flex items-center justify-center gap-3 transition-all shadow-sm">
             <Chrome className="w-4 h-4 md:w-5 md:h-5 text-primary" />
             Continue with Google
           </Button>
 
           <div className="relative py-1 flex items-center">
             <div className="flex-grow border-t border-border"></div>
-            <span className="flex-shrink mx-4 text-[9px] md:text-[10px] text-muted-foreground font-bold uppercase">or email</span>
+            <span className="flex-shrink mx-4 text-[9px] md:text-[10px] text-muted-foreground font-black uppercase tracking-widest">or direct entry</span>
             <div className="flex-grow border-t border-border"></div>
           </div>
 
@@ -180,10 +179,10 @@ export default function AuthPage() {
             <div className="space-y-3 md:space-y-4">
               {authMode === 'signup' && (
                 <div className="space-y-1 md:space-y-2">
-                  <Label className="text-muted-foreground font-semibold uppercase text-[9px] md:text-[10px] tracking-[0.2em] ml-1">Full Name</Label>
+                  <Label className="text-muted-foreground font-black uppercase text-[9px] tracking-[0.3em] ml-1">Full Name</Label>
                   <Input 
-                    placeholder="e.g. Rahul Sharma" 
-                    className="h-12 md:h-14 bg-card border-border rounded-xl md:rounded-2xl text-base md:text-lg focus:border-primary/50 transition-all"
+                    placeholder="Enter your name" 
+                    className="h-12 md:h-14 bg-secondary/50 border-none rounded-xl md:rounded-2xl text-base md:text-lg focus:border-primary/50 transition-all font-bold"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     required={authMode === 'signup'}
@@ -192,11 +191,11 @@ export default function AuthPage() {
               )}
 
               <div className="space-y-1 md:space-y-2">
-                <Label className="text-muted-foreground font-semibold uppercase text-[9px] md:text-[10px] tracking-[0.2em] ml-1">Email Address</Label>
+                <Label className="text-muted-foreground font-black uppercase text-[9px] tracking-[0.3em] ml-1">Academy Email</Label>
                 <Input 
                   type="email"
                   placeholder="name@example.com" 
-                  className="h-12 md:h-14 bg-card border-border rounded-xl md:rounded-2xl text-base md:text-lg focus:border-primary/50 transition-all"
+                  className="h-12 md:h-14 bg-secondary/50 border-none rounded-xl md:rounded-2xl text-base md:text-lg focus:border-primary/50 transition-all font-bold"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -206,15 +205,15 @@ export default function AuthPage() {
               {authMode !== 'forgot' && (
                 <div className="space-y-1 md:space-y-2">
                   <div className="flex items-center justify-between px-1">
-                    <Label className="text-muted-foreground font-semibold uppercase text-[9px] md:text-[10px] tracking-[0.2em]">Password</Label>
+                    <Label className="text-muted-foreground font-black uppercase text-[9px] tracking-[0.3em]">Access Pin</Label>
                     {authMode === 'login' && (
-                      <button type="button" onClick={() => setAuthMode('forgot')} className="text-[9px] md:text-[10px] font-bold text-primary hover:underline uppercase tracking-wider">Forgot?</button>
+                      <button type="button" onClick={() => setAuthMode('forgot')} className="text-[9px] font-black text-primary hover:underline uppercase tracking-widest">Forgot Pin?</button>
                     )}
                   </div>
                   <Input 
                     type="password"
                     placeholder="••••••••" 
-                    className="h-12 md:h-14 bg-card border-border rounded-xl md:rounded-2xl text-base md:text-lg focus:border-primary/50 transition-all"
+                    className="h-12 md:h-14 bg-secondary/50 border-none rounded-xl md:rounded-2xl text-base md:text-lg focus:border-primary/50 transition-all font-bold"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required={authMode !== 'forgot'}
@@ -223,8 +222,8 @@ export default function AuthPage() {
               )}
             </div>
 
-            <Button type="submit" className="w-full h-12 md:h-14 rounded-xl md:rounded-2xl bg-primary text-white font-bold text-base md:text-lg shadow-xl shadow-primary/20 hover:scale-[1.01] active:scale-[0.98] transition-all" disabled={isLoading}>
-              {isLoading ? <Loader2 className="w-5 h-5 md:w-6 md:h-6 animate-spin mr-2" /> : authMode === 'login' ? 'Login' : authMode === 'signup' ? 'Create Account' : 'Send Reset Link'}
+            <Button type="submit" className="w-full h-12 md:h-14 rounded-xl md:rounded-2xl bg-primary text-white font-black uppercase tracking-widest text-sm shadow-xl shadow-primary/20 hover:scale-[1.01] active:scale-[0.98] transition-all" disabled={isLoading}>
+              {isLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : authMode === 'login' ? 'ESTABLISH LINK' : authMode === 'signup' ? 'ANCHOR IDENTITY' : 'SEND RESET NODE'}
             </Button>
           </form>
         </div>
