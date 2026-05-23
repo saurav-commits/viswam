@@ -9,11 +9,9 @@ import {
   Video, 
   Sparkles, 
   MonitorPlay, 
-  Rocket, 
   BookMarked,
   Loader2,
   TrendingUp,
-  LayoutDashboard,
   MessageSquare,
   GraduationCap,
   BrainCircuit,
@@ -30,11 +28,13 @@ import { collection, query, limit, orderBy, doc } from 'firebase/firestore';
 import { DailyQuiz } from '@/components/DailyQuiz';
 import { QuizSelector } from '@/components/QuizSelector';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
 function DashboardContent() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
   const searchParams = useSearchParams();
   const isPreview = searchParams.get('preview') === 'true';
 
@@ -46,10 +46,11 @@ function DashboardContent() {
   const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('startTime', 'desc'), limit(2)) : null, [db]);
   const coursesQuery = useMemo(() => db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(3)) : null, [db]);
   
-  const { data: sessions, loading: sessionsLoading } = useCollection(sessionsQuery);
+  const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
   const { data: courses, loading: coursesLoading } = useCollection(coursesQuery);
 
-  const dataLoading = sessionsLoading || coursesLoading;
+  const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
+  const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
   useEffect(() => {
     setMounted(true);
@@ -58,15 +59,30 @@ function DashboardContent() {
     }
   }, [user, authLoading, router]);
 
-  // 2. Persistent User Profile
-  const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
-  const { data: profile } = useDoc(profileRef);
-
   useEffect(() => {
-    if (profile && (profile as any).dailyTimeSeconds !== undefined) {
-      setLiveTodayTime((profile as any).dailyTimeSeconds);
+    if (!profileLoading && profile) {
+      const userData = profile as any;
+      if (userData.banned) {
+        toast({ variant: "destructive", title: "Access Revoked", description: "This node is sanctioned." });
+        router.replace('/auth');
+        return;
+      }
+      // Redirect Admins/Teachers to their hub
+      const role = userData.role || 'student';
+      if ((role === 'admin' || role === 'superadmin' || role === 'teacher') && !isPreview) {
+        router.replace('/admin');
+        return;
+      }
+      // Check onboarding
+      if (!userData.displayName || !userData.nationality) {
+        router.replace('/auth/setup');
+        return;
+      }
+      if (userData.dailyTimeSeconds !== undefined) {
+        setLiveTodayTime(userData.dailyTimeSeconds);
+      }
     }
-  }, [profile]);
+  }, [profile, profileLoading, router, toast, isPreview]);
 
   // Time tracker logic
   useEffect(() => {
@@ -85,7 +101,9 @@ function DashboardContent() {
     return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
-  if (!mounted || authLoading || !user) return null;
+  if (!mounted || authLoading || !user) {
+    return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>;
+  }
 
   return (
     <div className="flex-1 flex flex-col">
@@ -184,7 +202,7 @@ function DashboardContent() {
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                {dataLoading ? [1,2].map(i => <Skeleton key={i} className="aspect-video rounded-[3.5rem]" />) : (sessions?.length === 0) ? (
+                {(sessionsLoading || profileLoading) ? [1,2].map(i => <Skeleton key={i} className="aspect-video rounded-[3.5rem]" />) : (sessions?.length === 0) ? (
                   <div className="col-span-full py-20 text-center opacity-30 italic font-medium bg-secondary/30 rounded-[3.5rem] border-2 border-dashed border-border">No live sessions recorded yet.</div>
                 ) : sessions?.map((session: any, idx) => (
                   <Card key={session.id} className={cn("border-none rounded-[3.5rem] overflow-hidden group transition-all duration-700 hover:-translate-y-4 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.05)] hover:shadow-2xl", idx % 2 === 0 ? "bg-[#8AC7FF]" : "bg-[#EE8B60]")}>
@@ -222,7 +240,7 @@ function DashboardContent() {
               </div>
               
               <div className="space-y-6">
-                {dataLoading ? [1,2,3].map(i => <Skeleton key={i} className="h-44 rounded-[3.5rem]" />) : (courses?.length === 0) ? (
+                {(coursesLoading || profileLoading) ? [1,2,3].map(i => <Skeleton key={i} className="h-44 rounded-[3.5rem]" />) : (courses?.length === 0) ? (
                   <div className="py-20 text-center opacity-30 italic font-medium bg-secondary/30 rounded-[3.5rem] border-2 border-dashed border-border">No modules discovered in library.</div>
                 ) : courses?.map((course: any, idx) => (
                   <Card 
@@ -261,7 +279,7 @@ function DashboardContent() {
 
 export default function StudentDashboard() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>}>
       <DashboardContent />
     </Suspense>
   );

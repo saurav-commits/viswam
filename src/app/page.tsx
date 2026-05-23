@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { ArrowRight, Chrome, GraduationCap, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser, useFirestore, useDoc } from '@/firebase';
+import { useAuth, useUser, useFirestore } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -21,28 +21,14 @@ export default function GreetPage() {
   const { user, loading: authLoading } = useUser();
   const landingGraphic = PlaceHolderImages.find(img => img.id === 'landing-graphic') || PlaceHolderImages[0];
 
-  const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
-  const { data: profile, loading: profileLoading } = useDoc(profileRef);
-
   useEffect(() => {
-    // REDIRECTION PROTOCOL
-    if (!authLoading && !profileLoading && user && profile) {
-      const role = (profile as any).role || 'student';
-      const isBanned = (profile as any).banned || false;
-
-      if (isBanned) {
-        toast({ variant: "destructive", title: "Access Revoked", description: "Your account is currently sanctioned." });
-        return;
-      }
-
-      // Automatically branch based on database role
-      if (role === 'admin' || role === 'superadmin' || role === 'teacher') {
-        router.replace('/admin');
-      } else {
-        router.replace('/dashboard');
-      }
+    // FAST TRACK REDIRECTION
+    // If authenticated, jump to dashboard immediately.
+    // Logic for role-based admin redirection or onboarding happens inside /dashboard.
+    if (!authLoading && user) {
+      router.replace('/dashboard');
     }
-  }, [user, authLoading, profileLoading, profile, router, toast]);
+  }, [user, authLoading, router]);
 
   const handleGoogleSignIn = async () => {
     if (!auth || !db) return;
@@ -52,25 +38,18 @@ export default function GreetPage() {
       const firebaseUser = result.user;
       
       const userRef = doc(db, 'users', firebaseUser.uid);
-      const userSnap = await getDoc(userRef);
       
-      if (!userSnap.exists()) {
-        await setDoc(userRef, {
-          uid: firebaseUser.uid,
-          email: firebaseUser.email?.toLowerCase() || '',
-          displayName: firebaseUser.displayName || 'Student',
-          photoUrl: firebaseUser.photoURL || '',
-          role: 'student',
-          approved: true,
-          banned: false,
-          createdAt: serverTimestamp(),
-          lastLoginAt: serverTimestamp()
-        });
-      } else {
-        await setDoc(userRef, { lastLoginAt: serverTimestamp() }, { merge: true });
-      }
+      // Optimistic update: set core fields and lastLogin without blocking redirect
+      await setDoc(userRef, {
+        uid: firebaseUser.uid,
+        email: firebaseUser.email?.toLowerCase() || '',
+        displayName: firebaseUser.displayName || 'Student',
+        photoUrl: firebaseUser.photoURL || '',
+        lastLoginAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
 
-      // Redirection is handled by the useEffect above once profile loads
+      router.replace('/dashboard');
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -80,7 +59,7 @@ export default function GreetPage() {
     }
   };
 
-  if (authLoading || (user && profileLoading)) {
+  if (authLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-12 h-12 animate-spin text-primary" />
