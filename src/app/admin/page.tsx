@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -19,7 +20,9 @@ import {
   Settings2,
   Trash2,
   Database,
-  Lock
+  Lock,
+  BellRing,
+  ShoppingCart
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -82,7 +85,7 @@ export default function SuperuserDashboard() {
           </div>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-6">
            <AdminActionCard 
               onClick={() => router.push('/admin/courses')} 
               icon={<GraduationCap />} 
@@ -95,6 +98,18 @@ export default function SuperuserDashboard() {
               icon={<Video />} 
               title="Masterclasses" 
               description="Upload Sessions" 
+            />
+           <AdminActionCard 
+              onClick={() => router.push('/admin/notifications')} 
+              icon={<BellRing />} 
+              title="Alert Forge" 
+              description="Broadcasting" 
+            />
+           <AdminActionCard 
+              onClick={() => router.push('/admin/leads')} 
+              icon={<ShoppingCart />} 
+              title="Opportunity" 
+              description="Lead Center" 
             />
            {isSuperadmin && (
              <AdminActionCard 

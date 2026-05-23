@@ -1,3 +1,4 @@
+
 import type {Metadata} from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
@@ -6,6 +7,7 @@ import { TimeTracker } from '@/components/TimeTracker';
 import { Toaster } from '@/components/ui/toaster';
 import { NetworkStatus } from '@/components/NetworkStatus';
 import { EyeProtectManager } from '@/components/EyeProtectManager';
+import { NotificationListener } from '@/components/NotificationListener';
 
 export const metadata: Metadata = {
   title: 'Viswam Physics | Academy of Excellence',
@@ -35,6 +37,7 @@ export default function RootLayout({
             <TimeTracker />
             <EyeProtectManager />
             <NetworkStatus />
+            <NotificationListener />
             {children}
             <Toaster />
           </FirebaseClientProvider>
