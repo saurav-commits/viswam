@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useMemo, use, useState, useEffect } from 'react';
+import { useMemo, use, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser, useCollection } from '@/firebase';
-import { doc, collection, query, where, orderBy } from 'firebase/firestore';
+import { doc, collection, query, where, orderBy, addDoc, serverTimestamp, getDocs, limit } from 'firebase/firestore';
 import { 
   ArrowLeft, 
   Share2, 
@@ -30,6 +30,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
   const { courseId } = use(props.params);
   const db = useFirestore();
   const { user } = useUser();
+  const hasLoggedLead = useRef(false);
 
   const [activeVideo, setActiveVideo] = useState<any>(null);
 
@@ -43,8 +44,44 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
   const hasAccess = useMemo(() => {
     if (!course || !profile) return false;
     const purchased = (profile as any).purchasedCourses || [];
-    return purchased.some((c: any) => c.courseId === courseId) || (profile as any).role === 'superuser';
+    return purchased.some((c: any) => c.courseId === courseId) || (profile as any).role === 'superuser' || (profile as any).role === 'admin' || (profile as any).role === 'teacher';
   }, [course, profile, courseId]);
+
+  // Window-Buyer Logic: Record a lead if user doesn't have access
+  useEffect(() => {
+    if (!db || !user || !course || hasAccess || hasLoggedLead.current) return;
+
+    const recordLead = async () => {
+      try {
+        const leadsRef = collection(db, 'leads');
+        const q = query(
+          leadsRef, 
+          where('userId', '==', user.uid), 
+          where('courseId', '==', courseId),
+          limit(1)
+        );
+        const snap = await getDocs(q);
+        
+        if (snap.empty) {
+          await addDoc(leadsRef, {
+            userId: user.uid,
+            userName: (profile as any)?.displayName || user.displayName || 'Anonymous Student',
+            userEmail: user.email,
+            courseId,
+            courseTitle: (course as any).courseName,
+            timestamp: new Date().toISOString(),
+            status: 'unread',
+            location: (profile as any)?.nationality || 'Unknown'
+          });
+        }
+        hasLoggedLead.current = true;
+      } catch (e) {
+        console.warn("Lead tracking deferred (offline or permissions).");
+      }
+    };
+
+    recordLead();
+  }, [db, user, course, hasAccess, courseId, profile]);
 
   // 4. Fetch Unlocked Videos
   const videosQuery = useMemo(() => {
