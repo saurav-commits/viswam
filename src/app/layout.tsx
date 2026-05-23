@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { NetworkStatus } from '@/components/NetworkStatus';
 import { EyeProtectManager } from '@/components/EyeProtectManager';
 import { NotificationListener } from '@/components/NotificationListener';
+import { MessagingManager } from '@/components/MessagingManager';
 
 export const metadata: Metadata = {
   title: 'Viswam Physics | Academy of Excellence',
@@ -38,6 +39,7 @@ export default function RootLayout({
             <EyeProtectManager />
             <NetworkStatus />
             <NotificationListener />
+            <MessagingManager />
             {children}
             <Toaster />
           </FirebaseClientProvider>
