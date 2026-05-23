@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
 import { 
   ShieldCheck, 
   Loader2,
@@ -18,33 +18,52 @@ import {
   BrainCircuit,
   Settings2,
   Trash2,
-  Database
+  Database,
+  Lock
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, doc } from 'firebase/firestore';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
-
-const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
+import { useToast } from '@/hooks/use-toast';
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
+  const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
+
+  const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
+  const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
   useEffect(() => {
     setMounted(true);
-    if (!authLoading && !user) router.replace('/auth');
-    if (user?.email && !ADMIN_EMAILS.includes(user.email.toLowerCase())) router.replace('/dashboard');
-  }, [user, authLoading, router]);
+  }, []);
+
+  useEffect(() => {
+    if (!authLoading && !profileLoading && mounted) {
+      if (!user) {
+        router.replace('/auth');
+        return;
+      }
+      const role = (profile as any)?.role;
+      if (role !== 'superadmin' && role !== 'admin' && role !== 'teacher') {
+        router.replace('/dashboard');
+        toast({ variant: "destructive", title: "Access Restricted", description: "Admin/Faculty nodes only." });
+      }
+    }
+  }, [user, authLoading, profileLoading, profile, router, mounted, toast]);
 
   const { data: courses } = useCollection(db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc')) : null);
   const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
 
-  if (authLoading || !mounted) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
+  if (authLoading || profileLoading || !mounted) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
+
+  const userRole = (profile as any)?.role || 'student';
+  const isSuperadmin = userRole === 'superadmin';
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-24 transition-colors">
@@ -53,19 +72,13 @@ export default function SuperuserDashboard() {
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 bg-slate-900 rounded-3xl flex items-center justify-center shadow-xl"><ShieldCheck className="w-8 h-8 text-white" /></div>
             <div className="space-y-1">
-              <h1 className="text-3xl font-black uppercase italic tracking-tighter leading-none">Superuser Hub</h1>
-              <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Viswam Durable Control</p>
+              <h1 className="text-3xl font-black uppercase italic tracking-tighter leading-none">Management Hub</h1>
+              <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Access Level: {userRole}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-             <Button 
-               onClick={() => router.push('/admin/manage')} 
-               className="rounded-full h-12 bg-destructive text-white font-black uppercase text-[10px] tracking-widest px-8 shadow-xl shadow-destructive/20 hover:scale-105 transition-all"
-             >
-               <Trash2 className="w-4 h-4 mr-2" /> Manage Sessions
-             </Button>
              <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12">{theme === 'dark' ? <Sun /> : <Moon />}</Button>
-             <Button variant="outline" onClick={() => router.push('/dashboard?preview=true')} className="rounded-full h-12 font-black uppercase text-[10px] tracking-widest px-8">Student View</Button>
+             <Button variant="outline" onClick={() => router.push('/dashboard?preview=true')} className="rounded-full h-12 font-black uppercase text-[10px] tracking-widest px-8">Preview as Student</Button>
           </div>
         </header>
 
@@ -83,12 +96,14 @@ export default function SuperuserDashboard() {
               title="Masterclasses" 
               description="Upload Sessions" 
             />
-           <AdminActionCard 
-              onClick={() => router.push('/admin/resources')} 
-              icon={<BookMarked />} 
-              title="PDF Vault" 
-              description="Notes & Docs" 
-            />
+           {isSuperadmin && (
+             <AdminActionCard 
+                onClick={() => router.push('/admin/users')} 
+                icon={<Users />} 
+                title="Identity Hub" 
+                description="RBAC Control" 
+              />
+           )}
            <AdminActionCard 
               onClick={() => router.push('/admin/quizzes')} 
               icon={<BrainCircuit />} 
@@ -106,7 +121,7 @@ export default function SuperuserDashboard() {
         <section className="pt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
            <StatCard label="Active Tracks" value={courses?.length || 0} icon={<LayoutGrid />} />
            <StatCard label="Academy Users" value={allUsers?.length || 0} icon={<Users />} />
-           <StatCard label="System Integrity" value="Operational" icon={<ShieldCheck />} />
+           <StatCard label="Security Node" value={userRole.toUpperCase()} icon={<Lock />} />
         </section>
       </div>
     </div>

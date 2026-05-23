@@ -7,12 +7,10 @@ import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { ArrowRight, Chrome, GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser, useFirestore } from '@/firebase';
+import { useAuth, useUser, useFirestore, useDoc } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-
-const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
 
 export default function GreetPage() {
   const router = useRouter();
@@ -22,16 +20,26 @@ export default function GreetPage() {
   const { user, loading: authLoading } = useUser();
   const landingGraphic = PlaceHolderImages.find(img => img.id === 'landing-graphic') || PlaceHolderImages[0];
 
-  const isAdmin = useMemo(() => {
-    return user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
-  }, [user?.email]);
+  const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
+  const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
   useEffect(() => {
-    if (!authLoading && user) {
-      const path = isAdmin ? '/admin' : '/dashboard';
-      router.replace(path);
+    if (!authLoading && !profileLoading && user && profile) {
+      const role = (profile as any).role || 'student';
+      const isBanned = (profile as any).banned || false;
+
+      if (isBanned) {
+        toast({ variant: "destructive", title: "Access Revoked", description: "Your account is currently sanctioned." });
+        return;
+      }
+
+      if (role === 'admin' || role === 'superadmin' || role === 'teacher') {
+        router.replace('/admin');
+      } else {
+        router.replace('/dashboard');
+      }
     }
-  }, [user, authLoading, router, isAdmin]);
+  }, [user, authLoading, profileLoading, profile, router, toast]);
 
   const handleGoogleSignIn = async () => {
     if (!auth || !db) return;
@@ -40,18 +48,18 @@ export default function GreetPage() {
       const result = await signInWithPopup(auth, provider);
       const firebaseUser = result.user;
       
-      // Sync profile to ensure role is established
       const userRef = doc(db, 'users', firebaseUser.uid);
       const userSnap = await getDoc(userRef);
       
       if (!userSnap.exists()) {
-        const isUserAdmin = firebaseUser.email && ADMIN_EMAILS.includes(firebaseUser.email.toLowerCase());
         await setDoc(userRef, {
           uid: firebaseUser.uid,
           email: firebaseUser.email || '',
           displayName: firebaseUser.displayName || 'Student',
           photoUrl: firebaseUser.photoURL || '',
-          role: isUserAdmin ? 'superuser' : 'student',
+          role: 'student',
+          approved: true,
+          banned: false,
           createdAt: serverTimestamp(),
           lastLoginAt: serverTimestamp()
         });
@@ -59,8 +67,7 @@ export default function GreetPage() {
         await setDoc(userRef, { lastLoginAt: serverTimestamp() }, { merge: true });
       }
 
-      const isUserAdmin = firebaseUser.email && ADMIN_EMAILS.includes(firebaseUser.email.toLowerCase());
-      router.replace(isUserAdmin ? '/admin' : '/dashboard');
+      router.replace('/dashboard');
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -70,8 +77,8 @@ export default function GreetPage() {
     }
   };
 
-  if (user && !authLoading) {
-    return null;
+  if ((user && !authLoading) || authLoading) {
+    return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   }
 
   return (

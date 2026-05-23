@@ -32,8 +32,6 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { rateLimiter, logSecurityEvent, sanitizeInput } from '@/lib/security';
 
-const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
-
 export default function AuthPage() {
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [email, setEmail] = useState('');
@@ -48,20 +46,8 @@ export default function AuthPage() {
   const { toast } = useToast();
   const { user: currentUser, loading: userLoading } = useUser();
 
-  const getRedirectPath = (email: string | null) => {
-    const isAdmin = email && ADMIN_EMAILS.includes(email.toLowerCase());
-    return isAdmin ? '/admin' : '/dashboard';
-  };
-
-  useEffect(() => {
-    if (currentUser && !userLoading) {
-      router.replace(getRedirectPath(currentUser.email));
-    }
-  }, [currentUser, userLoading, router]);
-
   const syncUserProfile = async (user: FirebaseUser, name?: string) => {
     if (!db) return;
-    const isAdmin = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
     const userRef = doc(db, 'users', user.uid);
     let existingData = null;
     
@@ -72,13 +58,19 @@ export default function AuthPage() {
       console.warn("Could not fetch existing profile data.");
     }
 
+    if (existingData?.banned) {
+      throw new Error("This account has been sanctioned for policy violations.");
+    }
+
     const finalName = sanitizeInput(name || existingData?.displayName || user.displayName || 'Student');
 
     await setDoc(userRef, {
       uid: user.uid,
       email: user.email || '',
       displayName: finalName,
-      role: isAdmin ? 'superuser' : 'student',
+      role: existingData?.role || 'student',
+      approved: existingData?.approved ?? true,
+      banned: existingData?.banned ?? false,
       createdAt: existingData?.createdAt || serverTimestamp(),
       lastLoginAt: serverTimestamp()
     }, { merge: true });
@@ -89,19 +81,12 @@ export default function AuthPage() {
   const handleGoogleSignIn = async () => {
     if (!auth || !db) return;
     
-    const rl = rateLimiter.check('google_login', 3, 300000);
-    if (!rl.allowed) {
-      toast({ variant: "destructive", title: "Too many attempts", description: "Please wait 5 minutes before trying again." });
-      return;
-    }
-
     setIsLoading(true);
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
       await syncUserProfile(result.user);
-      const path = getRedirectPath(result.user.email);
-      router.replace(path);
+      router.replace('/dashboard');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
       setIsLoading(false);
@@ -115,13 +100,7 @@ export default function AuthPage() {
     // Rate Limiting
     const rl = rateLimiter.check('auth_attempt', 10, 60000);
     if (!rl.allowed) {
-      toast({ variant: "destructive", title: "Rate Limit Exceeded", description: "Please slow down and try again in a minute." });
-      logSecurityEvent(db, { type: 'brute_force_attempt', details: `Rate limit hit for email: ${email}`, severity: 'medium' });
-      return;
-    }
-
-    if (failedAttempts >= 5) {
-      toast({ variant: "destructive", title: "Account Temporarily Locked", description: "Too many failed attempts. Please reset your password or try later." });
+      toast({ variant: "destructive", title: "Rate Limit Exceeded", description: "Please slow down." });
       return;
     }
 
@@ -130,9 +109,7 @@ export default function AuthPage() {
       if (authMode === 'login') {
         const result = await signInWithEmailAndPassword(auth, email, password);
         await syncUserProfile(result.user);
-        setFailedAttempts(0);
-        const path = getRedirectPath(result.user.email);
-        router.replace(path);
+        router.replace('/dashboard');
       } else if (authMode === 'signup') {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         if (result.user && displayName) {
@@ -142,17 +119,11 @@ export default function AuthPage() {
         router.replace('/auth/setup');
       } else {
         await sendPasswordResetEmail(auth, email);
-        toast({ title: "Email Sent", description: "Check your inbox for a reset link." });
+        toast({ title: "Email Sent", description: "Check your inbox." });
         setAuthMode('login');
       }
     } catch (error: any) {
-      setFailedAttempts(prev => prev + 1);
-      let message = "An error occurred. Please try again.";
-      if (error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
-        message = "Incorrect email or password.";
-        logSecurityEvent(db, { type: 'brute_force_attempt', details: `Failed login attempt for: ${email}`, severity: 'low' });
-      }
-      toast({ variant: "destructive", title: "Authentication Error", description: message });
+      toast({ variant: "destructive", title: "Authentication Error", description: error.message });
     } finally {
       setIsLoading(false);
     }
@@ -192,13 +163,6 @@ export default function AuthPage() {
             </h2>
           </div>
         </div>
-
-        {failedAttempts > 2 && (
-          <div className="p-3 md:p-4 bg-destructive/10 border border-destructive/20 rounded-xl md:rounded-2xl flex items-center gap-3 text-destructive text-[11px] md:text-sm font-bold">
-            <AlertCircle className="w-4 h-4 md:w-5 md:h-5" />
-            <span>Multiple failed attempts. Be careful!</span>
-          </div>
-        )}
 
         <div className="space-y-4 md:space-y-6">
           <Button onClick={handleGoogleSignIn} disabled={isLoading} variant="outline" className="w-full h-12 md:h-14 rounded-xl md:rounded-2xl border-border bg-card text-foreground hover:bg-accent font-bold flex items-center justify-center gap-3 transition-all">

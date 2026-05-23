@@ -30,8 +30,6 @@ import { NotificationCenter } from './NotificationCenter';
 import { QuizSelector } from './QuizSelector';
 import { AIExpertChat } from './AIExpertChat';
 
-const ADMIN_EMAILS = ["iawebcommunity@gmail.com", "admin@viswamphysics.com", "emr09147@gmail.com"];
-
 const LOGO_URL = "https://i.ibb.co/JRknMTph/image.png";
 
 const navItems = [
@@ -62,8 +60,10 @@ export function SidebarNav() {
     }
   };
 
-  const displayName = (profile as any)?.displayName || user?.displayName || 'Student';
-  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+  const userData = profile as any;
+  const displayName = userData?.displayName || user?.displayName || 'Student';
+  const role = userData?.role || 'student';
+  const isAdmin = role === 'admin' || role === 'superadmin' || role === 'teacher';
 
   return (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-72 p-6 shrink-0 hidden md:flex sticky top-0">
@@ -151,7 +151,7 @@ export function SidebarNav() {
             )}
           >
             <ShieldCheck className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-            Admin Suite
+            {role === 'teacher' ? 'Faculty Studio' : 'Admin Hub'}
           </Link>
         )}
       </nav>
@@ -168,7 +168,7 @@ export function SidebarNav() {
             <span className={cn("text-sm font-black truncate text-white transition-colors duration-500", (pathname === '/dashboard/profile' || pathname.startsWith('/dashboard/profile/')) && "text-primary")}>
               {displayName}
             </span>
-            <span className="text-[9px] text-muted-foreground truncate uppercase font-black tracking-[0.2em] mt-1">{user?.email ? 'Authorized Node' : 'Guest'}</span>
+            <span className="text-[9px] text-muted-foreground truncate uppercase font-black tracking-[0.2em] mt-1">{role} Node</span>
           </div>
         </Link>
         <button onClick={handleSignOut} className="w-full flex items-center gap-4 px-5 py-4 rounded-[1.5rem] text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300 tap-highlight-none">
@@ -192,8 +192,10 @@ export function MobileNav() {
 
   const { data: profile } = useDoc(profileRef);
 
-  const firstName = (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Profile';
-  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+  const userData = profile as any;
+  const firstName = userData?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Profile';
+  const role = userData?.role || 'student';
+  const isAdmin = role === 'admin' || role === 'superadmin' || role === 'teacher';
   
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 h-22 bg-sidebar/95 backdrop-blur-2xl border-t border-sidebar-border z-50 px-6 flex items-center justify-between pb-safe pt-2">
@@ -236,8 +238,19 @@ export function MobileNav() {
 
 export function TopNav({ title }: { title: string }) {
   const { user } = useUser();
+  const db = useFirestore();
   const pathname = usePathname();
-  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+
+  const profileRef = useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user?.uid]);
+
+  const { data: profile } = useDoc(profileRef);
+
+  const role = (profile as any)?.role || 'student';
+  const isAdmin = role === 'admin' || role === 'superadmin' || role === 'teacher';
+  
   const [showQuizSelector, setShowQuizSelector] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
 
@@ -299,7 +312,7 @@ export function TopNav({ title }: { title: string }) {
           </Sheet>
           <div className="space-y-1">
              <h2 className="text-2xl md:text-4xl font-headline font-black tracking-tighter text-foreground italic uppercase truncate max-w-[200px] md:max-w-none leading-none">{title}</h2>
-             <p className="hidden md:block text-[9px] text-primary font-black uppercase tracking-[0.4em] opacity-60">Viswam Durable Hub v1.2</p>
+             <p className="hidden md:block text-[9px] text-primary font-black uppercase tracking-[0.4em] opacity-60">Viswam RBAC Protocol v2.0</p>
           </div>
         </div>
 
@@ -308,7 +321,7 @@ export function TopNav({ title }: { title: string }) {
             <Link href="/admin">
               <Button variant="outline" className="rounded-full border-cyan-500/20 text-cyan-600 hover:bg-cyan-500/5 flex items-center gap-2 h-12 px-6 font-black text-[10px] uppercase tracking-widest hidden lg:flex shadow-sm transition-all active:scale-95">
                 <ShieldCheck className="w-4 h-4" />
-                Admin Hub
+                {role === 'teacher' ? 'Faculty Studio' : 'Admin Hub'}
               </Button>
             </Link>
           )}
