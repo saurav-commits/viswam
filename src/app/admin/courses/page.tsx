@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { 
@@ -16,9 +16,7 @@ import {
   ChevronRight,
   Video,
   BookOpen,
-  DollarSign,
-  XCircle,
-  AlertTriangle
+  DollarSign
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,9 +31,8 @@ import {
 } from '@/components/ui/dialog';
 import { collection, query, deleteDoc, doc, orderBy, addDoc, serverTimestamp, getDocs, where, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { uploadFileToCloudinary, validateImage, validateVideo } from '@/lib/storage';
+import { uploadFileToCloudinary, validateImage } from '@/lib/storage';
 import { cn } from '@/lib/utils';
-import { v4 as uuidv4 } from 'uuid';
 
 export default function CourseManagementPage() {
   const router = useRouter();
@@ -44,18 +41,14 @@ export default function CourseManagementPage() {
   const { toast } = useToast();
   
   const thumbInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
-  
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [selectedThumb, setSelectedThumb] = useState<File | null>(null);
-  const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
-
   const [formData, setFormData] = useState({ 
     courseName: '', 
-    genre: 'Science', 
+    genre: 'Physics', 
     description: '', 
     teacherName: '',
     price: '2500'
@@ -67,40 +60,27 @@ export default function CourseManagementPage() {
   const filteredCourses = useMemo(() => {
     if (!courses) return [];
     return courses.filter(c => 
-      (c as any).courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (c as any).genre?.toLowerCase().includes(searchQuery.toLowerCase())
+      (c as any).courseName?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [courses, searchQuery]);
 
   const handleCreateCourse = async () => {
     if (!formData.courseName || !selectedThumb || !db || !user) {
-      toast({ variant: "destructive", title: "Missing Metadata", description: "Designation and Cover Art are required." });
+      toast({ variant: "destructive", title: "Missing Intel", description: "All fields are required to anchor a track." });
       return;
     }
     
     setIsSubmitting(true);
-    const { dismiss } = toast({ 
-      title: "Anchoring Curriculum...", 
-      description: "Transmitting assets to Cloudinary durable hub." 
-    });
+    const { dismiss } = toast({ title: "Anchoring Track...", description: "Transmitting assets to durable hub." });
     
     try {
-      // 1. Upload assets
       const thumbnailUrl = await uploadFileToCloudinary(selectedThumb, 'courses/thumbnails');
-      let previewVideoUrl = '';
-      if (selectedVideo) {
-        previewVideoUrl = await uploadFileToCloudinary(selectedVideo, 'courses/previews');
-      }
 
-      // 2. Persistent Firestore Entry
-      const courseId = uuidv4();
       const courseData = {
-        courseId,
         courseName: formData.courseName,
         genre: formData.genre,
         description: formData.description,
         thumbnailUrl,
-        previewVideoUrl,
         price: formData.price.startsWith('₹') ? formData.price : `₹${formData.price}`,
         teacherName: formData.teacherName || user.displayName || 'Academy Faculty',
         createdAt: serverTimestamp(),
@@ -113,7 +93,7 @@ export default function CourseManagementPage() {
       await addDoc(collection(db, 'courses'), courseData);
       
       dismiss();
-      toast({ title: "Curriculum Published", description: "Track is now live and anchored to Firestore." });
+      toast({ title: "Curriculum Published", description: "Track is now live and anchored permanently." });
       setIsDialogOpen(false);
       resetForm();
     } catch (e: any) {
@@ -125,26 +105,20 @@ export default function CourseManagementPage() {
   };
 
   const resetForm = () => {
-    setFormData({ courseName: '', genre: 'Science', description: '', teacherName: '', price: '2500' });
+    setFormData({ courseName: '', genre: 'Physics', description: '', teacherName: '', price: '2500' });
     setSelectedThumb(null);
-    setSelectedVideo(null);
   };
 
   const handleDelete = async (id: string) => {
-    if (!db || !confirm('Permanently remove this track and all associated lectures?')) return;
+    if (!db || !confirm('Permanently purge this track and all associated lectures?')) return;
     
     try {
       const batch = writeBatch(db);
-      
-      // 1. Find related videos
       const videoSnap = await getDocs(query(collection(db, 'course_videos'), where('courseId', '==', id)));
       videoSnap.forEach(v => batch.delete(doc(db, 'course_videos', v.id)));
-      
-      // 2. Delete the course itself
       batch.delete(doc(db, 'courses', id));
-      
       await batch.commit();
-      toast({ title: "Track Purged", description: "Course and related lecture nodes removed." });
+      toast({ title: "Track Purged" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     }
@@ -181,7 +155,7 @@ export default function CourseManagementPage() {
         ) : filteredCourses.length === 0 ? (
           <div className="py-40 text-center opacity-30 flex flex-col items-center gap-4">
             <BookOpen className="w-20 h-20" />
-            <p className="text-xl font-black uppercase italic">No curriculum nodes detected</p>
+            <p className="text-xl font-black uppercase italic">No curriculum nodes anchored</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -224,97 +198,63 @@ export default function CourseManagementPage() {
       </main>
 
       <Dialog open={isDialogOpen} onOpenChange={(open) => !isSubmitting && setIsDialogOpen(open)}>
-        <DialogContent className="max-w-2xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar border-none">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge New Curriculum Node</DialogTitle>
-              {isSubmitting && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
-            </div>
-            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Durable Firestore persistence enabled.</DialogDescription>
-          </div>
-          
+        <DialogContent className="max-w-2xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl border-none">
+          <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge New Curriculum Node</DialogTitle>
           <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-               <div 
-                onClick={() => !isSubmitting && thumbInputRef.current?.click()} 
-                className={cn(
-                  "aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all relative",
-                  isSubmitting && "opacity-50 cursor-not-allowed",
-                  selectedThumb && "border-green-500/40 bg-green-500/5"
-                )}
-              >
-                 <input type="file" ref={thumbInputRef} className="hidden" accept="image/jpeg,image/png,image/webp" onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if(f && validateImage(f)) setSelectedThumb(f);
-                 }} />
-                 {selectedThumb ? (
-                   <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" alt="Selected" />
-                 ) : (
-                   <div className="text-center px-4">
-                      <Camera className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
-                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select Course Cover Art</p>
-                   </div>
-                 )}
-              </div>
-
-              <div 
-                onClick={() => !isSubmitting && videoInputRef.current?.click()} 
-                className={cn(
-                  "aspect-video rounded-[2rem] border-2 border-dashed flex items-center justify-center cursor-pointer transition-all group",
-                  selectedVideo ? "bg-green-500/5 border-green-500/40" : "bg-secondary border-border hover:border-primary",
-                  isSubmitting && "opacity-50 cursor-not-allowed"
-                )}
-              >
-                 <input type="file" ref={videoInputRef} className="hidden" accept="video/*" onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if(f && validateVideo(f)) setSelectedVideo(f);
-                 }} />
-                 {selectedVideo ? (
-                   <div className="text-center space-y-2">
-                      <Check className="mx-auto text-green-500" />
-                      <p className="text-[9px] font-black uppercase text-green-600 truncate max-w-[150px]">{selectedVideo.name}</p>
-                   </div>
-                 ) : (
-                   <div className="text-center px-4">
-                      <Video className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
-                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upload Preview Module</p>
-                   </div>
-                 )}
-              </div>
+             <div 
+              onClick={() => !isSubmitting && thumbInputRef.current?.click()} 
+              className={cn(
+                "aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all relative",
+                isSubmitting && "opacity-50 cursor-not-allowed",
+                selectedThumb && "border-green-500/40 bg-green-500/5"
+              )}
+            >
+               <input type="file" ref={thumbInputRef} className="hidden" accept="image/*" onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if(f) setSelectedThumb(f);
+               }} />
+               {selectedThumb ? (
+                 <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" alt="Selected" />
+               ) : (
+                 <div className="text-center px-4">
+                    <Camera className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select Course Cover Art</p>
+                 </div>
+               )}
             </div>
 
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Track Designation</Label>
-                <Input disabled={isSubmitting} placeholder="e.g. Modern Physics NEET-24" value={formData.courseName} onChange={(e) => setFormData({...formData, courseName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                <Input placeholder="e.g. Modern Physics NEET" value={formData.courseName} onChange={(e) => setFormData({...formData, courseName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subject Genre</Label>
-                  <Input disabled={isSubmitting} placeholder="e.g. Science" value={formData.genre} onChange={(e) => setFormData({...formData, genre: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Genre</Label>
+                  <Input placeholder="e.g. Physics" value={formData.genre} onChange={(e) => setFormData({...formData, genre: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty Node</Label>
-                  <Input disabled={isSubmitting} placeholder="Instructor Name" value={formData.teacherName} onChange={(e) => setFormData({...formData, teacherName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty</Label>
+                  <Input placeholder="Instructor Name" value={formData.teacherName} onChange={(e) => setFormData({...formData, teacherName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Enrollment Price (INR)</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Price (INR)</Label>
                   <div className="relative">
                     <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
-                    <Input disabled={isSubmitting} type="number" placeholder="2500" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 pr-6" />
+                    <Input type="number" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 pr-6" />
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Curriculum Brief</Label>
-                <Textarea disabled={isSubmitting} placeholder="Core concepts and learning outcomes..." value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[100px]" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Brief Description</Label>
+                <Textarea placeholder="Core concepts..." value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[100px]" />
               </div>
             </div>
 
-            <Button onClick={handleCreateCourse} disabled={isSubmitting || !formData.courseName || !selectedThumb} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all hover:scale-102">
-              {isSubmitting ? "TRANSMITTING ASSETS..." : "COMMIT CURRICULUM"}
+            <Button onClick={handleCreateCourse} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl rounded-full transition-all">
+              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "COMMIT CURRICULUM"}
             </Button>
           </div>
         </DialogContent>
