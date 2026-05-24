@@ -63,7 +63,7 @@ export default function VideoWatchPage(props: {
     const purchased = (profile as any).purchasedCourses || [];
     const courseId = (session as any).courseId;
     
-    if ((profile as any).role === 'superuser') return true;
+    if ((profile as any).role === 'superuser' || (profile as any).role === 'admin' || (profile as any).role === 'teacher') return true;
     if (courseId === 'general') return true;
     
     const courseAccess = purchased.find((c: any) => c.courseId === courseId);
@@ -131,13 +131,12 @@ export default function VideoWatchPage(props: {
   };
 
   const videoId = getYouTubeId(videoUrl);
-  const videoSrc = videoId 
+  const videoSrc = videoId || sessionData.type === 'youtube'
     ? `https://www.youtube.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0&iv_load_policy=3&showinfo=0`
     : videoUrl;
 
   return (
     <div className="min-h-screen bg-[#F0F4F8] text-foreground font-body pb-24 select-none">
-      {/* High-Fidelity Header */}
       <header className="flex items-center justify-between p-6 max-w-7xl mx-auto w-full">
         <Button 
           variant="secondary" 
@@ -158,9 +157,8 @@ export default function VideoWatchPage(props: {
       </header>
 
       <main className="max-w-7xl mx-auto space-y-6">
-        {/* Anti-Piracy Player Shell */}
         <div className="w-full aspect-video bg-black shadow-2xl relative overflow-hidden border-y-4 border-primary/20">
-          {videoId || sessionData.videoType === 'youtube' ? (
+          {videoId || sessionData.type === 'youtube' ? (
             <iframe 
               className="w-full h-full pointer-events-auto"
               src={videoSrc}
@@ -177,24 +175,21 @@ export default function VideoWatchPage(props: {
               src={videoUrl} 
             />
           )}
-          {/* Watermark Overlay */}
           <div className="absolute top-4 left-4 opacity-10 pointer-events-none text-[8px] font-black uppercase text-white tracking-[0.5em]">
              Authorized Session Node v1.0 • {user?.email}
           </div>
         </div>
 
         <div className="px-6 space-y-8">
-           {/* Metadata Hub */}
            <Card className="rounded-[2rem] bg-[#E8EEF5] border-none p-8 space-y-2 shadow-sm">
               <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight leading-none">
                  {sessionData.title}
               </h1>
               <p className="text-sm font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                 {sessionData.viewCount || 0} views <span className="opacity-30">•</span> {sessionData.startTime ? format(new Date(sessionData.startTime), 'MMMM d') : 'Recently'}
+                 {sessionData.viewCount || 0} views <span className="opacity-30">•</span> {sessionData.createdAt ? format(new Date(sessionData.createdAt.seconds * 1000), 'MMMM d') : 'Recently'}
               </p>
            </Card>
 
-           {/* Interaction Bridge */}
            <div className="grid grid-cols-4 gap-4 px-2">
               <InteractionNode icon={<ThumbsUp />} label="Like" />
               <InteractionNode icon={<ThumbsDown />} label="Dislike" />
@@ -202,7 +197,6 @@ export default function VideoWatchPage(props: {
               <InteractionNode icon={<MessageCircleMore />} label="Feedback" />
            </div>
 
-           {/* Faculty Bridge */}
            <div className="pt-4 border-t border-slate-300">
               <div className="flex items-center justify-between gap-4">
                  <div className="flex items-center justify-between gap-4 flex-1">
@@ -211,7 +205,7 @@ export default function VideoWatchPage(props: {
                           <AvatarFallback className="bg-slate-200 text-slate-600"><User /></AvatarFallback>
                        </Avatar>
                        <div className="space-y-0.5">
-                          <h4 className="font-black text-lg text-slate-900 uppercase leading-none">{sessionData.instructorName || sessionData.tutor || 'PVV SATYANARAYANA'}</h4>
+                          <h4 className="font-black text-lg text-slate-900 uppercase leading-none">{sessionData.instructorName || 'Academy Faculty'}</h4>
                           <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Physics Faculty</p>
                        </div>
                     </div>
@@ -224,10 +218,9 @@ export default function VideoWatchPage(props: {
                  </div>
               </div>
 
-              {/* Course Description Node */}
               <div className="mt-8 bg-[#E8EEF5] rounded-[2rem] p-8">
                  <p className="text-slate-600 text-base leading-relaxed font-medium">
-                    {sessionData.description || "This course covers foundational and advanced principles of physical systems, energy transfer, and dynamic interactions designed for high-level academic mastery."}
+                    {sessionData.description || "This course covers foundational and advanced principles of physical systems designed for high-level academic mastery."}
                  </p>
               </div>
            </div>

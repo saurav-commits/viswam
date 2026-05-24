@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useRef } from 'react';
@@ -28,8 +27,7 @@ import {
   Dialog, 
   DialogContent, 
   DialogTitle,
-  DialogDescription,
-  DialogClose
+  DialogDescription
 } from '@/components/ui/dialog';
 import { 
   Select, 
@@ -39,9 +37,9 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { collection, query, deleteDoc, doc, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, deleteDoc, doc, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { uploadFileToCloudinary, validateVideo } from '@/lib/storage';
+import { uploadSession } from '@/services/sessionService';
 import { cn } from '@/lib/utils';
 
 export default function SessionManagementPage() {
@@ -68,7 +66,7 @@ export default function SessionManagementPage() {
   });
 
   const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('createdAt', 'desc')) : null, [db]);
-  const coursesQuery = useMemo(() => db ? query(collection(db, 'courses'), orderBy('courseName', 'asc')) : null, [db]);
+  const coursesQuery = useMemo(() => db ? query(collection(db, 'courses'), orderBy('title', 'asc')) : null, [db]);
   
   const { data: videos, loading } = useCollection(sessionsQuery);
   const { data: courses } = useCollection(coursesQuery);
@@ -95,35 +93,24 @@ export default function SessionManagementPage() {
     const { dismiss } = toast({ title: "Establishing Node...", description: "Transmitting assets to durable hub." });
 
     try {
-      let finalUrl = formData.videoUrl;
-
-      if (uploadType === 'file' && selectedFile) {
-        validateVideo(selectedFile);
-        finalUrl = await uploadFileToCloudinary(selectedFile, 'sessions');
-      }
-
-      const sessionData = {
+      const result = await uploadSession({
         title: formData.title,
-        description: formData.description || 'Authorized Academy Masterclass.',
-        category: formData.category,
-        videoUrl: finalUrl,
-        instructorName: formData.tutor || user.displayName || 'Academy Faculty',
+        description: formData.description,
+        file: uploadType === 'file' ? selectedFile : null,
+        youtubeUrl: uploadType === 'youtube' ? formData.videoUrl : '',
         courseId: formData.courseId,
-        createdAt: serverTimestamp(),
-        duration: parseInt(formData.duration) || 60,
-        status: 'recorded',
-        videoType: uploadType === 'file' ? 'mp4' : 'youtube',
-        thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`,
-        source: uploadType,
-        viewCount: 0
-      };
+        instructorName: formData.tutor || user.displayName || 'Academy Faculty',
+        category: formData.category
+      });
 
-      await addDoc(collection(db, 'sessions'), sessionData);
-      
-      dismiss();
-      toast({ title: "Node Anchored", description: "Masterclass successfully saved to hub." });
-      setIsDialogOpen(false);
-      resetForm();
+      if (result.success) {
+        dismiss();
+        toast({ title: "Node Anchored", description: "Masterclass successfully saved to hub." });
+        setIsDialogOpen(false);
+        resetForm();
+      } else {
+        throw new Error(result.error);
+      }
     } catch (e: any) {
       dismiss();
       toast({ variant: "destructive", title: "Anchor Failed", description: e.message });
@@ -189,14 +176,10 @@ export default function SessionManagementPage() {
                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center">
                       <PlayCircle className="w-12 h-12 text-white" />
                    </div>
-                   {video.videoType === 'mp4' ? (
-                     <FileVideo className="w-10 h-10 text-primary/40" />
-                   ) : (
-                     <Youtube className="w-10 h-10 text-red-500/40" />
-                   )}
+                   <img src={video.thumbnail} className="w-full h-full object-cover opacity-60" />
                    <div className="absolute top-4 right-4">
                       <span className="bg-black/60 backdrop-blur-md text-[8px] font-black text-white px-3 py-1 rounded-full uppercase tracking-tighter">
-                        {video.videoType === 'mp4' ? 'Internal' : 'YouTube'}
+                        {video.type}
                       </span>
                    </div>
                 </div>
@@ -229,9 +212,9 @@ export default function SessionManagementPage() {
           </div>
           
           <Tabs value={uploadType} onValueChange={(v: any) => setUploadType(v)} className="space-y-6">
-            <TabsList className="bg-secondary p-1 rounded-2xl w-full grid grid-cols-2">
-              <TabsTrigger value="youtube" className="rounded-xl font-bold uppercase text-[10px] tracking-widest">YouTube Node</TabsTrigger>
-              <TabsTrigger value="file" className="rounded-xl font-bold uppercase text-[10px] tracking-widest">MP4 Masterclass</TabsTrigger>
+            <TabsList className="bg-secondary/50 p-1 rounded-2xl w-full grid grid-cols-2 h-auto">
+              <TabsTrigger value="youtube" className="rounded-xl font-bold uppercase text-[10px] tracking-widest py-3">YouTube Node</TabsTrigger>
+              <TabsTrigger value="file" className="rounded-xl font-bold uppercase text-[10px] tracking-widest py-3">MP4 Masterclass</TabsTrigger>
             </TabsList>
 
             {uploadType === 'youtube' ? (
@@ -280,7 +263,7 @@ export default function SessionManagementPage() {
                   <SelectContent className="bg-card border-border rounded-2xl">
                     <SelectItem value="general" className="font-bold">General Hub</SelectItem>
                     {courses?.map((c: any) => (
-                      <SelectItem key={c.id} value={c.id} className="font-bold">{c.courseName}</SelectItem>
+                      <SelectItem key={c.id} value={c.id} className="font-bold">{c.title}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -299,7 +282,7 @@ export default function SessionManagementPage() {
             </div>
 
             <Button onClick={handleSave} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl rounded-full transition-all">
-              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "ANCHOR SESSION"}
+              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "ANCHOR SESSION"}
             </Button>
           </Tabs>
         </DialogContent>

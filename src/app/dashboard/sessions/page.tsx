@@ -53,7 +53,7 @@ export default function SessionsLibrary() {
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'courses'), orderBy('courseName', 'asc'));
+    return query(collection(db, 'courses'), orderBy('title', 'asc'));
   }, [db]);
 
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
@@ -90,7 +90,7 @@ export default function SessionsLibrary() {
   }, [sessions, searchQuery, selectedCourseId]);
 
   const liveSessions = useMemo(() => filteredSessions.filter(s => (s as any).status === 'live'), [filteredSessions]);
-  const recordedSessions = useMemo(() => filteredSessions.filter(s => (s as any).status === 'recorded'), [filteredSessions]);
+  const recordedSessions = useMemo(() => filteredSessions.filter(s => (s as any).status === 'recorded' || (s as any).type === 'mp4'), [filteredSessions]);
   const upcomingSessions = useMemo(() => filteredSessions.filter(s => (s as any).status === 'upcoming'), [filteredSessions]);
 
   if (authLoading) {
@@ -134,7 +134,7 @@ export default function SessionsLibrary() {
                >
                  <option value="all">All Available Modules</option>
                  {courses?.map((c: any) => (
-                   <option key={c.id} value={c.id}>{c.courseName}</option>
+                   <option key={c.id} value={c.id}>{c.title}</option>
                  ))}
                </select>
                <Filter className="absolute right-6 top-1/2 -translate-y-1/2 w-5 h-5 text-primary pointer-events-none" />
@@ -163,7 +163,7 @@ export default function SessionsLibrary() {
                  onClick={() => setSelectedCourseId(course.id)}
                  className={cn("rounded-full px-8 h-12 font-black text-[10px] uppercase tracking-widest", selectedCourseId === course.id ? "bg-primary text-white" : "bg-secondary text-muted-foreground")}
                >
-                 {course.courseName}
+                 {course.title}
                </Button>
              ))}
           </div>
@@ -235,7 +235,7 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
               <Link href={`/dashboard/sessions/${session.id}`} className="block tap-highlight-none">
                 <div className="bg-white/95 rounded-[2.5rem] aspect-video relative overflow-hidden flex items-center justify-center shadow-xl group-hover:scale-[1.02] transition-all duration-700 cursor-pointer border-4 border-transparent group-hover:border-white/50">
                   <Image 
-                    src={session.thumbnailUrl || 'https://picsum.photos/seed/vid/400/250'} 
+                    src={session.thumbnail || 'https://picsum.photos/seed/vid/400/250'} 
                     alt={session.title} 
                     fill 
                     sizes="(max-width: 768px) 100vw, 400px"
@@ -250,7 +250,7 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
                         <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live</span>
                       </div>
                     )}
-                    {(session.videoType === 'mp4' || session.source === 'file') && (
+                    {(session.type === 'mp4') && (
                       <div className="flex items-center gap-2 bg-slate-900/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-900" />
                         <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest">Masterclass</span>
@@ -276,7 +276,7 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
                     <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">{session.duration || 60}M</span>
                   </div>
                   <div className="flex items-center gap-2 bg-slate-900/5 px-2.5 py-1 rounded-lg">
-                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">BY { (session.instructorName || session.tutor || 'Faculty').split(' ')[0] }</span>
+                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">BY { (session.instructorName || 'Faculty').split(' ')[0] }</span>
                   </div>
                 </div>
               </div>

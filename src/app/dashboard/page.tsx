@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -151,7 +150,7 @@ function DashboardContent() {
                       <CardContent className="p-0 flex flex-col h-full">
                         <div className="p-8 md:p-10 space-y-8 flex flex-col h-full">
                           <div className="aspect-video relative rounded-[2.5rem] overflow-hidden shadow-2xl">
-                            <Image src={session.thumbnailUrl} alt={session.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized />
+                            <Image src={session.thumbnail || 'https://picsum.photos/seed/vid/400/250'} alt={session.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized />
                             <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity" />
                           </div>
                           <div className="flex-grow space-y-3">
@@ -203,7 +202,7 @@ function DashboardContent() {
                          <div className="w-16 h-16 bg-white/30 rounded-2xl flex items-center justify-center shadow-inner">
                             <GraduationCap className="w-8 h-8 text-slate-900" />
                          </div>
-                         <div className="bg-slate-900/10 px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter text-slate-900">{course.genre}</div>
+                         <div className="bg-slate-900/10 px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter text-slate-900">{course.genre || 'Physics'}</div>
                       </div>
                       <div className="space-y-2 relative z-10">
                          <h4 className="text-slate-900 text-2xl font-black leading-tight line-clamp-2 italic uppercase tracking-tighter">{course.title}</h4>
