@@ -18,7 +18,9 @@ import {
   User as UserIcon,
   Phone,
   LayoutGrid,
-  Heart
+  Heart,
+  ShieldCheck,
+  ShieldAlert
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -59,9 +61,10 @@ export default function ProfilePage() {
   const displayName = userData?.displayName || user?.displayName || 'Student';
   const photoUrl = userData?.photoUrl || user?.photoURL;
   const username = userData?.username || 'no_username';
+  const isSuperAdmin = user?.email === "emr09147@gmail.com";
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body pb-12 animate-in fade-in duration-500">
+    <div className="min-h-screen bg-background text-foreground font-body pb-32 animate-in fade-in duration-500">
       <header className="p-6 flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-40">
         <button 
           onClick={() => router.back()}
@@ -97,6 +100,21 @@ export default function ProfilePage() {
             <p className="text-muted-foreground font-medium">@{username}</p>
           </div>
         </div>
+
+        {/* Superuser Exclusive Access */}
+        {isSuperAdmin && (
+          <Button 
+            asChild
+            className="w-full h-16 rounded-2xl bg-slate-950 text-white font-black uppercase tracking-widest text-[10px] shadow-2xl border-none gap-3 relative overflow-hidden group hover:scale-[1.02] transition-all"
+          >
+            <Link href="/admin">
+              <div className="absolute inset-0 bg-primary/20 animate-pulse group-hover:bg-primary/40 transition-colors" />
+              <ShieldCheck className="w-5 h-5 text-primary relative z-10" />
+              <span className="relative z-10">ACCESS SUPERUSER AXIS</span>
+              <ChevronRight className="w-4 h-4 text-primary relative z-10" />
+            </Link>
+          </Button>
+        )}
 
         {/* Info Grid */}
         <div className="grid grid-cols-1 gap-3">

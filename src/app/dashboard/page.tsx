@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -14,7 +15,9 @@ import {
   BrainCircuit,
   ChevronRight,
   Target,
-  ShieldAlert
+  ShieldAlert,
+  ShieldCheck,
+  ArrowLeft
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -82,28 +85,40 @@ function DashboardContent() {
 
   return (
     <div className="flex-1 flex flex-col w-full max-w-full overflow-x-hidden min-h-screen">
-      <TopNav title={isPreview ? "Admin Preview" : "Academy Feed"} />
+      <TopNav title={isPreview ? "Superuser Preview" : "Academy Feed"} />
       <DailyQuiz />
       <QuizSelector open={showQuizSelector} onOpenChange={setShowQuizSelector} />
       
+      {/* Superuser Exclusive Toggle Axis */}
+      {isSuperAdmin && isPreview && (
+        <div className="fixed top-28 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-top-4 duration-500">
+           <Button 
+            onClick={() => router.push('/admin')}
+            className="h-14 px-8 rounded-full bg-primary text-white font-black uppercase tracking-widest text-[10px] shadow-[0_20px_50px_-10px_rgba(var(--primary),0.5)] border-none gap-3 group"
+           >
+             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> RETURN TO SUPERUSER
+           </Button>
+        </div>
+      )}
+
       <main className="p-4 md:p-12 space-y-12 md:space-y-16 max-w-[1600px] mx-auto w-full pb-32 animate-slide-up overflow-x-hidden">
         
-        {isSuperAdmin && (
+        {isSuperAdmin && !isPreview && (
           <div className="bg-slate-900 border border-white/10 p-6 md:p-8 rounded-[2.5rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-[80px] -mr-32 -mt-32 animate-pulse" />
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-4 md:gap-6">
                 <div className="w-14 h-14 md:w-16 md:h-16 bg-primary rounded-2xl md:rounded-3xl flex items-center justify-center shadow-lg group-hover:rotate-12 transition-transform">
-                  <ShieldAlert className="w-7 h-7 md:w-8 md:h-8 text-white" />
+                  <ShieldCheck className="w-7 h-7 md:w-8 md:h-8 text-white" />
                 </div>
                 <div className="space-y-0.5">
-                  <h2 className="text-xl md:text-2xl font-black text-white italic uppercase tracking-tight">Admin Portal Axis</h2>
-                  <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Authorized Node Control Enabled</p>
+                  <h2 className="text-xl md:text-2xl font-black text-white italic uppercase tracking-tight">Superuser Logic Node</h2>
+                  <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Access control is restricted to emr09147</p>
                 </div>
               </div>
               <Button asChild size="lg" className="w-full md:w-auto h-14 md:h-16 px-10 rounded-2xl bg-white text-slate-900 hover:bg-primary hover:text-white font-black uppercase tracking-widest text-[10px] transition-all shadow-xl group/btn">
                 <Link href="/admin">
-                  ENTER CONTROL AXIS <ChevronRight className="ml-2 w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+                  ACCESS SUPERUSER <ChevronRight className="ml-2 w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
                 </Link>
               </Button>
             </div>

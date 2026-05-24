@@ -23,7 +23,8 @@ import {
   Lock,
   BellRing,
   ShoppingCart,
-  Eye
+  Eye,
+  ArrowRight
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,6 +44,8 @@ export default function SuperuserDashboard() {
   const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
   const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
+  const isSuperAdminEmail = user?.email === "emr09147@gmail.com";
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -54,20 +57,21 @@ export default function SuperuserDashboard() {
         return;
       }
       const role = (profile as any)?.role;
-      if (role !== 'superadmin' && role !== 'admin' && role !== 'teacher') {
+      const isAuthorized = isSuperAdminEmail || role === 'superadmin' || role === 'admin' || role === 'teacher';
+      
+      if (!isAuthorized) {
         router.replace('/dashboard');
-        toast({ variant: "destructive", title: "Access Restricted", description: "Admin/Faculty nodes only." });
+        toast({ variant: "destructive", title: "Access Restricted", description: "Superuser axis restricted to authorized nodes." });
       }
     }
-  }, [user, authLoading, profileLoading, profile, router, mounted, toast]);
+  }, [user, authLoading, profileLoading, profile, router, mounted, toast, isSuperAdminEmail]);
 
   const { data: courses } = useCollection(db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc')) : null);
   const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
 
   if (authLoading || profileLoading || !mounted) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
 
-  const userRole = (profile as any)?.role || 'student';
-  const isSuperadmin = userRole === 'superadmin' || userRole === 'admin';
+  const userRole = (profile as any)?.role || (isSuperAdminEmail ? 'superadmin' : 'student');
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-24 transition-colors">
@@ -76,18 +80,17 @@ export default function SuperuserDashboard() {
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 bg-slate-900 rounded-3xl flex items-center justify-center shadow-xl border border-white/10"><ShieldCheck className="w-8 h-8 text-white" /></div>
             <div className="space-y-1">
-              <h1 className="text-3xl font-black uppercase italic tracking-tighter leading-none">Management Hub</h1>
-              <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Access Level: {userRole} node</p>
+              <h1 className="text-3xl font-black uppercase italic tracking-tighter leading-none">Superuser Axis</h1>
+              <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">System Level: {userRole} control</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
              <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12 shadow-sm">{theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</Button>
              <Button 
-                variant="outline" 
                 onClick={() => router.push('/dashboard?preview=true')} 
-                className="rounded-full h-12 font-black uppercase text-[10px] tracking-widest px-8 border-primary/20 text-primary hover:bg-primary/5 gap-2"
+                className="rounded-full h-14 font-black uppercase text-[10px] tracking-widest px-8 bg-primary text-white hover:bg-primary/90 gap-3 shadow-xl shadow-primary/20 border-none group"
               >
-                <Eye className="w-4 h-4" /> Preview Student Hub
+                <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" /> VIEW STUDENT MODE
               </Button>
           </div>
         </header>
