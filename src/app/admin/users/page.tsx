@@ -124,7 +124,7 @@ export default function UserManagementPage() {
     
     setIsSubmittingTeacher(true);
     try {
-      // Check for collision in identity hub
+      // Check for existing identity
       const q = query(collection(db, 'users'), where('email', '==', newTeacher.email.toLowerCase()));
       const snap = await getDocs(q);
       
@@ -149,7 +149,7 @@ export default function UserManagementPage() {
         });
       }
 
-      toast({ title: "Faculty Authorized", description: `${newTeacher.username} can now sign in via Google.` });
+      toast({ title: "Faculty Authorized", description: `${newTeacher.username} can now sign in and access teacher nodes.` });
       setIsAddTeacherOpen(false);
       setNewTeacher({ email: '', username: '' });
     } catch (e: any) {
@@ -185,9 +185,9 @@ export default function UserManagementPage() {
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary h-12 w-12">
+          <button onClick={() => router.back()} className="rounded-full bg-secondary h-12 w-12 flex items-center justify-center hover:bg-muted transition-colors">
             <ArrowLeft className="w-5 h-5" />
-          </Button>
+          </button>
           <div className="space-y-1">
             <h1 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Identity Hub</h1>
             <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Authorized RBAC Management</p>
@@ -268,7 +268,7 @@ export default function UserManagementPage() {
               </div>
 
               <div className="min-w-0">
-                <h3 className="text-xl font-black uppercase italic leading-none truncate">{u.displayName || u.username || 'Uninitialized'}</h3>
+                <h3 className="text-xl font-black uppercase italic leading-none truncate">{u.displayName || u.username || 'Uninitialized Node'}</h3>
                 <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1.5 truncate">{u.email}</p>
               </div>
 

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -63,11 +64,14 @@ function DashboardContent() {
         router.replace('/auth');
         return;
       }
+      
       const role = userData.role || 'student';
+      // AUTOMATIC REDIRECTION FOR FACULTY/ADMIN
       if ((role === 'admin' || role === 'superadmin' || role === 'teacher') && !isPreview) {
         router.replace('/admin');
         return;
       }
+
       if (!userData.displayName || !userData.nationality) {
         router.replace('/auth/setup');
         return;
@@ -91,6 +95,19 @@ function DashboardContent() {
       
       <main className="p-6 md:p-12 space-y-16 max-w-[1600px] mx-auto w-full pb-32 animate-slide-up">
         
+        {isPreview && (
+          <div className="bg-primary text-white p-6 rounded-[2rem] flex items-center justify-between shadow-2xl shadow-primary/20">
+             <div className="flex items-center gap-4">
+                <ShieldCheck className="w-8 h-8" />
+                <div>
+                   <p className="font-black uppercase tracking-widest text-xs">Simulated Environment</p>
+                   <p className="text-[10px] opacity-70 uppercase font-bold">You are viewing the dashboard as a standardized student node.</p>
+                </div>
+             </div>
+             <Button onClick={() => router.push('/admin')} variant="secondary" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-10">Exit Preview</Button>
+          </div>
+        )}
+
         <section className="flex flex-col xl:flex-row xl:items-end justify-between gap-10">
           <div className="space-y-6">
             <div className="inline-flex items-center gap-3 px-4 py-2 bg-primary/10 rounded-full text-primary font-black uppercase tracking-[0.3em] text-[10px]">

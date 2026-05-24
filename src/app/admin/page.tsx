@@ -22,7 +22,8 @@ import {
   Database,
   Lock,
   BellRing,
-  ShoppingCart
+  ShoppingCart,
+  Eye
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -66,44 +67,56 @@ export default function SuperuserDashboard() {
   if (authLoading || profileLoading || !mounted) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
 
   const userRole = (profile as any)?.role || 'student';
-  const isSuperadmin = userRole === 'superadmin';
+  const isSuperadmin = userRole === 'superadmin' || userRole === 'admin';
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body pb-24 transition-colors">
       <div className="max-w-[1400px] mx-auto pt-12 px-6 space-y-12">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-6">
-            <div className="w-16 h-16 bg-slate-900 rounded-3xl flex items-center justify-center shadow-xl"><ShieldCheck className="w-8 h-8 text-white" /></div>
+            <div className="w-16 h-16 bg-slate-900 rounded-3xl flex items-center justify-center shadow-xl border border-white/10"><ShieldCheck className="w-8 h-8 text-white" /></div>
             <div className="space-y-1">
               <h1 className="text-3xl font-black uppercase italic tracking-tighter leading-none">Management Hub</h1>
-              <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Access Level: {userRole}</p>
+              <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Access Level: {userRole} node</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-             <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12">{theme === 'dark' ? <Sun /> : <Moon />}</Button>
-             <Button variant="outline" onClick={() => router.push('/dashboard?preview=true')} className="rounded-full h-12 font-black uppercase text-[10px] tracking-widest px-8">Preview as Student</Button>
+             <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12 shadow-sm">{theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</Button>
+             <Button 
+                variant="outline" 
+                onClick={() => router.push('/dashboard?preview=true')} 
+                className="rounded-full h-12 font-black uppercase text-[10px] tracking-widest px-8 border-primary/20 text-primary hover:bg-primary/5 gap-2"
+              >
+                <Eye className="w-4 h-4" /> Preview Student Hub
+              </Button>
           </div>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
            <AdminActionCard 
               onClick={() => router.push('/admin/courses')} 
               icon={<GraduationCap />} 
               title="Curriculum" 
-              description="Manage Tracks" 
+              description="Course Architecture" 
               highlight 
             />
            <AdminActionCard 
               onClick={() => router.push('/admin/sessions')} 
               icon={<Video />} 
               title="Masterclasses" 
-              description="Upload Sessions" 
+              description="Session Ingestion" 
+            />
+           <AdminActionCard 
+              onClick={() => router.push('/admin/users')} 
+              icon={<Users />} 
+              title="Identity Hub" 
+              description="RBAC & Faculty" 
             />
            <AdminActionCard 
               onClick={() => router.push('/admin/notifications')} 
               icon={<BellRing />} 
               title="Alert Forge" 
-              description="Broadcasting" 
+              description="Global Broadcasts" 
             />
            <AdminActionCard 
               onClick={() => router.push('/admin/leads')} 
@@ -111,14 +124,6 @@ export default function SuperuserDashboard() {
               title="Opportunity" 
               description="Lead Center" 
             />
-           {isSuperadmin && (
-             <AdminActionCard 
-                onClick={() => router.push('/admin/users')} 
-                icon={<Users />} 
-                title="Identity Hub" 
-                description="RBAC Control" 
-              />
-           )}
            <AdminActionCard 
               onClick={() => router.push('/admin/quizzes')} 
               icon={<BrainCircuit />} 
@@ -130,6 +135,12 @@ export default function SuperuserDashboard() {
               icon={<Database />} 
               title="Asset Control" 
               description="Purge Hub" 
+            />
+           <AdminActionCard 
+              onClick={() => router.push('/admin/batches')} 
+              icon={<Users />} 
+              title="Batch Control" 
+              description="Student Groups" 
             />
         </div>
 
@@ -156,7 +167,7 @@ function AdminActionCard({ onClick, icon, title, description, highlight }: any) 
   return (
     <button onClick={onClick} className={cn("p-8 rounded-[2.5rem] text-left border group transition-all duration-500", highlight ? "bg-primary border-none text-white shadow-2xl hover:scale-[1.03]" : "bg-card border-border hover:bg-secondary hover:shadow-lg")}>
       <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center mb-8 shadow-inner transition-transform group-hover:rotate-12", highlight ? "bg-white/10" : "bg-primary/10 text-primary")}>{icon}</div>
-      <span className="text-xl font-black block uppercase italic tracking-tight">{title}</span>
+      <span className="text-xl font-black block uppercase italic tracking-tight leading-none">{title}</span>
       <span className={cn("text-[10px] font-bold uppercase mt-2 block tracking-widest", highlight ? "opacity-60" : "text-muted-foreground")}>{description}</span>
     </button>
   );
