@@ -27,7 +27,6 @@
     --ring: 220 96% 52%;
     --radius: 2rem;
 
-    /* Sidebar specific */
     --sidebar-background: 224 71.4% 4.1%;
     --sidebar-foreground: 210 20% 98%;
     --sidebar-primary: 220 96% 52%;
@@ -67,10 +66,19 @@
   * {
     @apply border-border;
   }
+  html, body {
+    width: 100%;
+    overflow-x: hidden;
+    position: relative;
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-background text-foreground font-body antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s ease;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline;
@@ -129,10 +137,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 @keyframes slide-up {
   from { opacity: 0; transform: translateY(30px); }
   to { opacity: 1; transform: translateY(0); }
@@ -142,7 +146,6 @@ html {
   animation: slide-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Theme specific overrides */
 .eye-protect {
   filter: sepia(0.3) contrast(0.9);
 }

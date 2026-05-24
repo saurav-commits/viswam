@@ -66,7 +66,7 @@ export function SidebarNav() {
   const isSuperAdmin = user?.email === "emr09147@gmail.com";
 
   return (
-    <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border w-72 p-6 shrink-0 hidden md:flex sticky top-0">
+    <div className="flex flex-col h-screen bg-sidebar border-r border-sidebar-border w-72 p-6 shrink-0 hidden md:flex sticky top-0">
       <div className="mb-12 px-2">
         <Link href="/dashboard" className="flex items-center gap-3 group">
           <div className="w-12 h-12 rounded-2xl bg-white overflow-hidden flex items-center justify-center shadow-xl relative shrink-0 group-hover:scale-105 transition-all duration-500 border-2 border-white/10">
@@ -79,7 +79,7 @@ export function SidebarNav() {
         </Link>
       </div>
 
-      <nav className="flex-1 space-y-2">
+      <nav className="flex-1 space-y-2 overflow-y-auto no-scrollbar">
         {navItems.map((item) => {
           const isActive = item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href);
           return (
@@ -134,14 +134,17 @@ export function MobileNav() {
   const isSuperAdmin = user?.email === "emr09147@gmail.com";
   
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 h-22 bg-sidebar/95 backdrop-blur-2xl border-t border-sidebar-border z-50 px-6 flex items-center justify-between pb-safe pt-2">
-      {navItems.slice(0, 3).map((item) => (
-        <Link key={item.href} href={item.href} className={cn("flex flex-col items-center gap-2 transition-all", pathname === item.href ? "text-primary scale-110" : "text-muted-foreground opacity-60")}>
-          <item.icon className="w-6 h-6" />
-          <span className="text-[8px] font-black uppercase tracking-[0.1em]">{item.name}</span>
-        </Link>
-      ))}
-      <Link href={isSuperAdmin ? "/admin" : "/dashboard/profile"} className={cn("flex flex-col items-center gap-2 transition-all", (pathname === '/admin' || pathname === '/dashboard/profile') ? "text-primary scale-110" : "text-muted-foreground opacity-60")}>
+    <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-sidebar/95 backdrop-blur-2xl border-t border-sidebar-border z-50 px-6 flex items-center justify-between pb-safe pt-2">
+      {navItems.slice(0, 3).map((item) => {
+        const isActive = item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href);
+        return (
+          <Link key={item.href} href={item.href} className={cn("flex flex-col items-center gap-2 transition-all flex-1 py-1", isActive ? "text-primary scale-110" : "text-muted-foreground opacity-60")}>
+            <item.icon className="w-6 h-6" />
+            <span className="text-[8px] font-black uppercase tracking-[0.1em]">{item.name}</span>
+          </Link>
+        );
+      })}
+      <Link href={isSuperAdmin ? "/admin" : "/dashboard/profile"} className={cn("flex flex-col items-center gap-2 transition-all flex-1 py-1", (pathname === '/admin' || pathname === '/dashboard/profile') ? "text-primary scale-110" : "text-muted-foreground opacity-60")}>
         {isSuperAdmin ? <ShieldAlert className="w-6 h-6" /> : <User className="w-6 h-6" />}
         <span className="text-[8px] font-black uppercase tracking-[0.1em]">{isSuperAdmin ? 'Axis' : 'Profile'}</span>
       </Link>
@@ -158,32 +161,32 @@ export function TopNav({ title }: { title: string }) {
 
   return (
     <>
-      <header className="h-24 flex items-center justify-between px-6 md:px-12 border-b border-border sticky top-0 bg-background/80 backdrop-blur-xl z-40">
-        <div className="flex items-center gap-8">
+      <header className="h-24 flex items-center justify-between px-6 md:px-12 border-b border-border sticky top-0 bg-background/80 backdrop-blur-xl z-40 w-full">
+        <div className="flex items-center gap-4 md:gap-8 min-w-0">
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden rounded-[1.2rem] bg-secondary h-12 w-12"><Menu className="w-6 h-6" /></Button>
+              <Button variant="ghost" size="icon" className="md:hidden rounded-[1.2rem] bg-secondary h-12 w-12 shrink-0"><Menu className="w-6 h-6" /></Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-[85vw] bg-sidebar p-0">
-               <div className="p-12 space-y-12">
+            <SheetContent side="left" className="w-[85vw] bg-sidebar p-0 border-none">
+               <div className="p-8 space-y-10 h-full flex flex-col">
                   <h2 className="text-3xl font-black text-white italic uppercase tracking-tighter">Menu Hub</h2>
-                  <nav className="space-y-4">
+                  <nav className="space-y-3 overflow-y-auto flex-1 no-scrollbar">
                      {navItems.map(item => (
-                       <Link key={item.href} href={item.href} className="flex items-center gap-6 p-6 rounded-[2rem] bg-white/5 text-white font-bold">
-                          <item.icon className="w-6 h-6" /> {item.name}
+                       <Link key={item.href} href={item.href} className="flex items-center gap-6 p-5 rounded-[1.8rem] bg-white/5 text-white font-bold hover:bg-white/10 transition-colors">
+                          <item.icon className="w-6 h-6 text-primary" /> {item.name}
                        </Link>
                      ))}
                   </nav>
                </div>
             </SheetContent>
           </Sheet>
-          <div className="space-y-1">
-             <h2 className="text-2xl md:text-4xl font-headline font-black text-foreground italic uppercase leading-none">{title}</h2>
-             <p className="text-[9px] text-primary font-black uppercase tracking-[0.4em] opacity-60 hidden md:block">Academy Sync v2.1</p>
+          <div className="space-y-0.5 truncate">
+             <h2 className="text-xl md:text-3xl font-headline font-black text-foreground italic uppercase leading-none truncate">{title}</h2>
+             <p className="text-[9px] text-primary font-black uppercase tracking-[0.3em] opacity-60 hidden md:block">Academy Sync v2.1</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           {isSuperAdmin && (
             <Link href="/admin" className="hidden lg:flex">
               <Button variant="outline" className="rounded-full border-primary/40 text-primary hover:bg-primary/10 h-12 px-6 font-black text-[10px] uppercase tracking-widest gap-2 shadow-[0_0_15px_rgba(var(--primary),0.1)]">
@@ -192,8 +195,8 @@ export function TopNav({ title }: { title: string }) {
             </Link>
           )}
           <div className="flex items-center bg-secondary/50 rounded-full p-1.5 gap-1.5">
-            <Button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} variant="ghost" size="icon" className="rounded-full bg-background h-11 w-11">{theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</Button>
-            <Button onClick={() => setShowAIChat(true)} variant="ghost" size="icon" className="rounded-full bg-background h-11 w-11"><BrainCircuit className="w-5 h-5" /></Button>
+            <Button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} variant="ghost" size="icon" className="rounded-full bg-background h-10 w-10 md:h-11 md:w-11 shadow-sm">{theme === 'dark' ? <Sun className="w-4 h-4 md:w-5 md:h-5" /> : <Moon className="w-4 h-4 md:w-5 md:h-5" />}</Button>
+            <Button onClick={() => setShowAIChat(true)} variant="ghost" size="icon" className="rounded-full bg-background h-10 w-10 md:h-11 md:w-11 shadow-sm"><BrainCircuit className="w-4 h-4 md:w-5 md:h-5" /></Button>
             <NotificationCenter />
           </div>
         </div>
