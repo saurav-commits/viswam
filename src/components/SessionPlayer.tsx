@@ -15,6 +15,7 @@ export default function SessionPlayer({ session }: { session: Session }) {
   if (!session || !session.videoUrl) return null;
 
   const extractYouTubeId = (url: string) => {
+    if (!url) return null;
     const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
     const match = url.match(regExp);
     return (match && match[2].length === 11) ? match[2] : null;
@@ -22,9 +23,9 @@ export default function SessionPlayer({ session }: { session: Session }) {
 
   return (
     <div className="w-full">
-      {/* YOUTUBE PLAYER */}
+      {/* YOUTUBE PLAYER NODE */}
       {session.type === "youtube" && (
-        <div className="aspect-video w-full rounded-[2rem] overflow-hidden shadow-2xl border-4 border-secondary/20">
+        <div className="aspect-video w-full rounded-[2rem] overflow-hidden shadow-2xl border-4 border-secondary/20 bg-slate-900">
           <iframe
             width="100%"
             height="100%"
@@ -36,7 +37,7 @@ export default function SessionPlayer({ session }: { session: Session }) {
           />
         </div>
       )}
-      {/* MP4 PLAYER */}
+      {/* NATIVE MP4 PLAYER NODE */}
       {session.type === "mp4" && (
         <div className="aspect-video w-full rounded-[2rem] overflow-hidden shadow-2xl border-4 border-secondary/20 bg-black">
           <video
@@ -45,6 +46,7 @@ export default function SessionPlayer({ session }: { session: Session }) {
             controls
             className="w-full h-full object-contain"
             controlsList="nodownload"
+            poster="https://i.ibb.co/JRknMTph/image.png"
           >
             <source
               src={session.videoUrl}

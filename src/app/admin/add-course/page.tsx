@@ -1,17 +1,20 @@
+
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadCourse } from "@/services/courseService";
-import { ArrowLeft, Loader2, BookOpen, Camera, User, DollarSign, Check } from "lucide-react";
+import { ArrowLeft, Loader2, BookOpen, Camera, User, DollarSign, Check, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AddCourse() {
   const router = useRouter();
+  const { toast } = useToast();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [thumbnail, setThumbnail] = useState("");
@@ -22,22 +25,27 @@ export default function AddCourse() {
   const handleSubmit = async () => {
     try {
       setLoading(true);
-      // VALIDATION
+      // STRICT VALIDATION
       if (!title) {
         window.alert("Course title is required");
         return;
       }
-      // UPLOAD COURSE
+      if (!price) {
+        window.alert("Course price is required");
+        return;
+      }
+
+      // UPLOAD TO DURABLE HUB
       const result = await uploadCourse({
         title,
         description,
-        thumbnail,
-        teacher,
-        price
+        thumbnail: thumbnail || "https://picsum.photos/seed/physics/600/400",
+        teacher: teacher || "Academy Faculty",
+        price: price.startsWith('₹') ? price : `₹${price}`
       });
 
       if (result.success) {
-        window.alert("Course uploaded successfully");
+        toast({ title: "Curriculum Published", description: "Track is now live and anchored to Firestore." });
         setTitle("");
         setDescription("");
         setThumbnail("");
@@ -49,7 +57,7 @@ export default function AddCourse() {
       }
     } catch (error) {
       console.error("Course upload failed:", error);
-      window.alert("Course upload failed");
+      window.alert("Cloud synchronization failure. Try again.");
     } finally {
       setLoading(false);
     }
@@ -78,7 +86,7 @@ export default function AddCourse() {
                   placeholder="e.g. Advanced Quantum Mechanics"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12"
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 focus-visible:ring-primary/20"
                 />
               </div>
             </div>
@@ -89,7 +97,7 @@ export default function AddCourse() {
                 placeholder="Briefly describe the learning track objectives..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="bg-secondary border-none rounded-[1.5rem] p-6 font-medium min-h-[120px]"
+                className="bg-secondary border-none rounded-[1.5rem] p-6 font-medium min-h-[120px] focus-visible:ring-primary/20"
               />
             </div>
 
@@ -102,7 +110,7 @@ export default function AddCourse() {
                     placeholder="https://image-hub.com/..."
                     value={thumbnail}
                     onChange={(e) => setThumbnail(e.target.value)}
-                    className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12"
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 focus-visible:ring-primary/20"
                   />
                 </div>
               </div>
@@ -115,7 +123,7 @@ export default function AddCourse() {
                     placeholder="Faculty Name"
                     value={teacher}
                     onChange={(e) => setTeacher(e.target.value)}
-                    className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12"
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 focus-visible:ring-primary/20"
                   />
                 </div>
               </div>
@@ -124,13 +132,13 @@ export default function AddCourse() {
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Enrollment Price (INR)</Label>
               <div className="relative group">
-                <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary transition-colors" />
                 <Input
                   type="number"
                   placeholder="2500"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12"
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 focus-visible:ring-primary/20"
                 />
               </div>
             </div>
@@ -138,7 +146,7 @@ export default function AddCourse() {
             <Button
               onClick={handleSubmit}
               disabled={loading}
-              className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-[1.02]"
+              className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-95"
             >
               {loading ? (
                 <>

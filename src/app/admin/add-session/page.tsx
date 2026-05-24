@@ -11,9 +11,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AddSession() {
   const router = useRouter();
+  const { toast } = useToast();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
@@ -24,7 +26,7 @@ export default function AddSession() {
   const handleSubmit = async () => {
     try {
       setLoading(true);
-      // VALIDATIONS
+      // STRICT VALIDATIONS
       if (!title) {
         window.alert("Title is required");
         return;
@@ -33,10 +35,10 @@ export default function AddSession() {
         window.alert("Upload MP4 or provide YouTube link");
         return;
       }
-      // FILE VALIDATION
+      // BINARY NODE VALIDATION
       if (file) {
         if (file.type !== "video/mp4") {
-          window.alert("Only MP4 files allowed");
+          window.alert("Only MP4 files allowed for internal masterclasses.");
           return;
         }
         if (file.size > 500 * 1024 * 1024) {
@@ -45,7 +47,7 @@ export default function AddSession() {
         }
       }
 
-      // UPLOAD SESSION
+      // TRANSMIT TO HUB
       const result = await uploadSession({
         title,
         description,
@@ -57,7 +59,7 @@ export default function AddSession() {
       });
 
       if (result.success) {
-        window.alert("Masterclass anchored successfully");
+        toast({ title: "Node Anchored", description: "Masterclass successfully saved to durable hub." });
         setTitle("");
         setDescription("");
         setYoutubeUrl("");
@@ -68,7 +70,7 @@ export default function AddSession() {
       }
     } catch (error) {
       console.error(error);
-      window.alert("Upload failed");
+      window.alert("Upload failed. Verify network stability.");
     } finally {
       setLoading(false);
     }
@@ -95,7 +97,7 @@ export default function AddSession() {
                 placeholder="e.g. Chapter 4: Wave Optics"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
+                className="h-14 bg-secondary border-none rounded-2xl font-bold px-6 focus-visible:ring-primary/20"
               />
             </div>
 
@@ -105,7 +107,7 @@ export default function AddSession() {
                 placeholder="e.g. Dr. Viswam"
                 value={instructorName}
                 onChange={(e) => setInstructorName(e.target.value)}
-                className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
+                className="h-14 bg-secondary border-none rounded-2xl font-bold px-6 focus-visible:ring-primary/20"
               />
             </div>
 
@@ -115,7 +117,7 @@ export default function AddSession() {
                 placeholder="Core concepts covered in this module..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="bg-secondary border-none rounded-[1.5rem] p-6 font-medium min-h-[120px]"
+                className="bg-secondary border-none rounded-[1.5rem] p-6 font-medium min-h-[120px] focus-visible:ring-primary/20"
               />
             </div>
 
@@ -128,7 +130,7 @@ export default function AddSession() {
                     placeholder="https://youtube.com/watch?v=..."
                     value={youtubeUrl}
                     onChange={(e) => setYoutubeUrl(e.target.value)}
-                    className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12"
+                    className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12 focus-visible:ring-primary/20"
                   />
                 </div>
               </div>
@@ -173,7 +175,7 @@ export default function AddSession() {
             <Button
               onClick={handleSubmit}
               disabled={loading}
-              className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-[1.02]"
+              className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-95"
             >
               {loading ? (
                 <>

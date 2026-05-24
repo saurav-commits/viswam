@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -46,6 +47,7 @@ export default function SessionsLibrary() {
     }
   }, [user, authLoading, router]);
 
+  // DURABLE REAL-TIME FETCH FROM FIRESTORE HUB
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'sessions'), orderBy('createdAt', 'desc'), limit(100));
@@ -53,21 +55,11 @@ export default function SessionsLibrary() {
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'courses'), orderBy('title', 'asc'));
+    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'));
   }, [db]);
 
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
   const { data: courses } = useCollection(db ? coursesQuery : null);
-
-  const purchasedCourseIds = useMemo(() => {
-    const purchased = (profile as any)?.purchasedCourses || [];
-    return purchased.map((c: any) => c.courseId);
-  }, [profile]);
-
-  const enrolledTracks = useMemo(() => {
-    if (!courses) return [];
-    return courses.filter(c => purchasedCourseIds.includes(c.id));
-  }, [courses, purchasedCourseIds]);
 
   const filteredSessions = useMemo(() => {
     if (!sessions) return [];
@@ -75,29 +67,28 @@ export default function SessionsLibrary() {
     
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
-      result = result.filter(s => 
-        (s as any).title.toLowerCase().includes(lowerQuery) ||
-        (s as any).tutor?.toLowerCase().includes(lowerQuery) ||
-        (s as any).instructorName?.toLowerCase().includes(lowerQuery)
+      result = result.filter((s: any) => 
+        s.title?.toLowerCase().includes(lowerQuery) ||
+        s.instructorName?.toLowerCase().includes(lowerQuery)
       );
     }
 
     if (selectedCourseId !== 'all') {
-      result = result.filter(s => (s as any).courseId === selectedCourseId);
+      result = result.filter((s: any) => s.courseId === selectedCourseId);
     }
 
     return result;
   }, [sessions, searchQuery, selectedCourseId]);
 
-  const liveSessions = useMemo(() => filteredSessions.filter(s => (s as any).status === 'live'), [filteredSessions]);
-  const recordedSessions = useMemo(() => filteredSessions.filter(s => (s as any).status === 'recorded' || (s as any).type === 'mp4'), [filteredSessions]);
-  const upcomingSessions = useMemo(() => filteredSessions.filter(s => (s as any).status === 'upcoming'), [filteredSessions]);
+  const liveSessions = useMemo(() => filteredSessions.filter((s: any) => s.status === 'live'), [filteredSessions]);
+  const recordedSessions = useMemo(() => filteredSessions.filter((s: any) => s.status === 'recorded' || s.type === 'mp4'), [filteredSessions]);
+  const upcomingSessions = useMemo(() => filteredSessions.filter((s: any) => s.status === 'upcoming'), [filteredSessions]);
 
   if (authLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse">Synchronizing Intelligence Hub</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse">Establishing Academic Link</p>
       </div>
     );
   }
@@ -121,18 +112,18 @@ export default function SessionsLibrary() {
               <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input 
                 placeholder="Search concepts..." 
-                className="pl-16 h-20 bg-secondary/60 border-none rounded-[2rem] text-xl font-bold focus:ring-2 focus:ring-primary/20 transition-all"
+                className="pl-16 h-20 bg-secondary/60 border-none rounded-[2rem] text-xl font-bold focus:ring-2 focus:ring-primary/20 transition-all shadow-inner"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
             <div className="relative">
                <select 
-                 className="h-20 px-8 bg-secondary/60 border-none rounded-[2rem] text-sm font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-secondary transition-all pr-14"
+                 className="h-20 px-8 bg-secondary/60 border-none rounded-[2rem] text-sm font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-secondary transition-all pr-14 outline-none"
                  value={selectedCourseId}
                  onChange={(e) => setSelectedCourseId(e.target.value)}
                >
-                 <option value="all">All Available Modules</option>
+                 <option value="all">Global Hub</option>
                  {courses?.map((c: any) => (
                    <option key={c.id} value={c.id}>{c.title}</option>
                  ))}
@@ -142,39 +133,11 @@ export default function SessionsLibrary() {
           </div>
         </div>
 
-        {/* Track Selection Chips */}
-        <section className="space-y-4">
-          <div className="flex items-center gap-2 px-1">
-             <Bookmark className="w-4 h-4 text-primary" />
-             <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Your Learning Tracks</h3>
-          </div>
-          <div className="flex flex-wrap gap-3">
-             <Button 
-               variant={selectedCourseId === 'all' ? 'default' : 'secondary'}
-               onClick={() => setSelectedCourseId('all')}
-               className={cn("rounded-full px-8 h-12 font-black text-[10px] uppercase tracking-widest", selectedCourseId === 'all' ? "bg-primary text-white" : "bg-secondary text-muted-foreground")}
-             >
-               GLOBAL HUB
-             </Button>
-             {enrolledTracks.map((course: any) => (
-               <Button 
-                 key={course.id}
-                 variant={selectedCourseId === course.id ? 'default' : 'secondary'}
-                 onClick={() => setSelectedCourseId(course.id)}
-                 className={cn("rounded-full px-8 h-12 font-black text-[10px] uppercase tracking-widest", selectedCourseId === course.id ? "bg-primary text-white" : "bg-secondary text-muted-foreground")}
-               >
-                 {course.title}
-               </Button>
-             ))}
-          </div>
-        </section>
-
         <Tabs defaultValue="all" className="space-y-4">
           <TabsList className="bg-secondary/50 p-1.5 rounded-full h-16 w-full lg:w-auto overflow-x-auto no-scrollbar flex shadow-inner mb-8">
             <TabsTrigger value="all" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Library Hub</TabsTrigger>
             <TabsTrigger value="live" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-red-500 data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Live Nodes</TabsTrigger>
             <TabsTrigger value="recorded" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Archives</TabsTrigger>
-            <TabsTrigger value="upcoming" className="flex-1 lg:flex-none rounded-full px-8 min-w-max data-[state=active]:bg-primary data-[state=active]:text-white font-black uppercase tracking-widest text-[10px] transition-all duration-300">Upcoming</TabsTrigger>
           </TabsList>
 
           {sessionsLoading ? (
@@ -192,10 +155,7 @@ export default function SessionsLibrary() {
                 <SessionGrid sessions={liveSessions} emptyMessage="No nodes are currently transmitting live data." />
               </TabsContent>
               <TabsContent value="recorded" className="mt-0">
-                <SessionGrid sessions={recordedSessions} emptyMessage="Your permanent cloud archive is currently empty for this filter." />
-              </TabsContent>
-              <TabsContent value="upcoming" className="mt-0">
-                <SessionGrid sessions={upcomingSessions} emptyMessage="Academic schedule for the next cycle is being optimized." />
+                <SessionGrid sessions={recordedSessions} emptyMessage="Your permanent cloud archive is empty for this filter." />
               </TabsContent>
             </div>
           )}
@@ -250,7 +210,7 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
                         <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live</span>
                       </div>
                     )}
-                    {(session.type === 'mp4') && (
+                    {(session.type === 'mp4' || session.type === 'youtube') && (
                       <div className="flex items-center gap-2 bg-slate-900/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-900" />
                         <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest">Masterclass</span>
@@ -267,16 +227,14 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
               </Link>
               
               <div className="space-y-4 px-1 flex-grow">
-                <div className="flex justify-between items-start gap-4">
-                   <h4 className="font-black text-slate-900 text-2xl md:text-3xl leading-[1.1] italic tracking-tighter uppercase line-clamp-2">{session.title}</h4>
-                </div>
+                <h4 className="font-black text-slate-900 text-2xl md:text-3xl leading-[1.1] italic tracking-tighter uppercase line-clamp-2">{session.title}</h4>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   <div className="flex items-center gap-2 bg-slate-900/5 px-2.5 py-1 rounded-lg">
                     <Clock className="w-3.5 h-3.5 text-slate-800" />
                     <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">{session.duration || 60}M</span>
                   </div>
                   <div className="flex items-center gap-2 bg-slate-900/5 px-2.5 py-1 rounded-lg">
-                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">BY { (session.instructorName || 'Faculty').split(' ')[0] }</span>
+                    <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest">BY {(session.instructorName || 'Faculty').split(' ')[0]}</span>
                   </div>
                 </div>
               </div>

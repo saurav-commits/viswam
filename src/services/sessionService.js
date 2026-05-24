@@ -31,28 +31,26 @@ export const uploadSession = async ({
     let type = "";
     let thumbnail = "";
 
-    // YOUTUBE LINK
+    // YOUTUBE LINK PROCESSING
     if (youtubeUrl) {
       type = "youtube";
       finalVideoUrl = youtubeUrl;
-      // Generate thumbnail automatically from YouTube CDN
       const videoId = extractYouTubeId(youtubeUrl);
       thumbnail = videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : `https://picsum.photos/seed/${Math.random()}/400/250`;
     }
-    // MP4 FILE
+    // MP4 FILE PROCESSING
     else if (file) {
       type = "mp4";
       const storageRef = ref(
         storage,
-        `sessions/${Date.now()}-${file.name}`
+        `sessions/${Date.now()}-${file.name.replace(/\s/g, '_')}`
       );
-      await uploadBytes(storageRef, file);
-      finalVideoUrl = await getDownloadURL(storageRef);
-      // Default thumbnail for internal masterclasses
+      const snapshot = await uploadBytes(storageRef, file);
+      finalVideoUrl = await getDownloadURL(snapshot.ref);
       thumbnail = `https://picsum.photos/seed/${Math.random()}/400/250`;
     }
 
-    // SAVE TO FIRESTORE
+    // ANCHOR TO DURABLE FIRESTORE HUB
     const docRef = await addDoc(
       collection(db, "sessions"),
       {
@@ -86,9 +84,10 @@ export const uploadSession = async ({
 };
 
 /**
- * Robust YouTube ID extraction for all URL variants.
+ * Robust extraction of YouTube ID for all URL variants.
  */
 const extractYouTubeId = (url) => {
+  if (!url) return null;
   const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
   const match = url.match(regExp);
   return (match && match[2].length === 11) ? match[2] : null;

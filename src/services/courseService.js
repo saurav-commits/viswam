@@ -1,3 +1,4 @@
+
 import {
   collection,
   addDoc,
@@ -16,16 +17,16 @@ export const uploadCourse = async (courseData) => {
       collection(db, "courses"),
       {
         title: courseData.title,
-        description: courseData.description,
+        description: courseData.description || "Authorized Academy Course Track.",
         thumbnail: courseData.thumbnail,
-        teacher: courseData.teacher,
+        teacher: courseData.teacher || "Academy Faculty",
         price: courseData.price,
         createdAt: serverTimestamp(),
-        // Internal tracking fields for academy logic
+        // Support UI compatibility fields
+        courseName: courseData.title,
         genre: courseData.genre || 'Physics',
         totalVideos: 0,
-        isPublished: true,
-        enrolledStudents: 0
+        isPublished: true
       }
     );
     
