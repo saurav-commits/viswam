@@ -12,7 +12,7 @@ let currentKeyIndex = 0;
 const unhealthyKeys = new Set<number>();
 
 /**
- * Creates a Genkit instance with a specific API key and the ultra-fast 2.0 Flash Lite model.
+ * Creates a Genkit instance with a specific API key and the high-performance Flash model.
  */
 function createGenkitInstance(apiKey: string) {
   return genkit({
@@ -21,6 +21,7 @@ function createGenkitInstance(apiKey: string) {
   });
 }
 
+// Initial default instance
 export const ai = createGenkitInstance(API_KEYS[0] || '');
 
 /**
@@ -28,6 +29,11 @@ export const ai = createGenkitInstance(API_KEYS[0] || '');
  */
 export async function generateWithFailover(options: any): Promise<any> {
   let lastError;
+  
+  // Ensure we have at least one key
+  if (API_KEYS.length === 0) {
+    throw new Error('AI Hub Offline: No GEMINI_API_KEY detected in environment.');
+  }
   
   for (let i = 0; i < API_KEYS.length; i++) {
     const keyIndex = (currentKeyIndex + i) % API_KEYS.length;
@@ -41,7 +47,7 @@ export async function generateWithFailover(options: any): Promise<any> {
       
       if (typeof options === 'function') {
         const result = await options(currentAi);
-        currentKeyIndex = keyIndex; // Stick with the working key
+        currentKeyIndex = keyIndex;
         return result;
       }
       
@@ -52,19 +58,16 @@ export async function generateWithFailover(options: any): Promise<any> {
       lastError = err;
       const errorMsg = err.message || '';
       
-      // If it's a 429 (Rate Limit) or 400 (Invalid Key), mark it and try next
       if (errorMsg.includes('429') || errorMsg.includes('400') || errorMsg.includes('API key not valid')) {
-        console.warn(`AI Key ${keyIndex + 1} is unhealthy, switching...`);
+        console.warn(`AI Node ${keyIndex + 1} is unhealthy, switching...`);
         unhealthyKeys.add(keyIndex);
-        // Reset unhealthy status after 5 minutes
-        setTimeout(() => unhealthyKeys.delete(keyIndex), 300000);
+        setTimeout(() => unhealthyKeys.delete(keyIndex), 300000); // Reset after 5 mins
         continue;
       }
       
-      // For other errors, just try the next key
       continue;
     }
   }
   
-  throw lastError || new Error('All AI keys failed to process the request.');
+  throw lastError || new Error('All AI academic nodes failed to process the request.');
 }

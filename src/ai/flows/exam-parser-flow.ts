@@ -1,29 +1,31 @@
+
 'use server';
 /**
  * @fileOverview A high-fidelity Genkit flow that strictly extracts structured assessment nodes 
- * from documents (PDFs) or text content. Designed for the "Intel Table" system.
+ * from physics documents (PDFs) or text content. Optimized for Class 9-12 and Competitive Exams.
  */
 
 import { ai, generateWithFailover } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const QuestionSchema = z.object({
-  text: z.string().describe('The question text as found in the source.'),
+  text: z.string().describe('The physics question text.'),
   type: z.enum(['mcq', 'true_false', 'short_answer']).describe('The type of question.'),
-  options: z.array(z.string()).optional().describe('List of options for MCQs (extracted strictly from source).'),
-  correctAnswer: z.string().describe('The correct answer as specified in the source.'),
-  explanation: z.string().optional().describe('Brief explanation if available in the source.'),
+  options: z.array(z.string()).optional().describe('List of 4 options for MCQs.'),
+  correctAnswer: z.string().describe('The correct answer (option text or brief value).'),
+  explanation: z.string().optional().describe('Step-by-step physics explanation.'),
+  marks: z.number().default(1).describe('Weightage for this question.'),
 });
 
 const ExamParserInputSchema = z.object({
-  chapterName: z.string().describe('The designation for this assessment hub.'),
+  chapterName: z.string().describe('The title of the assessment module.'),
   content: z.string().optional().describe('Text content to analyze.'),
-  pdfUri: z.string().optional().describe("A photo/PDF of a document, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:application/pdf;base64,<encoded_data>'."),
+  pdfUri: z.string().optional().describe("A document data URI. Format: 'data:application/pdf;base64,<encoded_data>'."),
 });
 
 const ExamParserOutputSchema = z.object({
-  chapterName: z.string().describe('The confirmed title for the assessment.'),
-  questions: z.array(QuestionSchema).describe('Extracted structured questions from the source.'),
+  chapterName: z.string().describe('Confirmed module name.'),
+  questions: z.array(QuestionSchema).describe('Extracted structured questions.'),
 });
 
 export type ExamParserOutput = z.infer<typeof ExamParserOutputSchema>;
@@ -42,17 +44,17 @@ const examParserFlow = ai.defineFlow(
     const result = await generateWithFailover({
       prompt: [
         {
-          text: `You are an elite academic "Intel Extraction" engine. 
+          text: `You are the Viswam Physics Intel Forge Engine. 
           
-          TASK: Strictly analyze the provided document/text and extract structured test questions.
+          TASK: Extract high-quality physics quiz questions from the provided document.
           
           RULES:
-          1. DATA FIDELITY: You must ONLY use information provided in the source. Do not hallucinate or use external knowledge.
-          2. MCQ STRUCTURE: Ensure all options provided in the document are captured correctly.
-          3. DESIGNATION: Use the provided name: "${input.chapterName}".
-          4. COMPLETENESS: Capture all detectable questions from the source.
+          1. ACADEMIC RIGOR: Ensure technical accuracy for Class 11-12 and NEET/JEE levels.
+          2. MCQ STRUCTURE: Provide exactly 4 options for MCQs.
+          3. DESIGNATION: Use "${input.chapterName}" as the primary context.
+          4. RETURN ONLY JSON: Follow the output schema strictly.
           
-          Source Content: ${input.content || 'See attached document node.'}`
+          Source Node Content: ${input.content || 'Analyze the attached PDF document node.'}`
         },
         input.pdfUri ? { media: { url: input.pdfUri, contentType: 'application/pdf' } } : null
       ].filter(Boolean),
