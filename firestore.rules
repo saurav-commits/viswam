@@ -2,20 +2,50 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // COURSES
-    match /courses/{document=**} {
-      allow read, write: if true;
+    // ACADEMY CURRICULUM: Publicly readable for discovery, authenticated write for faculty/admin
+    match /courses/{courseId} {
+      allow read: if true;
+      allow write: if request.auth != null;
     }
-    // SESSIONS
-    match /sessions/{document=**} {
-      allow read, write: if true;
+    match /course_videos/{videoId} {
+      allow read: if true;
+      allow write: if request.auth != null;
     }
-    // USERS
-    match /users/{document=**} {
-      allow read, write: if true;
+
+    // MASTERCLASSES: Publicly readable, authenticated write
+    match /sessions/{sessionId} {
+      allow read: if true;
+      allow write: if request.auth != null;
     }
     
-    // Default fallback - restrict other collections
+    // USER PROFILES: Users can read/write their own profiles. Admins/Teachers have oversight.
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && (request.auth.uid == userId || 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'superadmin', 'teacher']);
+    }
+    
+    // ASSESSMENTS & INTEL: Authenticated access only
+    match /exams/{examId} {
+      allow read, write: if request.auth != null;
+    }
+    match /quizzes/{quizId} {
+      allow read, write: if request.auth != null;
+    }
+    match /testResults/{resultId} {
+      allow read, write: if request.auth != null;
+    }
+    match /notifications/{notifId} {
+      allow read, write: if request.auth != null;
+    }
+    match /leads/{leadId} {
+      allow read, write: if request.auth != null;
+    }
+    match /purchases/{purchaseId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Default fallback - require authentication for any other data nodes
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
