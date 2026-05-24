@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { 
@@ -14,8 +15,6 @@ import {
   Youtube,
   Link2,
   PlayCircle,
-  FileVideo,
-  UploadCloud,
   X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,7 +35,6 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { collection, query, deleteDoc, doc, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { uploadSession } from '@/services/sessionService';
@@ -47,13 +45,10 @@ export default function SessionManagementPage() {
   const db = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [uploadType, setUploadType] = useState<'youtube' | 'file'>('youtube');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [formData, setFormData] = useState({ 
     title: '', 
@@ -61,7 +56,6 @@ export default function SessionManagementPage() {
     videoUrl: '', 
     tutor: '', 
     courseId: 'general',
-    duration: '60',
     description: ''
   });
 
@@ -81,32 +75,9 @@ export default function SessionManagementPage() {
   const handleSave = async () => {
     if (!db || !user) return;
 
-    // VALIDATIONS
-    if (!formData.title) {
-      window.alert("Title is required");
+    if (!formData.title || !formData.videoUrl) {
+      window.alert("Title and YouTube Link are required for anchoring.");
       return;
-    }
-    
-    if (uploadType === 'youtube' && !formData.videoUrl) {
-      window.alert("Provide YouTube link");
-      return;
-    }
-
-    if (uploadType === 'file' && !selectedFile) {
-      window.alert("Upload MP4 file");
-      return;
-    }
-
-    // FILE VALIDATION
-    if (selectedFile && uploadType === 'file') {
-      if (selectedFile.type !== "video/mp4") {
-        window.alert("Only MP4 files allowed");
-        return;
-      }
-      if (selectedFile.size > 500 * 1024 * 1024) {
-        window.alert("Maximum file size is 500MB");
-        return;
-      }
     }
 
     setIsSubmitting(true);
@@ -114,15 +85,14 @@ export default function SessionManagementPage() {
       const result = await uploadSession({
         title: formData.title,
         description: formData.description,
-        file: uploadType === 'file' ? selectedFile : null,
-        youtubeUrl: uploadType === 'youtube' ? formData.videoUrl : '',
+        youtubeUrl: formData.videoUrl,
         courseId: formData.courseId,
         instructorName: formData.tutor || user.displayName || 'Academy Faculty',
         category: formData.category
       });
 
       if (result.success) {
-        toast({ title: "Node Anchored", description: "Masterclass successfully saved to hub." });
+        toast({ title: "Node Anchored", description: "YouTube masterclass successfully saved to hub." });
         setIsDialogOpen(false);
         resetForm();
       } else {
@@ -130,16 +100,14 @@ export default function SessionManagementPage() {
       }
     } catch (e: any) {
       console.error(e);
-      window.alert("Upload failed: " + e.message);
+      window.alert("Anchoring failed: " + e.message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const resetForm = () => {
-    setFormData({ title: '', category: 'Masterclass', videoUrl: '', tutor: '', courseId: 'general', duration: '60', description: '' });
-    setSelectedFile(null);
-    setUploadType('youtube');
+    setFormData({ title: '', category: 'Masterclass', videoUrl: '', tutor: '', courseId: 'general', description: '' });
   };
 
   const handleDelete = async (id: string) => {
@@ -161,7 +129,7 @@ export default function SessionManagementPage() {
           </Button>
           <div className="space-y-1">
             <h1 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Studio Control</h1>
-            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">Universal Session Manager</p>
+            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em]">YouTube Hub Manager</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
@@ -196,15 +164,14 @@ export default function SessionManagementPage() {
                    <img src={video.thumbnail} className="w-full h-full object-cover opacity-60" />
                    <div className="absolute top-4 right-4">
                       <span className="bg-black/60 backdrop-blur-md text-[8px] font-black text-white px-3 py-1 rounded-full uppercase tracking-tighter">
-                        {video.type}
+                        YOUTUBE NODE
                       </span>
                    </div>
                 </div>
                 <div>
                   <h3 className="text-2xl font-black uppercase italic leading-none truncate">{video.title}</h3>
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="text-[10px] bg-primary/10 text-primary font-black px-3 py-1 rounded-full uppercase">{video.category}</span>
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase truncate">by {video.instructorName}</span>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase truncate">by {video.instructorName}</span>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -225,45 +192,18 @@ export default function SessionManagementPage() {
         <DialogContent className="max-w-xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl border-none">
           <div className="space-y-2">
             <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge Academic Node</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Permanent hub anchoring for Masterclasses.</DialogDescription>
+            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">YouTube Cloud Anchoring for Masterclasses.</DialogDescription>
           </div>
           
-          <Tabs value={uploadType} onValueChange={(v: any) => setUploadType(v)} className="space-y-6">
-            <TabsList className="bg-secondary/50 p-1 rounded-2xl w-full grid grid-cols-2 h-auto">
-              <TabsTrigger value="youtube" className="rounded-xl font-bold uppercase text-[10px] tracking-widest py-3">YouTube Node</TabsTrigger>
-              <TabsTrigger value="file" className="rounded-xl font-bold uppercase text-[10px] tracking-widest py-3">MP4 Masterclass</TabsTrigger>
-            </TabsList>
-
-            {uploadType === 'youtube' ? (
-               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Video URL</Label>
-                <div className="relative group">
-                  <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                  <Input placeholder="https://youtube.com/watch?v=..." value={formData.videoUrl} onChange={(e) => setFormData({...formData, videoUrl: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12" />
-                </div>
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">YouTube Video URL</Label>
+              <div className="relative group">
+                <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <Input placeholder="https://youtube.com/watch?v=..." value={formData.videoUrl} onChange={(e) => setFormData({...formData, videoUrl: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12" />
               </div>
-            ) : (
-               <div 
-                onClick={() => !isSubmitting && fileInputRef.current?.click()}
-                className={cn(
-                  "h-32 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center cursor-pointer transition-all gap-2 group",
-                  selectedFile ? "bg-green-500/5 border-green-500/40" : "bg-secondary border-border hover:border-primary/50"
-                )}
-              >
-                 <input type="file" ref={fileInputRef} className="hidden" accept="video/mp4" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
-                 {selectedFile ? (
-                   <div className="text-center">
-                      <Check className="w-8 h-8 text-green-500 mx-auto mb-1" />
-                      <p className="text-[10px] font-black uppercase text-green-600 truncate max-w-[200px]">{selectedFile.name}</p>
-                   </div>
-                 ) : (
-                   <>
-                      <UploadCloud className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
-                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select MP4 Masterclass</p>
-                   </>
-                 )}
-              </div>
-            )}
+              <p className="text-[9px] text-muted-foreground font-bold uppercase ml-1 italic">* Thumbnail will be auto-generated from link.</p>
+            </div>
 
             <div className="space-y-4">
               <div className="space-y-2">
@@ -296,12 +236,17 @@ export default function SessionManagementPage() {
                   <Input placeholder="Instructor" value={formData.tutor} onChange={(e) => setFormData({...formData, tutor: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
               </div>
+
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Summary (Optional)</Label>
+                <Textarea placeholder="Brief summary of lecture intel..." value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="bg-secondary border-none rounded-2xl font-bold px-6 min-h-[80px]" />
+              </div>
             </div>
 
             <Button onClick={handleSave} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl rounded-full transition-all">
               {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "ANCHOR SESSION"}
             </Button>
-          </Tabs>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

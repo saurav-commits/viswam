@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState, useRef, use } from 'react';
+import { useMemo, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useDoc } from '@/firebase';
 import { 
@@ -11,13 +11,10 @@ import {
   Trash2, 
   Loader2,
   Check,
-  FileVideo,
   PlayCircle,
-  Clock,
   LayoutList,
   Youtube,
-  Link2,
-  UploadCloud
+  Link2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -30,10 +27,8 @@ import {
   DialogTitle,
   DialogDescription
 } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { collection, query, deleteDoc, doc, orderBy, where, addDoc, serverTimestamp, increment, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { uploadFileToCloudinary, validateVideo } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 
 export default function CourseVideoManager(props: { params: Promise<{ courseId: string }> }) {
@@ -41,12 +36,9 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
   const { courseId } = use(props.params);
   const db = useFirestore();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [uploadType, setUploadType] = useState<'file' | 'youtube'>('file');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [formData, setFormData] = useState({ title: '', description: '', orderIndex: '0', youtubeUrl: '' });
 
@@ -61,36 +53,29 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
   const { data: videos, loading } = useCollection(videosQuery);
 
   const handleAddVideo = async () => {
-    if (!formData.title || !db || !courseId) {
-      toast({ variant: "destructive", title: "Missing Info", description: "Please provide a lecture title." });
+    if (!formData.title || !formData.youtubeUrl || !db || !courseId) {
+      toast({ variant: "destructive", title: "Missing Info", description: "Title and YouTube link are mandatory nodes." });
       return;
     }
 
-    // INSTANT UI RESPONSE
     setIsDialogOpen(false);
     setIsSubmitting(true);
     const { dismiss } = toast({ 
       title: "Anchoring Lecture...", 
-      description: "Processing asset in background. Track playlist will synchronize instantly." 
+      description: "Synchronizing YouTube cloud node in background." 
     });
     
     try {
-      let finalUrl = formData.youtubeUrl;
-
-      if (uploadType === 'file' && selectedFile) {
-        validateVideo(selectedFile);
-        finalUrl = await uploadFileToCloudinary(selectedFile, 'course_videos');
-      }
-
       const videoData = {
         courseId,
         title: formData.title,
         description: formData.description,
-        videoUrl: finalUrl,
-        thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/250`,
+        videoUrl: formData.youtubeUrl,
+        thumbnailUrl: `https://img.youtube.com/vi/${formData.youtubeUrl.split('v=')[1]?.split('&')[0] || 'default'}/maxresdefault.jpg`,
         orderIndex: parseInt(formData.orderIndex) || 0,
         uploadedAt: serverTimestamp(),
-        source: uploadType
+        source: 'youtube',
+        type: 'youtube'
       };
 
       await addDoc(collection(db, 'course_videos'), videoData);
@@ -104,7 +89,7 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
       resetForm();
     } catch (e: any) {
       dismiss();
-      toast({ variant: "destructive", title: "Upload Failed", description: e.message });
+      toast({ variant: "destructive", title: "Anchoring Failed", description: e.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -112,8 +97,6 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
 
   const resetForm = () => {
     setFormData({ title: '', description: '', orderIndex: String((videos?.length || 0) + 1), youtubeUrl: '' });
-    setSelectedFile(null);
-    setUploadType('file');
   };
 
   const handleDelete = async (id: string) => {
@@ -138,7 +121,7 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
           </Button>
           <div className="space-y-1">
             <h1 className="text-2xl font-black italic uppercase tracking-tighter">{(course as any)?.courseName || 'Loading Track...'}</h1>
-            <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Lecture Playlist Manager</p>
+            <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">YouTube Playlist Hub</p>
           </div>
         </div>
         <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-xl">
@@ -162,10 +145,10 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
               <Card key={video.id} className="border-none rounded-[2rem] bg-card p-6 flex items-center justify-between group hover:shadow-lg transition-all border border-border/50">
                 <div className="flex items-center gap-6">
                   <div className="w-24 aspect-video bg-slate-900 rounded-xl flex items-center justify-center shadow-inner overflow-hidden relative">
-                     {video.source === 'youtube' ? <Youtube className="absolute w-8 h-8 text-red-500/30 z-10" /> : <PlayCircle className="absolute w-8 h-8 text-white/40 z-10" />}
+                     <Youtube className="absolute w-8 h-8 text-red-500/30 z-10" />
                      <img src={video.thumbnailUrl} className="w-full h-full object-cover opacity-60" />
                      <div className="absolute bottom-2 right-2">
-                        <span className="text-[7px] font-black uppercase bg-black/60 text-white px-2 py-0.5 rounded-full">{video.source || 'file'}</span>
+                        <span className="text-[7px] font-black uppercase bg-black/60 text-white px-2 py-0.5 rounded-full">YOUTUBE</span>
                      </div>
                   </div>
                   <div>
@@ -190,45 +173,17 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
         <DialogContent className="max-w-xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar">
           <div className="space-y-2">
             <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Anchor New Lecture</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Masterclasses are hosted via Cloudinary or YouTube</DialogDescription>
+            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">YouTube cloud nodes are permanently mirrored here.</DialogDescription>
           </div>
           
-          <Tabs value={uploadType} onValueChange={(v: any) => setUploadType(v)} className="space-y-6">
-            <TabsList className="bg-secondary p-1 rounded-2xl w-full grid grid-cols-2">
-              <TabsTrigger value="file" className="rounded-xl font-bold uppercase text-[10px] tracking-widest">MP4 Masterclass</TabsTrigger>
-              <TabsTrigger value="youtube" className="rounded-xl font-bold uppercase text-[10px] tracking-widest">YouTube Node</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="file" className="mt-0">
-               <div 
-                onClick={() => !isSubmitting && fileInputRef.current?.click()} 
-                className={cn(
-                  "h-40 bg-secondary rounded-[2rem] border-2 border-dashed border-border flex flex-col items-center justify-center cursor-pointer hover:bg-secondary/80 transition-all gap-3 group",
-                  selectedFile && "bg-green-500/5 border-green-500/40"
-                )}
-              >
-                 <input type="file" ref={fileInputRef} className="hidden" accept="video/*" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
-                 {selectedFile ? (
-                   <div className="text-center">
-                      <Check className="w-8 h-8 text-green-500 mx-auto mb-2" />
-                      <p className="text-[10px] font-black uppercase tracking-widest text-green-600 truncate max-w-[200px]">{selectedFile.name}</p>
-                   </div>
-                 ) : (
-                   <>
-                      <UploadCloud className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
-                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select Lecture MP4/MOV</p>
-                   </>
-                 )}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="youtube" className="mt-0 space-y-2">
+          <div className="space-y-6">
+            <div className="space-y-2">
                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">YouTube Video Link</Label>
                <div className="relative group">
                  <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                  <Input placeholder="https://youtube.com/watch?v=..." value={formData.youtubeUrl} onChange={(e) => setFormData({...formData, youtubeUrl: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12" />
                </div>
-            </TabsContent>
+            </div>
 
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-4">
@@ -252,11 +207,11 @@ export default function CourseVideoManager(props: { params: Promise<{ courseId: 
               {isSubmitting ? (
                  <div className="flex items-center gap-2">
                     <Loader2 className="animate-spin w-5 h-5" />
-                    <span>PROCESSING...</span>
+                    <span>ANCHORING HUB...</span>
                  </div>
               ) : "COMMIT TO PLAYLIST"}
             </Button>
-          </Tabs>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
