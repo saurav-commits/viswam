@@ -11,25 +11,19 @@ import {
   ThumbsUp, 
   ThumbsDown, 
   Flag, 
-  MessageSquare,
   Loader2,
   User,
   Lock,
   AlertCircle,
-  Clock,
-  Eye,
-  CheckCircle2,
-  Calendar,
-  FileVideo,
   MessageCircleMore,
   BrainCircuit
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { AIExpertChat } from '@/components/AIExpertChat';
+import SessionPlayer from '@/components/SessionPlayer';
 
 export default function VideoWatchPage(props: { 
   params: Promise<{ sessionId: string }>,
@@ -122,18 +116,6 @@ export default function VideoWatchPage(props: {
   }
 
   const sessionData = session as any;
-  const videoUrl = sessionData.videoUrl || "";
-  
-  const getYouTubeId = (url: string) => {
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-    const match = url.match(regExp);
-    return (match && match[2].length === 11) ? match[2] : null;
-  };
-
-  const videoId = getYouTubeId(videoUrl);
-  const videoSrc = videoId || sessionData.type === 'youtube'
-    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0&iv_load_policy=3&showinfo=0`
-    : videoUrl;
 
   return (
     <div className="min-h-screen bg-[#F0F4F8] text-foreground font-body pb-24 select-none">
@@ -157,30 +139,13 @@ export default function VideoWatchPage(props: {
       </header>
 
       <main className="max-w-7xl mx-auto space-y-6">
-        <div className="w-full aspect-video bg-black shadow-2xl relative overflow-hidden border-y-4 border-primary/20">
-          {videoId || sessionData.type === 'youtube' ? (
-            <iframe 
-              className="w-full h-full pointer-events-auto"
-              src={videoSrc}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
-          ) : (
-            <video 
-              className="w-full h-full object-contain" 
-              controls 
-              controlsList="nodownload noremoteplayback"
-              onContextMenu={(e) => e.preventDefault()}
-              autoPlay 
-              src={videoUrl} 
-            />
-          )}
-          <div className="absolute top-4 left-4 opacity-10 pointer-events-none text-[8px] font-black uppercase text-white tracking-[0.5em]">
-             Authorized Session Node v1.0 • {user?.email}
+        <div className="w-full px-6 flex justify-center">
+          <div className="w-full max-w-5xl">
+            <SessionPlayer session={sessionData} />
           </div>
         </div>
 
-        <div className="px-6 space-y-8">
+        <div className="px-6 space-y-8 max-w-5xl mx-auto">
            <Card className="rounded-[2rem] bg-[#E8EEF5] border-none p-8 space-y-2 shadow-sm">
               <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight leading-none">
                  {sessionData.title}

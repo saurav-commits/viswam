@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, use, useState, useEffect, useRef } from 'react';
@@ -24,6 +23,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import SessionPlayer from '@/components/SessionPlayer';
 
 export default function CourseDetailPage(props: { params: Promise<{ courseId: string }> }) {
   const router = useRouter();
@@ -68,7 +68,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
             userName: (profile as any)?.displayName || user.displayName || 'Anonymous Student',
             userEmail: user.email,
             courseId,
-            courseTitle: (course as any).courseName,
+            courseTitle: (course as any).title || (course as any).courseName,
             timestamp: new Date().toISOString(),
             status: 'unread',
             location: (profile as any)?.nationality || 'Unknown'
@@ -124,7 +124,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
         <main className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 mt-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
            <div className="lg:col-span-7 space-y-8">
               <div className="aspect-video rounded-[3rem] overflow-hidden border-8 border-secondary shadow-2xl relative bg-slate-900 group">
-                 <img src={courseData.thumbnailUrl} className="w-full h-full object-cover opacity-60" />
+                 <img src={courseData.thumbnail || courseData.thumbnailUrl} className="w-full h-full object-cover opacity-60" />
                  <div className="absolute inset-0 flex items-center justify-center">
                     <div className="w-20 h-20 bg-primary/20 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20">
                        <Lock className="w-8 h-8 text-white" />
@@ -136,7 +136,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
               </div>
 
               <div className="space-y-6">
-                 <h1 className="text-5xl md:text-7xl font-black italic uppercase tracking-tighter leading-none">{courseData.courseName}</h1>
+                 <h1 className="text-5xl md:text-7xl font-black italic uppercase tracking-tighter leading-none">{courseData.title || courseData.courseName}</h1>
                  <p className="text-muted-foreground text-lg leading-relaxed font-medium italic">"{courseData.description}"</p>
                  
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -144,7 +144,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
                        <User className="w-6 h-6 text-primary" />
                        <div>
                           <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Faculty Lead</p>
-                          <p className="font-bold">{courseData.teacherName}</p>
+                          <p className="font-bold">{courseData.teacher || courseData.teacherName}</p>
                        </div>
                     </div>
                     <div className="p-6 bg-secondary/50 rounded-[2rem] border border-border/50 flex items-center gap-4">
@@ -205,8 +205,8 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="hidden sm:block">
-             <h2 className="font-black text-lg tracking-tight leading-none uppercase italic truncate max-w-[300px]">{courseData.courseName}</h2>
-             <p className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Authorized Hub • {courseData.teacherName}</p>
+             <h2 className="font-black text-lg tracking-tight leading-none uppercase italic truncate max-w-[300px]">{courseData.title || courseData.courseName}</h2>
+             <p className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Authorized Hub • {courseData.teacher || courseData.teacherName}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -221,32 +221,18 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
 
       <main className="max-w-7xl mx-auto px-4 md:px-6 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-8 space-y-8">
-          {currentVideo ? (
-             <div className="rounded-[3rem] overflow-hidden border-8 border-secondary aspect-video bg-black shadow-2xl relative">
-                {currentVideo.source === 'youtube' ? (
-                  <iframe 
-                    className="w-full h-full"
-                    src={`https://www.youtube.com/embed/${currentVideo.videoUrl.split('v=')[1]?.split('&')[0] || currentVideo.videoUrl.split('/').pop()}?autoplay=1&modestbranding=1&rel=0`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : (
-                  <video 
-                    key={currentVideo.videoUrl}
-                    src={currentVideo.videoUrl} 
-                    className="w-full h-full object-contain" 
-                    controls 
-                    autoPlay 
-                    poster={courseData.thumbnailUrl}
-                  />
-                )}
-             </div>
-          ) : (
-            <div className="aspect-video bg-secondary rounded-[3rem] flex flex-col items-center justify-center opacity-30 gap-4">
-               <PlayCircle className="w-20 h-20" />
-               <p className="text-xl font-black uppercase italic">Durable Playlist Empty</p>
+          <div className="w-full flex justify-center">
+            <div className="w-full">
+              {currentVideo ? (
+                <SessionPlayer session={currentVideo} />
+              ) : (
+                <div className="aspect-video bg-secondary rounded-[3rem] flex flex-col items-center justify-center opacity-30 gap-4 border-8 border-secondary">
+                   <PlayCircle className="w-20 h-20" />
+                   <p className="text-xl font-black uppercase italic">Durable Playlist Empty</p>
+                </div>
+              )}
             </div>
-          )}
+          </div>
 
           <Card className="rounded-[3rem] bg-card border-none p-10 md:p-12 shadow-sm relative overflow-hidden">
             <div className="space-y-6 relative z-10">
@@ -255,7 +241,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
                  <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">• Module {currentVideo?.orderIndex || '1'}</span>
               </div>
               <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-foreground leading-none italic">
-                {currentVideo?.title || courseData.courseName}
+                {currentVideo?.title || courseData.title || courseData.courseName}
               </h1>
               <p className="text-muted-foreground text-lg font-medium leading-relaxed italic">
                 "{currentVideo?.description || courseData.description}"
@@ -307,7 +293,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
                    <User className="w-6 h-6" />
                 </div>
                 <div>
-                   <h5 className="font-black uppercase italic text-sm">{courseData.teacherName}</h5>
+                   <h5 className="font-black uppercase italic text-sm">{courseData.teacher || courseData.teacherName}</h5>
                    <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Faculty Lead</p>
                 </div>
              </div>
