@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useMemo, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useCollection } from '@/firebase';
 import { 
   ArrowLeft, 
@@ -22,15 +22,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { collection, query, deleteDoc, doc, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
-export default function MasterAssetControlPage() {
+function AssetControlContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const db = useFirestore();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
+  
+  const defaultTab = searchParams.get('tab') || 'courses';
+  const [activeTab, setActiveTab] = useState(defaultTab);
 
   // 1. Listeners for all academic nodes
   const { data: courses, loading: coursesLoading } = useCollection(db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc')) : null);
-  const { data: sessions, loading: sessionsLoading } = useCollection(db ? query(collection(db, 'sessions'), orderBy('startTime', 'desc')) : null);
+  const { data: sessions, loading: sessionsLoading } = useCollection(db ? query(collection(db, 'sessions'), orderBy('createdAt', 'desc')) : null);
   const { data: quizzes, loading: quizzesLoading } = useCollection(db ? query(collection(db, 'quizzes'), orderBy('createdAt', 'desc')) : null);
   const { data: exams, loading: examsLoading } = useCollection(db ? query(collection(db, 'exams'), orderBy('createdAt', 'desc')) : null);
 
@@ -53,7 +57,7 @@ export default function MasterAssetControlPage() {
     <div className="min-h-screen bg-background text-foreground font-body pb-24">
       <header className="max-w-[1400px] mx-auto pt-12 px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary h-12 w-12">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/admin')} className="rounded-full bg-secondary h-12 w-12">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="space-y-1">
@@ -73,7 +77,7 @@ export default function MasterAssetControlPage() {
       </header>
 
       <main className="max-w-[1400px] mx-auto px-6 mt-12">
-        <Tabs defaultValue="courses" className="space-y-8">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
           <TabsList className="bg-secondary p-1.5 rounded-[2rem] w-full lg:w-auto h-auto grid grid-cols-2 lg:flex">
              <TabsTrigger value="courses" className="rounded-2xl px-8 py-3 font-black text-[10px] uppercase tracking-widest gap-2">
                <GraduationCap className="w-3.5 h-3.5" /> Tracks
@@ -91,7 +95,7 @@ export default function MasterAssetControlPage() {
 
           <TabsContent value="courses">
              <AssetGrid 
-               items={filterList(courses || [], 'courseName')} 
+               items={filterList(courses || [], 'title')} 
                loading={coursesLoading} 
                onDelete={(id) => handleDelete('courses', id)}
                type="course"
@@ -143,8 +147,8 @@ function AssetGrid({ items, loading, onDelete, type }: any) {
                  {type === 'course' ? <GraduationCap className="w-5 h-5" /> : type === 'session' ? <Video className="w-5 h-5" /> : type === 'quiz' ? <BrainCircuit className="w-5 h-5" /> : <FileUp className="w-5 h-5" />}
               </div>
               <div className="min-w-0">
-                 <h4 className="font-black text-sm uppercase italic truncate">{item.courseName || item.chapterName || item.title}</h4>
-                 <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1">{item.genre || item.tutor || 'Durable Node'}</p>
+                 <h4 className="font-black text-sm uppercase italic truncate">{item.title || item.chapterName || item.courseName}</h4>
+                 <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1">{item.genre || item.instructorName || item.tutor || 'Durable Node'}</p>
               </div>
            </div>
            <Button 
@@ -158,5 +162,13 @@ function AssetGrid({ items, loading, onDelete, type }: any) {
         </Card>
       ))}
     </div>
+  );
+}
+
+export default function MasterAssetControlPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>}>
+      <AssetControlContent />
+    </Suspense>
   );
 }

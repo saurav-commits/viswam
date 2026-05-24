@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { 
@@ -14,7 +14,6 @@ import {
   Loader2,
   Camera,
   ChevronRight,
-  Video,
   BookOpen,
   DollarSign
 } from 'lucide-react';
@@ -23,6 +22,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
 import { 
   Dialog, 
   DialogContent, 
@@ -45,6 +45,7 @@ export default function CourseManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   
   const [selectedThumb, setSelectedThumb] = useState<File | null>(null);
   const [formData, setFormData] = useState({ 
@@ -72,11 +73,17 @@ export default function CourseManagementPage() {
     }
     
     setIsSubmitting(true);
-    const { dismiss } = toast({ title: "Anchoring Track...", description: "Transmitting assets to durable hub." });
+    setUploadProgress(10);
     
+    // Simulate progress while uploading
+    const progressInterval = setInterval(() => {
+      setUploadProgress(prev => (prev < 90 ? prev + 10 : prev));
+    }, 400);
+
     try {
       // 1. Upload thumbnail to Cloudinary
       const thumbnailUrl = await uploadFileToCloudinary(selectedThumb, 'courses/thumbnails');
+      setUploadProgress(70);
 
       // 2. Call the standardized course service
       const result = await uploadCourse({
@@ -88,18 +95,24 @@ export default function CourseManagementPage() {
         genre: formData.genre
       });
 
+      clearInterval(progressInterval);
+
       if (result.success) {
-        dismiss();
-        toast({ title: "Curriculum Published", description: "Track is now live and anchored permanently." });
-        setIsDialogOpen(false);
-        resetForm();
+        setUploadProgress(100);
+        toast({ title: "Curriculum Published", description: "Track anchored successfully. Redirecting to Asset Control." });
+        
+        setTimeout(() => {
+          setIsDialogOpen(false);
+          resetForm();
+          router.push('/admin/manage?tab=courses');
+        }, 1000);
       } else {
         throw new Error(result.error);
       }
     } catch (e: any) {
-      dismiss();
+      clearInterval(progressInterval);
+      setUploadProgress(0);
       toast({ variant: "destructive", title: "Publish Failed", description: e.message });
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -107,6 +120,8 @@ export default function CourseManagementPage() {
   const resetForm = () => {
     setFormData({ title: '', genre: 'Physics', description: '', teacher: '', price: '2500' });
     setSelectedThumb(null);
+    setUploadProgress(0);
+    setIsSubmitting(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -200,12 +215,22 @@ export default function CourseManagementPage() {
       <Dialog open={isDialogOpen} onOpenChange={(open) => !isSubmitting && setIsDialogOpen(open)}>
         <DialogContent className="max-w-2xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl border-none">
           <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge New Curriculum Node</DialogTitle>
-          <div className="space-y-6">
+          
+          {isSubmitting && (
+            <div className="space-y-4 animate-in fade-in zoom-in-95 duration-500">
+               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
+                  <span>Anchoring Logic...</span>
+                  <span>{uploadProgress}%</span>
+               </div>
+               <Progress value={uploadProgress} className="h-3 bg-secondary" />
+            </div>
+          )}
+
+          <div className={cn("space-y-6", isSubmitting && "opacity-20 pointer-events-none grayscale")}>
              <div 
               onClick={() => !isSubmitting && thumbInputRef.current?.click()} 
               className={cn(
                 "aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden group hover:border-primary transition-all relative",
-                isSubmitting && "opacity-50 cursor-not-allowed",
                 selectedThumb && "border-green-500/40 bg-green-500/5"
               )}
             >

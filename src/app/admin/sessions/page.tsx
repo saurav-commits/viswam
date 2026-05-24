@@ -22,6 +22,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
 import { 
   Dialog, 
   DialogContent, 
@@ -49,6 +50,7 @@ export default function SessionManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const [formData, setFormData] = useState({ 
     title: '', 
@@ -81,6 +83,12 @@ export default function SessionManagementPage() {
     }
 
     setIsSubmitting(true);
+    setUploadProgress(20);
+
+    const progressInterval = setInterval(() => {
+      setUploadProgress(prev => (prev < 90 ? prev + 10 : prev));
+    }, 300);
+
     try {
       const result = await uploadSession({
         title: formData.title,
@@ -91,23 +99,33 @@ export default function SessionManagementPage() {
         category: formData.category
       });
 
+      clearInterval(progressInterval);
+
       if (result.success) {
-        toast({ title: "Node Anchored", description: "YouTube masterclass successfully saved to hub." });
-        setIsDialogOpen(false);
-        resetForm();
+        setUploadProgress(100);
+        toast({ title: "Node Anchored", description: "YouTube masterclass successfully saved. Redirecting to Asset Control." });
+        
+        setTimeout(() => {
+          setIsDialogOpen(false);
+          resetForm();
+          router.push('/admin/manage?tab=sessions');
+        }, 1000);
       } else {
         throw new Error(result.error);
       }
     } catch (e: any) {
+      clearInterval(progressInterval);
+      setUploadProgress(0);
       console.error(e);
       window.alert("Anchoring failed: " + e.message);
-    } finally {
       setIsSubmitting(false);
     }
   };
 
   const resetForm = () => {
     setFormData({ title: '', category: 'Masterclass', videoUrl: '', tutor: '', courseId: 'general', description: '' });
+    setUploadProgress(0);
+    setIsSubmitting(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -195,7 +213,17 @@ export default function SessionManagementPage() {
             <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">YouTube Cloud Anchoring for Masterclasses.</DialogDescription>
           </div>
           
-          <div className="space-y-6">
+          {isSubmitting && (
+            <div className="space-y-4 animate-in fade-in zoom-in-95 duration-500">
+               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
+                  <span>Anchoring Stream...</span>
+                  <span>{uploadProgress}%</span>
+               </div>
+               <Progress value={uploadProgress} className="h-3 bg-secondary" />
+            </div>
+          )}
+
+          <div className={cn("space-y-6", isSubmitting && "opacity-20 pointer-events-none grayscale")}>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">YouTube Video URL</Label>
               <div className="relative group">
