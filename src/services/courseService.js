@@ -1,0 +1,44 @@
+import {
+  collection,
+  addDoc,
+  serverTimestamp
+} from "firebase/firestore";
+
+import { db } from "../firebase";
+
+/**
+ * Strictly implements Firestore course upload logic.
+ * Anchors academic tracks to the "courses" collection.
+ */
+export const uploadCourse = async (courseData) => {
+  try {
+    const docRef = await addDoc(
+      collection(db, "courses"),
+      {
+        title: courseData.title,
+        description: courseData.description,
+        thumbnail: courseData.thumbnail,
+        teacher: courseData.teacher,
+        price: courseData.price,
+        createdAt: serverTimestamp(),
+        // Internal tracking fields for academy logic
+        genre: courseData.genre || 'Physics',
+        totalVideos: 0,
+        isPublished: true,
+        enrolledStudents: 0
+      }
+    );
+    
+    console.log("Course Uploaded:", docRef.id);
+    return {
+      success: true,
+      id: docRef.id
+    };
+  } catch (error) {
+    console.error("Firestore Error:", error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+};

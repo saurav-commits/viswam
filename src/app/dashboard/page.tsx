@@ -7,15 +7,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
   Video, 
-  Sparkles, 
   MonitorPlay, 
   BookMarked,
   Loader2,
-  TrendingUp,
   MessageSquare,
   GraduationCap,
   BrainCircuit,
-  Heart,
   ChevronRight,
   Target,
   Inbox
@@ -39,7 +36,6 @@ function DashboardContent() {
   const searchParams = useSearchParams();
   const isPreview = searchParams.get('preview') === 'true';
 
-  const [liveTodayTime, setLiveTodayTime] = useState<number>(0);
   const [mounted, setMounted] = useState(false);
   const [showQuizSelector, setShowQuizSelector] = useState(false);
 
@@ -210,7 +206,7 @@ function DashboardContent() {
                          <div className="bg-slate-900/10 px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter text-slate-900">{course.genre}</div>
                       </div>
                       <div className="space-y-2 relative z-10">
-                         <h4 className="text-slate-900 text-2xl font-black leading-tight line-clamp-2 italic uppercase tracking-tighter">{course.courseName}</h4>
+                         <h4 className="text-slate-900 text-2xl font-black leading-tight line-clamp-2 italic uppercase tracking-tighter">{course.title}</h4>
                          <p className="text-slate-900/50 text-[10px] font-black uppercase tracking-widest">Premium Learning Node</p>
                       </div>
                     </Card>

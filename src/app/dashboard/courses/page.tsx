@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useMemo, useState } from 'react';
 import { TopNav } from '@/components/Navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card } from '@/components/ui/card';
 import { 
@@ -33,7 +34,7 @@ export default function CoursesLibrary() {
     return query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(100));
   }, [db]);
 
-  const { data: courses, loading } = useCollection(db ? coursesQuery : null);
+  const { data: courses, loading } = useCollection(coursesQuery);
 
   const genres = useMemo(() => {
     if (!courses) return [];
@@ -43,7 +44,7 @@ export default function CoursesLibrary() {
   const filteredCourses = useMemo(() => {
     if (!courses) return [];
     return courses.filter(c => {
-      const matchSearch = (c as any).courseName?.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchSearch = (c as any).title?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchGenre = !selectedGenre || (c as any).genre === selectedGenre;
       return matchSearch && matchGenre;
     });
@@ -127,7 +128,7 @@ export default function CoursesLibrary() {
                 <div className="p-12 flex flex-col h-full space-y-10">
                    <div className="flex justify-between items-start">
                       <div className="w-20 h-20 rounded-[2rem] overflow-hidden bg-white/40 shadow-inner group-hover:rotate-12 transition-transform duration-700 p-2 border-2 border-white/20">
-                         <img src={course.thumbnailUrl} className="w-full h-full object-cover rounded-[1.2rem]" />
+                         <img src={course.thumbnail} className="w-full h-full object-cover rounded-[1.2rem]" />
                       </div>
                       <Badge className="bg-slate-900 text-white font-black px-6 py-2 rounded-full uppercase tracking-widest text-[9px] shadow-lg">
                         {course.genre}
@@ -139,7 +140,7 @@ export default function CoursesLibrary() {
                          <Zap className="w-3.5 h-3.5 fill-slate-900" /> Professional Track
                       </div>
                       <h3 className="text-4xl font-black text-slate-900 leading-[1] italic uppercase tracking-tighter line-clamp-3">
-                        {course.courseName}
+                        {course.title}
                       </h3>
                       <div className="flex items-center gap-4 pt-2">
                          <div className="flex items-center gap-1.5 bg-slate-900/5 px-2 py-1 rounded-lg">

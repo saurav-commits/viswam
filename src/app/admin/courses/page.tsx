@@ -29,10 +29,11 @@ import {
   DialogTitle,
   DialogDescription
 } from '@/components/ui/dialog';
-import { collection, query, deleteDoc, doc, orderBy, addDoc, serverTimestamp, getDocs, where, writeBatch } from 'firebase/firestore';
+import { collection, query, deleteDoc, doc, orderBy, where, getDocs, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { uploadFileToCloudinary, validateImage } from '@/lib/storage';
+import { uploadFileToCloudinary } from '@/lib/storage';
 import { cn } from '@/lib/utils';
+import { uploadCourse } from '@/services/courseService';
 
 export default function CourseManagementPage() {
   const router = useRouter();
@@ -47,10 +48,10 @@ export default function CourseManagementPage() {
   
   const [selectedThumb, setSelectedThumb] = useState<File | null>(null);
   const [formData, setFormData] = useState({ 
-    courseName: '', 
+    title: '', 
     genre: 'Physics', 
     description: '', 
-    teacherName: '',
+    teacher: '',
     price: '2500'
   });
 
@@ -60,12 +61,12 @@ export default function CourseManagementPage() {
   const filteredCourses = useMemo(() => {
     if (!courses) return [];
     return courses.filter(c => 
-      (c as any).courseName?.toLowerCase().includes(searchQuery.toLowerCase())
+      (c as any).title?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [courses, searchQuery]);
 
   const handleCreateCourse = async () => {
-    if (!formData.courseName || !selectedThumb || !db || !user) {
+    if (!formData.title || !selectedThumb || !db || !user) {
       toast({ variant: "destructive", title: "Missing Intel", description: "All fields are required to anchor a track." });
       return;
     }
@@ -74,28 +75,27 @@ export default function CourseManagementPage() {
     const { dismiss } = toast({ title: "Anchoring Track...", description: "Transmitting assets to durable hub." });
     
     try {
+      // 1. Upload thumbnail to Cloudinary
       const thumbnailUrl = await uploadFileToCloudinary(selectedThumb, 'courses/thumbnails');
 
-      const courseData = {
-        courseName: formData.courseName,
-        genre: formData.genre,
+      // 2. Call the standardized course service
+      const result = await uploadCourse({
+        title: formData.title,
         description: formData.description,
-        thumbnailUrl,
+        thumbnail: thumbnailUrl,
+        teacher: formData.teacher || user.displayName || 'Academy Faculty',
         price: formData.price.startsWith('₹') ? formData.price : `₹${formData.price}`,
-        teacherName: formData.teacherName || user.displayName || 'Academy Faculty',
-        createdAt: serverTimestamp(),
-        createdBy: user.uid,
-        totalVideos: 0,
-        isPublished: true,
-        enrolledStudents: 0
-      };
+        genre: formData.genre
+      });
 
-      await addDoc(collection(db, 'courses'), courseData);
-      
-      dismiss();
-      toast({ title: "Curriculum Published", description: "Track is now live and anchored permanently." });
-      setIsDialogOpen(false);
-      resetForm();
+      if (result.success) {
+        dismiss();
+        toast({ title: "Curriculum Published", description: "Track is now live and anchored permanently." });
+        setIsDialogOpen(false);
+        resetForm();
+      } else {
+        throw new Error(result.error);
+      }
     } catch (e: any) {
       dismiss();
       toast({ variant: "destructive", title: "Publish Failed", description: e.message });
@@ -105,7 +105,7 @@ export default function CourseManagementPage() {
   };
 
   const resetForm = () => {
-    setFormData({ courseName: '', genre: 'Physics', description: '', teacherName: '', price: '2500' });
+    setFormData({ title: '', genre: 'Physics', description: '', teacher: '', price: '2500' });
     setSelectedThumb(null);
   };
 
@@ -163,7 +163,7 @@ export default function CourseManagementPage() {
               <Card key={course.id} className="border-none rounded-[3rem] bg-card p-10 space-y-6 shadow-sm group hover:shadow-2xl transition-all relative overflow-hidden border border-border/50">
                 <div className="flex justify-between items-start">
                    <div className="w-16 h-16 rounded-[1.5rem] overflow-hidden bg-secondary shadow-inner">
-                      <img src={course.thumbnailUrl} className="w-full h-full object-cover" alt="Thumbnail" />
+                      <img src={course.thumbnail} className="w-full h-full object-cover" alt="Thumbnail" />
                    </div>
                    <div className="flex flex-col items-end gap-2">
                      <span className="text-[9px] bg-primary/10 text-primary font-black px-3 py-1 rounded-full uppercase tracking-tighter">{course.genre}</span>
@@ -172,8 +172,8 @@ export default function CourseManagementPage() {
                 </div>
                 
                 <div className="min-w-0">
-                  <h3 className="text-2xl font-black uppercase italic leading-none truncate">{course.courseName}</h3>
-                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2 truncate">By {course.teacherName}</p>
+                  <h3 className="text-2xl font-black uppercase italic leading-none truncate">{course.title}</h3>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2 truncate">By {course.teacher}</p>
                 </div>
 
                 <div className="flex items-center gap-4 text-xs font-black text-muted-foreground">
@@ -225,8 +225,8 @@ export default function CourseManagementPage() {
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Track Designation</Label>
-                <Input placeholder="e.g. Modern Physics NEET" value={formData.courseName} onChange={(e) => setFormData({...formData, courseName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Track Designation (Title)</Label>
+                <Input placeholder="e.g. Modern Physics NEET" value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -235,8 +235,8 @@ export default function CourseManagementPage() {
                   <Input placeholder="e.g. Physics" value={formData.genre} onChange={(e) => setFormData({...formData, genre: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty</Label>
-                  <Input placeholder="Instructor Name" value={formData.teacherName} onChange={(e) => setFormData({...formData, teacherName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty (Teacher)</Label>
+                  <Input placeholder="Instructor Name" value={formData.teacher} onChange={(e) => setFormData({...formData, teacher: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Price (INR)</Label>
