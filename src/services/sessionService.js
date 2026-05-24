@@ -6,38 +6,52 @@ import {
 } from "firebase/firestore";
 
 import { db } from "@/firebase";
+import { uploadFileToCloudinary } from "@/lib/storage";
 
 /**
- * FINAL SUBMISSION MODE: YouTube Only
- * Strictly implements the session anchoring system for YouTube nodes.
- * Removed Firebase Storage dependencies to ensure zero billing requirement.
+ * UNRESTRICTED SESSION INGESTION
+ * Supports both YouTube anchoring and Binary MP4 uploads via Cloudinary.
  */
 export const uploadSession = async ({
   title,
   description,
   youtubeUrl,
+  file,
   courseId,
   instructorName,
   category
 }) => {
   try {
-    if (!youtubeUrl) throw new Error("YouTube URL is mandatory for academic anchoring.");
+    let finalVideoUrl = youtubeUrl;
+    let finalType = "youtube";
+    let finalThumbnail = "";
 
-    // 1. Extract YouTube ID for automated thumbnail generation
-    const videoId = extractYouTubeId(youtubeUrl);
-    if (!videoId) throw new Error("Invalid YouTube URL node detected.");
+    // 1. Handle Binary File Upload (MP4)
+    if (file) {
+      console.log("Transmitting binary node to Cloudinary...");
+      finalVideoUrl = await uploadFileToCloudinary(file, "sessions");
+      finalType = "mp4";
+      finalThumbnail = "https://picsum.photos/seed/physics/600/400"; // Default for uploaded files
+    } 
+    // 2. Handle YouTube Link
+    else if (youtubeUrl) {
+      const videoId = extractYouTubeId(youtubeUrl);
+      if (!videoId) throw new Error("Invalid YouTube URL node.");
+      finalThumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+      finalType = "youtube";
+    } else {
+      throw new Error("Either a File or a YouTube URL is required.");
+    }
 
-    const thumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
-
-    // 2. Anchor Metadata to Durable Firestore Hub
+    // 3. Anchor Metadata to Firestore
     const docRef = await addDoc(
       collection(db, "sessions"),
       {
         title,
         description: description || "Authorized Academy Masterclass.",
-        type: "youtube",
-        videoUrl: youtubeUrl,
-        thumbnail,
+        type: finalType,
+        videoUrl: finalVideoUrl,
+        thumbnail: finalThumbnail,
         courseId: courseId || "general",
         instructorName: instructorName || "Academy Faculty",
         category: category || "Masterclass",
@@ -47,14 +61,14 @@ export const uploadSession = async ({
       }
     );
 
-    console.log("Academic Node Anchored:", docRef.id);
+    console.log("Academic Node Anchored Successfully:", docRef.id);
     return {
       success: true,
       id: docRef.id
     };
 
   } catch (error) {
-    console.error("Session Forge Error:", error);
+    console.error("Session Ingestion Failure:", error);
     return {
       success: false,
       error: error.message
@@ -62,9 +76,6 @@ export const uploadSession = async ({
   }
 };
 
-/**
- * Robust extraction of YouTube ID for all URL variants.
- */
 const extractYouTubeId = (url) => {
   if (!url) return null;
   const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;

@@ -3,18 +3,12 @@
 
 /**
  * Unified Firebase Compatibility Bridge
- * 
- * This file resolves naming collisions between the "firebase.js" file and the "firebase/" 
- * directory, ensuring that both raw Firebase instances (db, auth, storage) and 
- * custom React hooks (useFirestore, useUser, etc.) are correctly exported for the 
- * entire application.
+ * Consolidates React hooks and Firebase instances into a single export hub.
  */
 
+import { useState, useEffect } from 'react';
+import { onSnapshot } from 'firebase/firestore';
 import { app, db, auth, storage } from './firebase/config';
-import { useUser as useUserHook } from './firebase/auth/use-user';
-import { useCollection as useCollectionHook } from './firebase/firestore/use-collection';
-import { useDoc as useDocHook } from './firebase/firestore/use-doc';
-import { useFirestore as useFirestoreHook, useAuth as useAuthHook } from './firebase/provider';
 
 // Standard Instance Exports
 export { 
@@ -25,13 +19,69 @@ export {
   storage 
 };
 
-// React Hook Exports
-export const useUser = useUserHook;
-export const useCollection = useCollectionHook;
-export const useDoc = useDocHook;
-export const useFirestore = useFirestoreHook;
-export const useAuth = useAuthHook;
+// --- REACT HOOKS (Durable Real-time Implementation) ---
 
-// Compatibility Exports (Stubs for build safety if needed, mapped to real hooks)
-// This ensures that any direct property access or alternative import patterns don't break the build.
-export const firebaseConfig = app.options;
+export const useFirestore = () => db;
+
+export const useAuth = () => auth;
+
+export const useUser = () => {
+  const [user, setUser] = useState(auth.currentUser);
+  const [loading, setLoading] = useState(!auth.currentUser);
+
+  useEffect(() => {
+    return auth.onAuthStateChanged((u) => {
+      setUser(u);
+      setLoading(false);
+    });
+  }, []);
+
+  return { user, data: user, loading };
+};
+
+export const useCollection = (query) => {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!query) {
+      setLoading(false);
+      return;
+    }
+    const unsubscribe = onSnapshot(
+      query, 
+      (snap) => {
+        setData(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setLoading(false);
+      },
+      (err) => {
+        console.error("Hook Subscription Error:", err);
+        setError(err);
+        setLoading(false);
+      }
+    );
+    return () => unsubscribe();
+  }, [query]);
+
+  return { data, loading, error };
+};
+
+export const useDoc = (ref) => {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!ref) {
+      setLoading(false);
+      return;
+    }
+    const unsubscribe = onSnapshot(ref, (snap) => {
+      setData(snap.exists() ? { id: snap.id, ...snap.data() } : null);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, [ref]);
+
+  return { data, loading };
+};
