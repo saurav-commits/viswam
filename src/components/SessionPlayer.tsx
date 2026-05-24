@@ -1,36 +1,35 @@
+
 'use client';
 
 /**
- * @fileOverview Durable Session Player Component
- * 
- * Supports high-fidelity playback for both YouTube embedded nodes 
- * and internal MP4 masterclasses hosted on Firebase Storage.
+ * Durable Session Player Component
+ * Supports robust ID extraction for YouTube and native HTML5 for MP4.
  */
 
 interface Session {
-  type: 'youtube' | 'mp4';
+  type: string;
   videoUrl: string;
 }
 
 export default function SessionPlayer({ session }: { session: Session }) {
   if (!session || !session.videoUrl) return null;
 
-  const getYouTubeId = (url: string) => {
-    if (url.includes('v=')) return url.split("v=")[1]?.split("&")[0];
-    if (url.includes('youtu.be/')) return url.split("/").pop();
-    return null;
+  const extractYouTubeId = (url: string) => {
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const match = url.match(regExp);
+    return (match && match[2].length === 11) ? match[2] : null;
   };
 
   return (
     <div className="w-full">
       {/* YOUTUBE PLAYER */}
       {session.type === "youtube" && (
-        <div className="aspect-video w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-secondary/20">
+        <div className="aspect-video w-full rounded-[2rem] overflow-hidden shadow-2xl border-4 border-secondary/20">
           <iframe
             width="100%"
             height="100%"
-            src={`https://www.youtube.com/embed/${getYouTubeId(session.videoUrl)}`}
-            title="YouTube video player"
+            src={`https://www.youtube.com/embed/${extractYouTubeId(session.videoUrl)}?rel=0&modestbranding=1`}
+            title="YouTube Masterclass Node"
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
@@ -39,12 +38,13 @@ export default function SessionPlayer({ session }: { session: Session }) {
       )}
       {/* MP4 PLAYER */}
       {session.type === "mp4" && (
-        <div className="aspect-video w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-secondary/20 bg-black">
+        <div className="aspect-video w-full rounded-[2rem] overflow-hidden shadow-2xl border-4 border-secondary/20 bg-black">
           <video
             width="100%"
             height="100%"
             controls
             className="w-full h-full object-contain"
+            controlsList="nodownload"
           >
             <source
               src={session.videoUrl}

@@ -1,3 +1,4 @@
+
 import {
   collection,
   addDoc,
@@ -85,7 +86,7 @@ export const uploadSession = async ({
 };
 
 /**
- * Extract YouTube ID using a robust regex.
+ * Robust YouTube ID extraction for all URL variants.
  */
 const extractYouTubeId = (url) => {
   const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;

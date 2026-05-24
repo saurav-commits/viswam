@@ -15,7 +15,7 @@ const firebaseConfig = {
   measurementId: "G-WE6SFMPCKS"
 };
 
-// Initialize Firebase (Next.js-safe check)
+// Initialize Firebase with Next.js-safe singleton check
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 export const db = getFirestore(app);

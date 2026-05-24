@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -9,12 +10,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 export default function AddSession() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [instructorName, setInstructorName] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -48,11 +51,13 @@ export default function AddSession() {
         description,
         youtubeUrl,
         file,
-        courseId: "default-course"
+        courseId: "general",
+        instructorName: instructorName || "Academy Faculty",
+        category: "Masterclass"
       });
 
       if (result.success) {
-        window.alert("Session uploaded successfully");
+        window.alert("Masterclass anchored successfully");
         setTitle("");
         setDescription("");
         setYoutubeUrl("");
@@ -90,6 +95,16 @@ export default function AddSession() {
                 placeholder="e.g. Chapter 4: Wave Optics"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Instructor Name</Label>
+              <Input
+                placeholder="e.g. Dr. Viswam"
+                value={instructorName}
+                onChange={(e) => setInstructorName(e.target.value)}
                 className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
               />
             </div>
