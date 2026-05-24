@@ -74,24 +74,42 @@ export default function SessionManagementPage() {
   const filteredVideos = useMemo(() => {
     if (!videos) return [];
     return videos.filter(v => 
-      v.title?.toLowerCase().includes(searchQuery.toLowerCase())
+      (v as any).title?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [videos, searchQuery]);
 
   const handleSave = async () => {
-    if (!formData.title || !db || !user) {
-      toast({ variant: "destructive", title: "Incomplete Data", description: "Designation is required." });
+    if (!db || !user) return;
+
+    // VALIDATIONS
+    if (!formData.title) {
+      window.alert("Title is required");
+      return;
+    }
+    
+    if (uploadType === 'youtube' && !formData.videoUrl) {
+      window.alert("Provide YouTube link");
       return;
     }
 
     if (uploadType === 'file' && !selectedFile) {
-      toast({ variant: "destructive", title: "No Asset", description: "Please select an MP4 module." });
+      window.alert("Upload MP4 file");
       return;
     }
 
-    setIsSubmitting(true);
-    const { dismiss } = toast({ title: "Establishing Node...", description: "Transmitting assets to durable hub." });
+    // FILE VALIDATION
+    if (selectedFile && uploadType === 'file') {
+      if (selectedFile.type !== "video/mp4") {
+        window.alert("Only MP4 files allowed");
+        return;
+      }
+      if (selectedFile.size > 500 * 1024 * 1024) {
+        window.alert("Maximum file size is 500MB");
+        return;
+      }
+    }
 
+    setIsSubmitting(true);
     try {
       const result = await uploadSession({
         title: formData.title,
@@ -104,7 +122,6 @@ export default function SessionManagementPage() {
       });
 
       if (result.success) {
-        dismiss();
         toast({ title: "Node Anchored", description: "Masterclass successfully saved to hub." });
         setIsDialogOpen(false);
         resetForm();
@@ -112,8 +129,8 @@ export default function SessionManagementPage() {
         throw new Error(result.error);
       }
     } catch (e: any) {
-      dismiss();
-      toast({ variant: "destructive", title: "Anchor Failed", description: e.message });
+      console.error(e);
+      window.alert("Upload failed: " + e.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -233,7 +250,7 @@ export default function SessionManagementPage() {
                   selectedFile ? "bg-green-500/5 border-green-500/40" : "bg-secondary border-border hover:border-primary/50"
                 )}
               >
-                 <input type="file" ref={fileInputRef} className="hidden" accept="video/*" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
+                 <input type="file" ref={fileInputRef} className="hidden" accept="video/mp4" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
                  {selectedFile ? (
                    <div className="text-center">
                       <Check className="w-8 h-8 text-green-500 mx-auto mb-1" />

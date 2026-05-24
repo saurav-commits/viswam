@@ -15,39 +15,44 @@ interface Session {
 export default function SessionPlayer({ session }: { session: Session }) {
   if (!session || !session.videoUrl) return null;
 
+  const getYouTubeId = (url: string) => {
+    if (url.includes('v=')) return url.split("v=")[1]?.split("&")[0];
+    if (url.includes('youtu.be/')) return url.split("/").pop();
+    return null;
+  };
+
   return (
     <div className="w-full">
       {/* YOUTUBE PLAYER */}
       {session.type === "youtube" && (
-        <iframe
-          width="100%"
-          height="400"
-          src={`https://www.youtube.com/embed/${
-            session.videoUrl.includes('v=') 
-              ? session.videoUrl.split("v=")[1]?.split("&")[0] 
-              : session.videoUrl.split("/").pop()
-          }`}
-          title="YouTube video player"
-          frameBorder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          className="rounded-2xl shadow-lg border-4 border-secondary/20"
-        />
+        <div className="aspect-video w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-secondary/20">
+          <iframe
+            width="100%"
+            height="100%"
+            src={`https://www.youtube.com/embed/${getYouTubeId(session.videoUrl)}`}
+            title="YouTube video player"
+            frameBorder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        </div>
       )}
       {/* MP4 PLAYER */}
       {session.type === "mp4" && (
-        <video
-          width="100%"
-          height="400"
-          controls
-          className="rounded-2xl shadow-lg border-4 border-secondary/20 bg-black object-contain"
-        >
-          <source
-            src={session.videoUrl}
-            type="video/mp4"
-          />
-          Your browser does not support video playback.
-        </video>
+        <div className="aspect-video w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-secondary/20 bg-black">
+          <video
+            width="100%"
+            height="100%"
+            controls
+            className="w-full h-full object-contain"
+          >
+            <source
+              src={session.videoUrl}
+              type="video/mp4"
+            />
+            Your browser does not support video playback.
+          </video>
+        </div>
       )}
     </div>
   );
