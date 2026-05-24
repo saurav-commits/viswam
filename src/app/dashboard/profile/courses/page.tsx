@@ -9,9 +9,7 @@ import {
   ArrowLeft, 
   BookOpen, 
   TrendingUp, 
-  Clock, 
   ChevronRight,
-  Loader2,
   GraduationCap,
   Sparkles,
   AlertCircle,
@@ -22,9 +20,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { ProfileSplashScreen } from '@/components/ProfileSplashScreen';
 
 export default function MyLearningTracksPage() {
-  const { user } = useUser();
+  const { user, loading: userLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -44,17 +43,19 @@ export default function MyLearningTracksPage() {
     return (profile as any)?.purchasedCourses || [];
   }, [profile]);
 
-  if (!mounted) return null;
+  if (!mounted || userLoading || profileLoading) {
+    return <ProfileSplashScreen />;
+  }
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body pb-32">
+    <div className="min-h-screen bg-background text-foreground font-body pb-32 animate-in fade-in duration-500">
       <header className="max-w-7xl mx-auto pt-12 px-6 flex items-center justify-between">
         <div className="flex items-center gap-6">
           <Button 
             variant="ghost" 
             size="icon" 
             onClick={() => router.back()} 
-            className="rounded-full bg-secondary h-12 w-12 hover:bg-muted"
+            className="rounded-full bg-secondary h-12 w-12 hover:bg-muted shadow-sm"
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
@@ -67,11 +68,9 @@ export default function MyLearningTracksPage() {
 
       <main className="max-w-7xl mx-auto px-6 mt-16 space-y-12">
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-          {profileLoading ? (
-            [1, 2, 3].map(i => <div key={i} className="h-[400px] bg-secondary rounded-[3.5rem] animate-pulse" />)
-          ) : !enrolledCourses || enrolledCourses.length === 0 ? (
+          {!enrolledCourses || enrolledCourses.length === 0 ? (
             <div className="col-span-full py-40 text-center opacity-30 flex flex-col items-center gap-6">
-              <div className="w-24 h-24 bg-secondary rounded-full flex items-center justify-center">
+              <div className="w-24 h-24 bg-secondary rounded-full flex items-center justify-center shadow-inner">
                 <GraduationCap className="w-12 h-12" />
               </div>
               <div className="space-y-2">
@@ -81,7 +80,7 @@ export default function MyLearningTracksPage() {
                 </p>
                 <Button 
                   onClick={() => router.push('/dashboard/courses')}
-                  className="mt-6 h-14 px-8 rounded-full bg-primary text-white font-black"
+                  className="mt-6 h-14 px-8 rounded-full bg-primary text-white font-black shadow-xl shadow-primary/20"
                 >
                   DISCOVER COURSES
                 </Button>
@@ -121,11 +120,11 @@ function EnrolledTrackCard({ track, index }: { track: any, index: number }) {
             <BookOpen className="w-8 h-8 text-slate-900" />
           </div>
           {isExpired ? (
-            <div className="bg-destructive text-white font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] flex items-center gap-1.5">
+            <div className="bg-destructive text-white font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] flex items-center gap-1.5 shadow-lg shadow-destructive/20">
               <AlertCircle className="w-3 h-3" /> Expired
             </div>
           ) : (
-            <div className="bg-slate-900 text-white font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] flex items-center gap-1.5">
+            <div className="bg-slate-900 text-white font-black px-4 py-1.5 rounded-full uppercase tracking-tighter text-[9px] flex items-center gap-1.5 shadow-lg">
               <Sparkles className="w-3 h-3 text-primary animate-pulse" /> Active
             </div>
           )}

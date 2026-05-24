@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -9,13 +10,10 @@ import {
   ArrowLeft, 
   Check, 
   Loader2, 
-  Mail, 
   User, 
-  AtSign, 
   Camera,
   Briefcase,
   ShieldCheck,
-  Smartphone,
   AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,6 +23,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from '@/hooks/use-toast';
 import { uploadFileToCloudinary, validateImage } from '@/lib/storage';
+import { ProfileSplashScreen } from '@/components/ProfileSplashScreen';
 
 export default function EditProfilePage() {
   const { user, loading: userLoading } = useUser();
@@ -125,18 +124,13 @@ export default function EditProfilePage() {
   };
 
   if (userLoading || profileLoading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
-        <Loader2 className="w-10 h-10 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse">Syncing User Node</p>
-      </div>
-    );
+    return <ProfileSplashScreen />;
   }
 
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-32">
+    <div className="min-h-screen bg-background text-foreground pb-32 animate-in fade-in duration-500">
       <header className="flex items-center px-6 py-6 border-b border-border bg-background/80 backdrop-blur-md sticky top-0 z-50">
         <button onClick={() => router.back()} className="p-3 -ml-3 hover:bg-secondary rounded-full transition-all active:scale-90">
           <ArrowLeft className="w-6 h-6" />

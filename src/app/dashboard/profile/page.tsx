@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { 
   ArrowLeft, 
   UserCircle, 
-  Building2, 
   Archive, 
   Settings, 
   HelpCircle, 
@@ -23,10 +22,9 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
-import { useTheme } from 'next-themes';
 import { signOut } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ProfileSplashScreen } from '@/components/ProfileSplashScreen';
 
 export default function ProfilePage() {
   const { user, loading: authLoading } = useUser();
@@ -53,12 +51,8 @@ export default function ProfilePage() {
     }
   };
 
-  if (authLoading || !mounted) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+  if (!mounted || authLoading || profileLoading) {
+    return <ProfileSplashScreen />;
   }
 
   const userData = profile as any;
@@ -67,7 +61,7 @@ export default function ProfilePage() {
   const username = userData?.username || 'no_username';
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body pb-12">
+    <div className="min-h-screen bg-background text-foreground font-body pb-12 animate-in fade-in duration-500">
       <header className="p-6 flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-40">
         <button 
           onClick={() => router.back()}
@@ -106,7 +100,7 @@ export default function ProfilePage() {
 
         {/* Info Grid */}
         <div className="grid grid-cols-1 gap-3">
-          <div className="bg-secondary/50 rounded-2xl p-4 flex items-center gap-4">
+          <div className="bg-secondary/50 rounded-2xl p-4 flex items-center gap-4 border border-border/50">
             <Mail className="w-5 h-5 text-muted-foreground" />
             <div className="flex flex-col">
               <span className="text-[10px] font-bold text-muted-foreground uppercase">Email</span>
@@ -114,7 +108,7 @@ export default function ProfilePage() {
             </div>
           </div>
           {userData?.phoneNumber && (
-            <div className="bg-secondary/50 rounded-2xl p-4 flex items-center gap-4">
+            <div className="bg-secondary/50 rounded-2xl p-4 flex items-center gap-4 border border-border/50">
               <Phone className="w-5 h-5 text-muted-foreground" />
               <div className="flex flex-col">
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">Phone</span>
