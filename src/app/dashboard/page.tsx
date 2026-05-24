@@ -15,7 +15,8 @@ import {
   BrainCircuit,
   ChevronRight,
   Target,
-  Inbox
+  Inbox,
+  ShieldCheck
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -65,19 +66,12 @@ function DashboardContent() {
         return;
       }
       
-      const role = userData.role || 'student';
-      // AUTOMATIC REDIRECTION FOR FACULTY/ADMIN
-      if ((role === 'admin' || role === 'superadmin' || role === 'teacher') && !isPreview) {
-        router.replace('/admin');
-        return;
-      }
-
       if (!userData.displayName || !userData.nationality) {
         router.replace('/auth/setup');
         return;
       }
     }
-  }, [profile, profileLoading, router, toast, isPreview]);
+  }, [profile, profileLoading, router, toast]);
 
   const firstName = useMemo(() => {
     return (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Student';

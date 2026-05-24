@@ -45,8 +45,7 @@ export default function ProfileSetupPage() {
         const data = docSnap.data();
         
         if (data?.displayName && data?.nationality) {
-          const isAdmin = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
-          router.replace(isAdmin ? '/admin' : '/dashboard');
+          router.replace('/dashboard');
         } else {
           setCheckingProfile(false);
           if (data?.displayName) setDisplayName(data.displayName);
@@ -76,7 +75,7 @@ export default function ProfileSetupPage() {
     setIsSubmitting(true);
     try {
       const isAdmin = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
-      const role = isAdmin ? 'superuser' : 'student';
+      const role = isAdmin ? 'superadmin' : 'student';
       
       await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
@@ -91,9 +90,10 @@ export default function ProfileSetupPage() {
 
       toast({ title: "Identity Anchored", description: "Welcome to Viswam Physics Academy." });
       
-      // Delay to ensure Firestore write propagates before dashboard logic takes over
+      // All users go to dashboard now, regardless of role. 
+      // Admin hub can be accessed via button on dashboard.
       setTimeout(() => {
-        router.replace(isAdmin ? '/admin' : '/dashboard');
+        router.replace('/dashboard');
       }, 500);
     } catch (error: any) {
       toast({ variant: "destructive", title: "Setup Failed", description: error.message });
