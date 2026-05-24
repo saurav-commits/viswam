@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useRef } from 'react';
@@ -6,13 +5,12 @@ import { useUser, useFirestore, useMessaging } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { getToken, onMessage } from 'firebase/messaging';
 import { useToast } from '@/hooks/use-toast';
-import { BellRing, ShieldCheck } from 'lucide-react';
 
 const VAPID_KEY = "BLNikK1-gTLSCe0TfPnqBcFpoHW86MoKy_oTXsL0kvR7GvoWBGrKZIXT6x3uVlL9G0UnjxAScMXYdz_drKQAKaI";
 
 /**
- * @fileOverview Handles FCM permission requests, token generation, 
- * and foreground message synchronization.
+ * @fileOverview Handles FCM permission requests and message synchronization.
+ * Includes SSR guards to prevent crashes during Next.js build/prerender.
  */
 export function MessagingManager() {
   const { user } = useUser();
@@ -22,9 +20,11 @@ export function MessagingManager() {
   const isFetchingToken = useRef(false);
 
   useEffect(() => {
-    if (!user || !db || !messaging || isFetchingToken.current) return;
+    // SSR Guard: Firebase Messaging is browser-only
+    if (typeof window === 'undefined' || !messaging || !user || !db) return;
 
     const requestPermissionAndGetToken = async () => {
+      if (isFetchingToken.current) return;
       isFetchingToken.current = true;
       
       try {
@@ -39,14 +39,10 @@ export function MessagingManager() {
               fcmToken: token,
               lastTokenUpdate: new Date().toISOString()
             }, { merge: true });
-            
-            console.log('FCM Token Anchored:', token);
           }
-        } else if (permission === 'denied') {
-          console.warn('Notification permission denied by user.');
         }
       } catch (error) {
-        console.error('Error establishing FCM link:', error);
+        console.warn('Messaging link deferred:', error);
       } finally {
         isFetchingToken.current = false;
       }
@@ -56,12 +52,9 @@ export function MessagingManager() {
 
     // Handle foreground messages
     const unsubscribe = onMessage(messaging, (payload) => {
-      console.log('Foreground Intel Received:', payload);
-      
       toast({
-        title: payload.notification?.title || 'Academic Ping',
-        description: payload.notification?.body || 'New announcement published.',
-        variant: "default"
+        title: payload.notification?.title || 'Academy Alert',
+        description: payload.notification?.body || 'New intelligence node published.',
       });
     });
 

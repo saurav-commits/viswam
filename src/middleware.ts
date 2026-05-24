@@ -1,33 +1,15 @@
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/request';
+import type { NextRequest } from 'next/server';
 
+/**
+ * Middleware for route protection and global logic.
+ * Note: Headers are now managed via next.config.ts for better reliability.
+ */
 export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-
-  // 1. Set Security Headers
-  const response = NextResponse.next();
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('X-XSS-Protection', '1; mode=block');
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-
-  // Note: X-Frame-Options is removed to allow WebView embedding. 
-  // Modern browsers use Content-Security-Policy: frame-ancestors which is set in next.config.ts
-
-  // 2. Protect Admin Routes (Routing layer)
-  if (pathname.startsWith('/admin')) {
-    // Note: Deep authentication happens in Client Components via useUser()
-    // This layer prevents basic direct access hits.
-  }
-
-  // 3. Bot Protection (Simple user-agent check)
-  const userAgent = request.headers.get('user-agent') || '';
-  const isBot = /bot|spider|crawl|slurp|ia_archiver/i.test(userAgent);
-  
-  if (isBot && pathname.startsWith('/dashboard/profile')) {
-    return new NextResponse('Unauthorized', { status: 401 });
-  }
-
-  return response;
+  // Return the default response. 
+  // Deep authentication and authorization checks are performed in Client Components 
+  // using the useUser() and useDoc() hooks to maintain a responsive UI.
+  return NextResponse.next();
 }
 
 export const config = {

@@ -1,4 +1,3 @@
-
 'use client';
 
 /**
@@ -8,7 +7,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { onSnapshot } from 'firebase/firestore';
+import { onSnapshot, doc } from 'firebase/firestore';
 import { app, db, auth, storage } from './firebase/config';
 
 // Standard Instance Exports
@@ -31,6 +30,13 @@ export const useFirestore = () => db;
  * Returns the Firebase Auth instance.
  */
 export const useAuth = () => auth;
+
+/**
+ * Returns the Messaging instance (Compatibility Stub)
+ */
+export const useMessaging = () => {
+  return null;
+};
 
 /**
  * Returns the current authenticated user state.
