@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, use, useEffect, useState } from 'react';
@@ -16,7 +17,10 @@ import {
   Lock,
   AlertCircle,
   MessageCircleMore,
-  BrainCircuit
+  BrainCircuit,
+  Radio,
+  ExternalLink,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -116,6 +120,7 @@ export default function VideoWatchPage(props: {
   }
 
   const sessionData = session as any;
+  const isLive = sessionData.status === 'live';
 
   return (
     <div className="min-h-screen bg-[#F0F4F8] text-foreground font-body pb-24 select-none">
@@ -129,6 +134,12 @@ export default function VideoWatchPage(props: {
           <ArrowLeft className="w-6 h-6" />
         </Button>
         <div className="flex items-center gap-2">
+           {isLive && (
+             <div className="flex items-center gap-2 bg-red-600 px-4 py-2 rounded-full shadow-lg mr-2">
+               <Radio className="w-3.5 h-3.5 text-white animate-pulse" />
+               <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live Session</span>
+             </div>
+           )}
            <Button variant="secondary" size="icon" className="rounded-full bg-blue-50/80 h-12 w-12 shadow-sm text-slate-800">
              <Share2 className="w-5 h-5" />
            </Button>
@@ -141,7 +152,36 @@ export default function VideoWatchPage(props: {
       <main className="max-w-7xl mx-auto space-y-6">
         <div className="w-full px-6 flex justify-center">
           <div className="w-full max-w-5xl">
-            <SessionPlayer session={sessionData} />
+            {isLive ? (
+              <Card className="aspect-video w-full rounded-[2rem] bg-slate-900 border-none shadow-2xl flex flex-col items-center justify-center p-12 text-center relative overflow-hidden group">
+                 <div className="absolute inset-0 opacity-20">
+                    <img src={sessionData.thumbnail} className="w-full h-full object-cover blur-2xl" />
+                 </div>
+                 <div className="relative z-10 space-y-8 animate-in zoom-in-95 duration-700">
+                    <div className="w-24 h-24 bg-red-500/20 backdrop-blur-md rounded-full flex items-center justify-center mx-auto border border-red-500/30">
+                       <Radio className="w-10 h-10 text-red-500 animate-pulse" />
+                    </div>
+                    <div className="space-y-2">
+                       <h2 className="text-3xl md:text-5xl font-black text-white italic uppercase tracking-tighter">Synchronous Link Active</h2>
+                       <p className="text-slate-400 font-bold uppercase tracking-widest text-sm">Hosted by {sessionData.instructorName}</p>
+                    </div>
+                    <Button 
+                      asChild 
+                      size="lg" 
+                      className="h-20 px-12 rounded-[2rem] bg-white text-slate-900 font-black uppercase tracking-widest text-sm shadow-[0_20px_50px_-10px_rgba(255,255,255,0.3)] hover:scale-105 active:scale-95 transition-all"
+                    >
+                       <a href={sessionData.videoUrl} target="_blank" rel="noopener noreferrer">
+                          JOIN MEETING HUB <ExternalLink className="ml-3 w-5 h-5" />
+                       </a>
+                    </Button>
+                    <div className="flex items-center justify-center gap-3 text-[10px] font-black text-green-400 uppercase tracking-widest opacity-60">
+                       <ShieldCheck className="w-4 h-4" /> Secure Academic Protocol Enabled
+                    </div>
+                 </div>
+              </Card>
+            ) : (
+              <SessionPlayer session={sessionData} />
+            )}
           </div>
         </div>
 

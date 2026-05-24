@@ -10,40 +10,48 @@ import { uploadFileToCloudinary } from "@/lib/storage";
 
 /**
  * UNRESTRICTED SESSION INGESTION
- * Supports both YouTube anchoring and Binary MP4 uploads via Cloudinary.
+ * Supports YouTube links, MP4 uploads, and Google Meet Live Classes.
  */
 export const uploadSession = async ({
   title,
   description,
   youtubeUrl,
+  meetingLink,
   file,
   courseId,
   instructorName,
-  category
+  category,
+  status = 'recorded'
 }) => {
   try {
-    let finalVideoUrl = youtubeUrl;
+    let finalVideoUrl = youtubeUrl || meetingLink || "";
     let finalType = "youtube";
-    let finalThumbnail = "";
+    let finalThumbnail = "https://picsum.photos/seed/physics/600/400";
 
-    // 1. Handle Binary File Upload (MP4)
-    if (file) {
+    // 1. Handle Google Meet / Live Class
+    if (status === 'live' || meetingLink) {
+      finalType = "meeting";
+      finalVideoUrl = meetingLink || "";
+      finalThumbnail = "https://images.unsplash.com/photo-1588196749597-9ff075ee6b5b?q=80&w=800&auto=format&fit=crop";
+      category = "Live Stream";
+    } 
+    // 2. Handle Binary File Upload (MP4)
+    else if (file) {
       console.log("Transmitting binary node to Cloudinary...");
       finalVideoUrl = await uploadFileToCloudinary(file, "sessions");
       finalType = "mp4";
-      finalThumbnail = "https://picsum.photos/seed/physics/600/400"; // Default for uploaded files
     } 
-    // 2. Handle YouTube Link
+    // 3. Handle YouTube Link
     else if (youtubeUrl) {
       const videoId = extractYouTubeId(youtubeUrl);
       if (!videoId) throw new Error("Invalid YouTube URL node.");
       finalThumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
       finalType = "youtube";
     } else {
-      throw new Error("Either a File or a YouTube URL is required.");
+      throw new Error("No source provided (Meeting, YouTube, or MP4).");
     }
 
-    // 3. Anchor Metadata to Firestore
+    // 4. Anchor Metadata to Firestore
     const docRef = await addDoc(
       collection(db, "sessions"),
       {
@@ -54,9 +62,9 @@ export const uploadSession = async ({
         thumbnail: finalThumbnail,
         courseId: courseId || "general",
         instructorName: instructorName || "Academy Faculty",
-        category: category || "Masterclass",
+        category: category || (status === 'live' ? "Live Stream" : "Masterclass"),
         createdAt: serverTimestamp(),
-        status: 'recorded',
+        status: status,
         viewCount: 0
       }
     );
