@@ -1,0 +1,23 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // COURSES
+    match /courses/{document=**} {
+      allow read, write: if true;
+    }
+    // SESSIONS
+    match /sessions/{document=**} {
+      allow read, write: if true;
+    }
+    // USERS
+    match /users/{document=**} {
+      allow read, write: if true;
+    }
+    
+    // Default fallback - restrict other collections
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
