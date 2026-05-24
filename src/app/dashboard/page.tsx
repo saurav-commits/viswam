@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -15,9 +14,6 @@ import {
   BrainCircuit,
   ChevronRight,
   Target,
-  Inbox,
-  ShieldCheck,
-  Zap,
   ShieldAlert
 } from 'lucide-react';
 import Image from 'next/image';
@@ -62,23 +58,22 @@ function DashboardContent() {
     if (!profileLoading && profile) {
       const userData = profile as any;
       if (userData.banned) {
-        toast({ variant: "destructive", title: "Access Revoked", description: "This node is sanctioned." });
+        toast({ variant: "destructive", title: "Access Revoked" });
         router.replace('/auth');
         return;
       }
-      // REDIRECT IF ONBOARDING INCOMPLETE
-      if (!userData.onboardingCompleted) {
+      if (!userData.onboardingCompleted && !isPreview) {
         router.replace('/auth/setup');
         return;
       }
     }
-  }, [profile, profileLoading, router, toast]);
+  }, [profile, profileLoading, router, toast, isPreview]);
 
   const firstName = useMemo(() => {
-    return (profile as any)?.fullName?.split(' ')[0] || (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Student';
+    const name = (profile as any)?.displayName || user?.displayName || 'Student';
+    return name.split(' ')[0];
   }, [profile, user?.displayName]);
 
-  // EXCLUSIVE ADMIN CHECK
   const isSuperAdmin = user?.email === "emr09147@gmail.com";
 
   if (!mounted || authLoading || !user) {
@@ -87,24 +82,23 @@ function DashboardContent() {
 
   return (
     <div className="flex-1 flex flex-col">
-      <TopNav title={isPreview ? "Preview Mode" : "Academy Feed"} />
+      <TopNav title={isPreview ? "Admin Preview" : "Academy Feed"} />
       <DailyQuiz />
       <QuizSelector open={showQuizSelector} onOpenChange={setShowQuizSelector} />
       
       <main className="p-6 md:p-12 space-y-16 max-w-[1600px] mx-auto w-full pb-32 animate-slide-up">
         
-        {/* EXCLUSIVE ADMIN AXIS BUTTON */}
         {isSuperAdmin && (
           <div className="bg-slate-900 border border-white/10 p-8 rounded-[3rem] shadow-2xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-[80px] -mr-32 -mt-32 animate-pulse" />
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-6">
-                <div className="w-16 h-16 bg-primary rounded-3xl flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.3)] group-hover:rotate-12 transition-transform">
+                <div className="w-16 h-16 bg-primary rounded-3xl flex items-center justify-center shadow-lg group-hover:rotate-12 transition-transform">
                   <ShieldAlert className="w-8 h-8 text-white" />
                 </div>
                 <div className="space-y-1">
                   <h2 className="text-2xl font-black text-white italic uppercase tracking-tight">Admin Portal Axis</h2>
-                  <p className="text-xs text-primary font-black uppercase tracking-[0.3em]">Master Command Node Enabled</p>
+                  <p className="text-xs text-primary font-black uppercase tracking-[0.3em]">Authorized Node Control Enabled</p>
                 </div>
               </div>
               <Button asChild size="lg" className="h-16 px-10 rounded-2xl bg-white text-slate-900 hover:bg-primary hover:text-white font-black uppercase tracking-widest text-[10px] transition-all shadow-xl group/btn">
@@ -126,7 +120,7 @@ function DashboardContent() {
               Greetings,<br />{firstName}!
             </h1>
             <p className="text-muted-foreground text-xl md:text-2xl font-medium max-w-3xl leading-relaxed opacity-80">
-              Your specialized {(profile as any)?.preparationLevel} track is synchronized.
+              Your specialized {(profile as any)?.preparationLevel || 'academic'} track is synchronized.
             </p>
           </div>
           
@@ -175,7 +169,7 @@ function DashboardContent() {
                         </div>
                         <div className="flex-grow space-y-3">
                            <h4 className="font-black text-slate-900 text-3xl tracking-tighter leading-tight italic uppercase line-clamp-2">{session.title}</h4>
-                           <p className="text-slate-900/60 text-[10px] font-black uppercase tracking-widest">Master Instructor Node</p>
+                           <p className="text-slate-900/60 text-[10px] font-black uppercase tracking-widest">Authorized Faculty Node</p>
                         </div>
                         <Button asChild className="w-full bg-slate-900 text-white rounded-[1.8rem] h-16 font-black uppercase tracking-widest text-xs shadow-xl transition-all">
                           <Link href={`/dashboard/sessions/${session.id}`}>ESTABLISH LINK</Link>

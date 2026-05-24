@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -11,10 +10,8 @@ import {
   FileText, 
   Sparkles, 
   LifeBuoy, 
-  Settings, 
   LogOut,
   User,
-  ShieldCheck,
   Menu,
   GraduationCap,
   MessageSquare,
@@ -27,9 +24,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth, useFirestore, useDoc } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { useMemo, useState, useEffect } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { useMemo, useState } from 'react';
+import { doc } from 'firebase/firestore';
 import { NotificationCenter } from './NotificationCenter';
 import { QuizSelector } from './QuizSelector';
 import { AIExpertChat } from './AIExpertChat';
@@ -64,7 +61,7 @@ export function SidebarNav() {
   };
 
   const userData = profile as any;
-  const displayName = userData?.fullName || userData?.displayName || user?.displayName || 'Student';
+  const displayName = userData?.displayName || user?.displayName || 'Student';
   const role = userData?.role || 'student';
   const isSuperAdmin = user?.email === "emr09147@gmail.com";
 
@@ -95,9 +92,8 @@ export function SidebarNav() {
           );
         })}
 
-        {/* EXCLUSIVE ADMIN AXIS LINK */}
         {isSuperAdmin && (
-          <Link href="/admin" className={cn("flex items-center gap-4 px-5 py-4 mt-8 rounded-[1.8rem] text-sm font-black transition-all border border-primary/20 bg-primary/5 text-primary hover:bg-primary hover:text-white group")}>
+          <Link href="/admin" className={cn("flex items-center gap-4 px-5 py-4 mt-8 rounded-[1.8rem] text-sm font-black transition-all border border-primary/20 bg-primary/10 text-primary hover:bg-primary hover:text-white group animate-pulse shadow-[0_0_20px_rgba(var(--primary),0.2)]")}>
             <ShieldAlert className="w-5 h-5 group-hover:rotate-12 transition-transform" />
             ADMIN PORTAL AXIS
           </Link>
@@ -190,7 +186,7 @@ export function TopNav({ title }: { title: string }) {
         <div className="flex items-center gap-3">
           {isSuperAdmin && (
             <Link href="/admin" className="hidden lg:flex">
-              <Button variant="outline" className="rounded-full border-primary/20 text-primary hover:bg-primary/5 h-12 px-6 font-black text-[10px] uppercase tracking-widest gap-2">
+              <Button variant="outline" className="rounded-full border-primary/40 text-primary hover:bg-primary/10 h-12 px-6 font-black text-[10px] uppercase tracking-widest gap-2 shadow-[0_0_15px_rgba(var(--primary),0.1)]">
                 <ShieldAlert className="w-4 h-4" /> ADMIN AXIS
               </Button>
             </Link>

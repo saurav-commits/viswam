@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
@@ -11,7 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Loader2, ShieldCheck, Search, Check, ChevronDown, Rocket, Target, BrainCircuit, GraduationCap } from 'lucide-react';
+import { Loader2, Search, Check, ChevronDown, Rocket, Target, BrainCircuit, GraduationCap } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile } from 'firebase/auth';
 import { cn } from '@/lib/utils';
@@ -48,7 +47,7 @@ export default function ProfileSetupPage() {
   const router = useRouter();
   const { toast } = useToast();
   
-  const [step, setStep] = useState<'name' | 'nationality' | 'prep' | 'focus'>('name');
+  const [step, setStep] = useState<'nationality' | 'prep' | 'focus'>('nationality');
   const [formData, setFormData] = useState({
     displayName: '',
     nationality: '',
@@ -71,11 +70,10 @@ export default function ProfileSetupPage() {
           router.replace('/dashboard');
         } else {
           setCheckingProfile(false);
-          if (docSnap.data()?.displayName) {
-            setFormData(prev => ({ ...prev, displayName: docSnap.data().displayName }));
-          } else if (user.displayName) {
-            setFormData(prev => ({ ...prev, displayName: user.displayName || '' }));
-          }
+          setFormData(prev => ({ 
+            ...prev, 
+            displayName: docSnap.data()?.displayName || user.displayName || 'Student' 
+          }));
         }
       } catch (e) {
         setCheckingProfile(false);
@@ -95,27 +93,21 @@ export default function ProfileSetupPage() {
     if (!user || !db) return;
     setIsSubmitting(true);
     try {
-      const isSystemAdmin = user.email === "emr09147@gmail.com";
+      const isAdmin = user.email === "emr09147@gmail.com";
       
       await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         email: user.email || '',
-        fullName: formData.displayName,
         displayName: formData.displayName,
         nationality: formData.nationality,
         preparationLevel: formData.preparationLevel,
         learningFocus: formData.learningFocus,
-        role: isSystemAdmin ? 'admin' : 'student',
+        role: isAdmin ? 'admin' : 'student',
         onboardingCompleted: true,
         updatedAt: serverTimestamp(),
-        createdAt: serverTimestamp()
       }, { merge: true });
 
-      if (formData.displayName) {
-        await updateProfile(user, { displayName: formData.displayName });
-      }
-
-      toast({ title: "Academy Node Active", description: "Identity anchored successfully." });
+      toast({ title: "Setup Complete", description: "Your academic node is now active." });
       router.replace('/dashboard');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sync Failed", description: error.message });
@@ -135,37 +127,11 @@ export default function ProfileSetupPage() {
     <div className="min-h-screen bg-white text-[#1a1a1a] font-body flex flex-col p-6 md:p-20 relative overflow-hidden">
       <main className="flex-1 flex flex-col justify-center max-w-2xl mx-auto w-full">
         
-        {step === 'name' && (
-          <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="space-y-4">
-              <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.1]">What is your<br />full name? 👋</h1>
-              <p className="text-xl text-muted-foreground font-medium">Official name for academy records.</p>
-            </div>
-            <div className="space-y-6">
-              <input 
-                type="text"
-                placeholder="Enter your name"
-                value={formData.displayName}
-                onChange={(e) => setFormData({...formData, displayName: e.target.value})}
-                className="w-full text-2xl md:text-3xl font-bold py-4 border-b-2 border-[#eee] focus:border-primary outline-none transition-all placeholder:text-[#ccc]"
-                autoFocus
-              />
-              <Button 
-                onClick={() => setStep('nationality')}
-                disabled={!formData.displayName.trim()}
-                className="h-16 px-12 bg-primary hover:bg-primary/90 text-white rounded-2xl text-xl font-bold w-fit shadow-xl"
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        )}
-
         {step === 'nationality' && (
-          <div className="space-y-12 animate-in fade-in slide-in-from-right-4 duration-500">
+          <div className="space-y-12 animate-in fade-in slide-in-from-right-4 duration-300">
             <div className="space-y-4">
-              <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.1]">What's your<br />nationality? 🌍</h1>
-              <p className="text-xl text-muted-foreground font-medium">Select your current location.</p>
+              <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.1]">What is your<br />nationality? 🌍</h1>
+              <p className="text-xl text-muted-foreground font-medium">Select your current location for regional sync.</p>
             </div>
             <div className="space-y-8">
               <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
@@ -180,7 +146,7 @@ export default function ProfileSetupPage() {
                 <PopoverContent className="w-[350px] p-0 bg-white border-none shadow-2xl rounded-3xl" align="start">
                   <div className="p-4 border-b flex items-center gap-3">
                     <Search className="w-4 h-4 text-muted-foreground" />
-                    <Input placeholder="Search..." value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} className="border-none bg-transparent p-0 text-base" />
+                    <Input placeholder="Search countries..." value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} className="border-none bg-transparent p-0 text-base" />
                   </div>
                   <ScrollArea className="h-[300px]">
                     <div className="p-2 space-y-1">
@@ -194,16 +160,15 @@ export default function ProfileSetupPage() {
                   </ScrollArea>
                 </PopoverContent>
               </Popover>
-              <button onClick={() => setStep('name')} className="text-muted-foreground font-bold hover:text-foreground transition-colors">Back</button>
             </div>
           </div>
         )}
 
         {step === 'prep' && (
-          <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-500">
+          <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-300">
             <div className="space-y-4">
               <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-[1.1]">Current Prep Level? 🚀</h1>
-              <p className="text-xl text-muted-foreground font-medium">Choose your academic track.</p>
+              <p className="text-xl text-muted-foreground font-medium">Choose your academic track for specialized materials.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {PREP_LEVELS.map((level) => (
@@ -211,7 +176,7 @@ export default function ProfileSetupPage() {
                   key={level.id}
                   onClick={() => { setFormData({...formData, preparationLevel: level.label}); setStep('focus'); }}
                   className={cn(
-                    "p-6 cursor-pointer border-2 transition-all hover:scale-[1.02] active:scale-98 flex items-center gap-4 rounded-2xl group",
+                    "p-6 cursor-pointer border-2 transition-all hover:scale-[1.02] flex items-center gap-4 rounded-2xl group",
                     formData.preparationLevel === level.label ? "border-primary bg-primary/5" : "border-slate-100 hover:border-primary/20"
                   )}
                 >
@@ -222,12 +187,12 @@ export default function ProfileSetupPage() {
                 </Card>
               ))}
             </div>
-            <button onClick={() => setStep('nationality')} className="text-muted-foreground font-bold">Back</button>
+            <button onClick={() => setStep('nationality')} className="text-muted-foreground font-bold text-sm uppercase tracking-widest text-left">Back to Nationality</button>
           </div>
         )}
 
         {step === 'focus' && (
-          <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-500">
+          <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-300">
             <div className="space-y-4">
               <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-[1.1]">Primary Focus? 🎯</h1>
               <p className="text-xl text-muted-foreground font-medium">What is your main goal today?</p>
@@ -254,7 +219,7 @@ export default function ProfileSetupPage() {
               >
                 {isSubmitting ? <Loader2 className="animate-spin" /> : "FINISH & START LEARNING"}
               </Button>
-              <button onClick={() => setStep('prep')} className="text-muted-foreground font-bold">Back</button>
+              <button onClick={() => setStep('prep')} className="text-muted-foreground font-bold text-sm uppercase tracking-widest text-left">Back to Prep Level</button>
             </div>
           </div>
         )}

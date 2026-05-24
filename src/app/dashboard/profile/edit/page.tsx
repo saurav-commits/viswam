@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -12,9 +11,6 @@ import {
   Loader2, 
   User, 
   Camera,
-  Briefcase,
-  ShieldCheck,
-  AlertCircle,
   Phone,
   Globe
 } from 'lucide-react';
@@ -34,7 +30,6 @@ export default function EditProfilePage() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  // FIXED: Separate typing state to prevent disappearing text
   const [formData, setFormData] = useState({
     displayName: '',
     username: '',
@@ -51,12 +46,11 @@ export default function EditProfilePage() {
   const profileRef = user?.uid && db ? doc(db, 'users', user.uid) : null;
   const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
-  // Initialize form data only ONCE when profile is fetched
   useEffect(() => {
     if (profile && !hasInitialized) {
       const userData = profile as any;
       setFormData({
-        displayName: userData.fullName || userData.displayName || user?.displayName || '',
+        displayName: userData.displayName || user?.displayName || '',
         username: userData.username || '',
         phoneNumber: userData.phone || userData.phoneNumber || '',
         photoUrl: userData.photoUrl || user?.photoURL || '',
@@ -75,7 +69,7 @@ export default function EditProfilePage() {
       setIsUploading(true);
       const downloadUrl = await uploadFileToCloudinary(file, 'avatars');
       setFormData(prev => ({ ...prev, photoUrl: downloadUrl }));
-      toast({ title: "Avatar Updated", description: "Profile node refreshed." });
+      toast({ title: "Avatar Updated" });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Upload Failed", description: error.message });
     } finally {
@@ -88,7 +82,6 @@ export default function EditProfilePage() {
     setIsSubmitting(true);
     try {
       await updateDoc(profileRef, {
-        fullName: formData.displayName,
         displayName: formData.displayName,
         username: formData.username.toLowerCase().replace(/\s/g, '_'),
         phone: formData.phoneNumber,
@@ -105,7 +98,7 @@ export default function EditProfilePage() {
         });
       }
 
-      toast({ title: "Identity Secured", description: "Changes synchronized to Academy Hub." });
+      toast({ title: "Identity Secured", description: "Changes synchronized to durable hub." });
       router.push('/dashboard/profile');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sync Error", description: error.message });
@@ -126,7 +119,7 @@ export default function EditProfilePage() {
         </button>
         <div className="flex-1 text-center pr-8">
            <h1 className="text-xl font-headline font-black italic uppercase tracking-tight">Edit Identity</h1>
-           <p className="text-[9px] font-black text-primary uppercase tracking-[0.3em] mt-1">Durable Profile Core</p>
+           <p className="text-[9px] font-black text-primary uppercase tracking-[0.3em] mt-1">Durable Profile Node</p>
         </div>
       </header>
 
@@ -148,7 +141,7 @@ export default function EditProfilePage() {
             </button>
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
           </div>
-          {isUploading && <p className="text-[9px] font-bold text-primary animate-pulse uppercase">Syncing Cloud Node...</p>}
+          {isUploading && <p className="text-[9px] font-bold text-primary animate-pulse uppercase">Syncing Avatar...</p>}
         </div>
 
         <div className="space-y-8">
@@ -158,7 +151,7 @@ export default function EditProfilePage() {
               <Input 
                 value={formData.displayName}
                 onChange={(e) => setFormData({...formData, displayName: e.target.value})}
-                className="h-14 bg-secondary/50 border-none rounded-2xl font-bold"
+                className="h-14 bg-secondary border-none rounded-2xl font-bold"
               />
             </div>
             <div className="space-y-2">
@@ -166,7 +159,7 @@ export default function EditProfilePage() {
               <Input 
                 value={formData.username}
                 onChange={(e) => setFormData({...formData, username: e.target.value})}
-                className="h-14 bg-secondary/50 border-none rounded-2xl font-bold"
+                className="h-14 bg-secondary border-none rounded-2xl font-bold"
               />
             </div>
           </div>
@@ -179,7 +172,7 @@ export default function EditProfilePage() {
                 <Input 
                   value={formData.phoneNumber}
                   onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})}
-                  className="h-14 bg-secondary/50 border-none rounded-2xl font-bold pl-12"
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12"
                   placeholder="+91 00000-00000"
                 />
               </div>
@@ -191,18 +184,19 @@ export default function EditProfilePage() {
                 <Input 
                   value={formData.nationality}
                   onChange={(e) => setFormData({...formData, nationality: e.target.value})}
-                  className="h-14 bg-secondary/50 border-none rounded-2xl font-bold pl-12"
+                  className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12"
                 />
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Bio</Label>
+            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Bio / Personal Mission</Label>
             <Textarea 
               value={formData.bio}
               onChange={(e) => setFormData({...formData, bio: e.target.value})}
-              className="min-h-[140px] bg-secondary/50 border-none rounded-[1.5rem] p-6 font-medium"
+              className="min-h-[140px] bg-secondary border-none rounded-[1.5rem] p-6 font-medium"
+              placeholder="Tell us about your academic goals..."
             />
           </div>
 
