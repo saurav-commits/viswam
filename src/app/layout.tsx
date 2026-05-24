@@ -1,4 +1,3 @@
-
 import type {Metadata} from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
@@ -9,6 +8,7 @@ import { NetworkStatus } from '@/components/NetworkStatus';
 import { EyeProtectManager } from '@/components/EyeProtectManager';
 import { NotificationListener } from '@/components/NotificationListener';
 import { MessagingManager } from '@/components/MessagingManager';
+import { AppSplashScreen } from '@/components/AppSplashScreen';
 
 export const metadata: Metadata = {
   title: 'Viswam Physics | Academy of Excellence',
@@ -35,6 +35,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
+            <AppSplashScreen />
             <TimeTracker />
             <EyeProtectManager />
             <NetworkStatus />
