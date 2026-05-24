@@ -16,7 +16,9 @@ import {
   ChevronRight,
   Target,
   Inbox,
-  ShieldCheck
+  ShieldCheck,
+  Zap,
+  ShieldAlert
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -40,7 +42,6 @@ function DashboardContent() {
   const [mounted, setMounted] = useState(false);
   const [showQuizSelector, setShowQuizSelector] = useState(false);
 
-  // 1. Durable Real-time Listeners from Firestore
   const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('createdAt', 'desc'), limit(2)) : null, [db]);
   const coursesQuery = useMemo(() => db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(3)) : null, [db]);
   
@@ -65,8 +66,8 @@ function DashboardContent() {
         router.replace('/auth');
         return;
       }
-      
-      if (!userData.displayName || !userData.nationality) {
+      // REDIRECT IF ONBOARDING INCOMPLETE
+      if (!userData.onboardingCompleted) {
         router.replace('/auth/setup');
         return;
       }
@@ -74,8 +75,11 @@ function DashboardContent() {
   }, [profile, profileLoading, router, toast]);
 
   const firstName = useMemo(() => {
-    return (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Student';
+    return (profile as any)?.fullName?.split(' ')[0] || (profile as any)?.displayName?.split(' ')[0] || user?.displayName?.split(' ')[0] || 'Student';
   }, [profile, user?.displayName]);
+
+  // EXCLUSIVE ADMIN CHECK
+  const isSuperAdmin = user?.email === "emr09147@gmail.com";
 
   if (!mounted || authLoading || !user) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>;
@@ -89,16 +93,26 @@ function DashboardContent() {
       
       <main className="p-6 md:p-12 space-y-16 max-w-[1600px] mx-auto w-full pb-32 animate-slide-up">
         
-        {isPreview && (
-          <div className="bg-primary text-white p-6 rounded-[2rem] flex items-center justify-between shadow-2xl shadow-primary/20">
-             <div className="flex items-center gap-4">
-                <ShieldCheck className="w-8 h-8" />
-                <div>
-                   <p className="font-black uppercase tracking-widest text-xs">Simulated Environment</p>
-                   <p className="text-[10px] opacity-70 uppercase font-bold">You are viewing the dashboard as a standardized student node.</p>
+        {/* EXCLUSIVE ADMIN AXIS BUTTON */}
+        {isSuperAdmin && (
+          <div className="bg-slate-900 border border-white/10 p-8 rounded-[3rem] shadow-2xl relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-[80px] -mr-32 -mt-32 animate-pulse" />
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-6">
+                <div className="w-16 h-16 bg-primary rounded-3xl flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.3)] group-hover:rotate-12 transition-transform">
+                  <ShieldAlert className="w-8 h-8 text-white" />
                 </div>
-             </div>
-             <Button onClick={() => router.push('/admin')} variant="secondary" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-10">Exit Preview</Button>
+                <div className="space-y-1">
+                  <h2 className="text-2xl font-black text-white italic uppercase tracking-tight">Admin Portal Axis</h2>
+                  <p className="text-xs text-primary font-black uppercase tracking-[0.3em]">Master Command Node Enabled</p>
+                </div>
+              </div>
+              <Button asChild size="lg" className="h-16 px-10 rounded-2xl bg-white text-slate-900 hover:bg-primary hover:text-white font-black uppercase tracking-widest text-[10px] transition-all shadow-xl group/btn">
+                <Link href="/admin">
+                  ENTER CONTROL AXIS <ChevronRight className="ml-2 w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+                </Link>
+              </Button>
+            </div>
           </div>
         )}
 
@@ -112,7 +126,7 @@ function DashboardContent() {
               Greetings,<br />{firstName}!
             </h1>
             <p className="text-muted-foreground text-xl md:text-2xl font-medium max-w-3xl leading-relaxed opacity-80">
-              Your specialized academic tracks are synchronized for the current cycle. Explore your authorized content nodes below.
+              Your specialized {(profile as any)?.preparationLevel} track is synchronized.
             </p>
           </div>
           
@@ -140,9 +154,6 @@ function DashboardContent() {
                   </div>
                   <h2 className="text-foreground font-black text-[11px] uppercase tracking-[0.4em]">Proprietary Masterclasses</h2>
                 </div>
-                <Button asChild variant="link" className="text-primary font-black text-[10px] uppercase tracking-[0.2em] group">
-                  <Link href="/dashboard/sessions">View Library <ChevronRight className="w-3 h-3 ml-1 group-hover:translate-x-1 transition-transform" /></Link>
-                </Button>
               </div>
               
               {sessionsLoading ? (
@@ -152,26 +163,23 @@ function DashboardContent() {
               ) : !sessions || sessions.length === 0 ? (
                 <div className="py-20 text-center space-y-6 opacity-20 bg-secondary/30 rounded-[3rem] border-2 border-dashed border-border flex flex-col items-center">
                    <MonitorPlay className="w-16 h-16" />
-                   <p className="text-xl font-black uppercase italic">No sessions anchored in hub</p>
+                   <p className="text-xl font-black uppercase italic">No sessions anchored</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                   {sessions.map((session: any, idx) => (
                     <Card key={session.id} className={cn("border-none rounded-[3.5rem] overflow-hidden group transition-all duration-700 hover:-translate-y-4 shadow-sm hover:shadow-2xl", idx % 2 === 0 ? "bg-[#8AC7FF]" : "bg-[#EE8B60]")}>
-                      <CardContent className="p-0 flex flex-col h-full">
-                        <div className="p-8 md:p-10 space-y-8 flex flex-col h-full">
-                          <div className="aspect-video relative rounded-[2.5rem] overflow-hidden shadow-2xl">
-                            <Image src={session.thumbnail || 'https://picsum.photos/seed/vid/400/250'} alt={session.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized />
-                            <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-                          </div>
-                          <div className="flex-grow space-y-3">
-                             <h4 className="font-black text-slate-900 text-3xl tracking-tighter leading-tight italic uppercase line-clamp-2">{session.title}</h4>
-                             <p className="text-slate-900/60 text-[10px] font-black uppercase tracking-widest">Master Instructor Node</p>
-                          </div>
-                          <Button asChild className="w-full bg-slate-900 text-white rounded-[1.8rem] h-16 font-black uppercase tracking-widest text-xs shadow-xl active:scale-95 transition-all">
-                            <Link href={`/dashboard/sessions/${session.id}`}>ESTABLISH LINK</Link>
-                          </Button>
+                      <CardContent className="p-10 space-y-8 flex flex-col h-full">
+                        <div className="aspect-video relative rounded-[2rem] overflow-hidden shadow-2xl">
+                          <Image src={session.thumbnail || 'https://picsum.photos/seed/vid/400/250'} alt={session.title} fill className="object-cover" unoptimized />
                         </div>
+                        <div className="flex-grow space-y-3">
+                           <h4 className="font-black text-slate-900 text-3xl tracking-tighter leading-tight italic uppercase line-clamp-2">{session.title}</h4>
+                           <p className="text-slate-900/60 text-[10px] font-black uppercase tracking-widest">Master Instructor Node</p>
+                        </div>
+                        <Button asChild className="w-full bg-slate-900 text-white rounded-[1.8rem] h-16 font-black uppercase tracking-widest text-xs shadow-xl transition-all">
+                          <Link href={`/dashboard/sessions/${session.id}`}>ESTABLISH LINK</Link>
+                        </Button>
                       </CardContent>
                     </Card>
                   ))}
@@ -194,34 +202,24 @@ function DashboardContent() {
               <div className="space-y-6">
                 {coursesLoading ? (
                    [1,2,3].map(i => <Skeleton key={i} className="h-44 rounded-[3.5rem]" />)
-                ) : !courses || courses.length === 0 ? (
-                  <div className="py-20 text-center opacity-30 flex flex-col items-center gap-4 bg-secondary/30 rounded-[3rem] border-2 border-dashed border-border">
-                     <Inbox className="w-12 h-12" />
-                     <p className="text-sm font-black uppercase italic">Tracks Offline</p>
-                  </div>
-                ) : (
-                  courses.map((course: any, idx) => (
-                    <Card 
-                      key={course.id} 
-                      className={cn(
-                        "border-none rounded-[3.5rem] p-10 space-y-6 group cursor-pointer transition-all duration-500 hover:shadow-2xl hover:-translate-x-2 relative overflow-hidden",
-                        idx % 3 === 0 ? "bg-[#C7D2FE]" : idx % 3 === 1 ? "bg-[#8AC7FF]" : "bg-[#FDE68A]"
-                      )}
-                      onClick={() => router.push(`/dashboard/courses/${course.id}`)}
-                    >
-                      <div className="flex justify-between items-start relative z-10">
-                         <div className="w-16 h-16 bg-white/30 rounded-2xl flex items-center justify-center shadow-inner">
-                            <GraduationCap className="w-8 h-8 text-slate-900" />
-                         </div>
-                         <div className="bg-slate-900/10 px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter text-slate-900">{course.genre || 'Physics'}</div>
-                      </div>
-                      <div className="space-y-2 relative z-10">
-                         <h4 className="text-slate-900 text-2xl font-black leading-tight line-clamp-2 italic uppercase tracking-tighter">{course.title}</h4>
-                         <p className="text-slate-900/50 text-[10px] font-black uppercase tracking-widest">Premium Learning Node</p>
-                      </div>
-                    </Card>
-                  ))
-                )}
+                ) : courses?.map((course: any, idx) => (
+                  <Card 
+                    key={course.id} 
+                    className={cn(
+                      "border-none rounded-[3.5rem] p-10 space-y-6 group cursor-pointer transition-all duration-500 hover:shadow-2xl relative overflow-hidden",
+                      idx % 3 === 0 ? "bg-[#C7D2FE]" : idx % 3 === 1 ? "bg-[#8AC7FF]" : "bg-[#FDE68A]"
+                    )}
+                    onClick={() => router.push(`/dashboard/courses/${course.id}`)}
+                  >
+                    <div className="flex justify-between items-start">
+                       <div className="w-16 h-16 bg-white/30 rounded-2xl flex items-center justify-center">
+                          <GraduationCap className="w-8 h-8 text-slate-900" />
+                       </div>
+                       <div className="bg-slate-900/10 px-4 py-1.5 rounded-full text-[9px] font-black uppercase text-slate-900">{course.genre || 'Physics'}</div>
+                    </div>
+                    <h4 className="text-slate-900 text-2xl font-black italic uppercase tracking-tighter line-clamp-2">{course.title}</h4>
+                  </Card>
+                ))}
               </div>
             </section>
           </div>
