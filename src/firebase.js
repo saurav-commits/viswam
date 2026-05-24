@@ -1,9 +1,44 @@
 
-/**
- * Proxy to unified TypeScript Firebase hub.
- * Resolves resolution conflicts between src/firebase.js and src/firebase/
- */
-import { app, db, auth, storage } from './firebase/index';
+'use client';
 
-export { db, auth, storage };
-export default app;
+/**
+ * Unified Firebase Compatibility Bridge
+ * 
+ * This file resolves naming collisions between the "firebase.js" file and the "firebase/" 
+ * directory, ensuring that both raw Firebase instances (db, auth, storage) and 
+ * custom React hooks (useFirestore, useUser, etc.) are correctly exported for the 
+ * entire application.
+ */
+
+import { 
+  app, 
+  db, 
+  auth, 
+  storage, 
+  useUser, 
+  useFirestore, 
+  useCollection, 
+  useDoc, 
+  useAuth,
+  useFirebase,
+  useFirebaseApp,
+  useStorage,
+  useMessaging
+} from './firebase/index';
+
+export { 
+  app as default, 
+  app, 
+  db, 
+  auth, 
+  storage, 
+  useUser, 
+  useFirestore, 
+  useCollection, 
+  useDoc, 
+  useAuth,
+  useFirebase,
+  useFirebaseApp,
+  useStorage,
+  useMessaging
+};
