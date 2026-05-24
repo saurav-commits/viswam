@@ -6,11 +6,11 @@ import {
 } from "firebase/firestore";
 
 import { db } from "@/firebase";
-import { uploadFileToCloudinary } from "@/lib/storage";
 
 /**
  * UNRESTRICTED SESSION INGESTION
- * Supports YouTube links, MP4 uploads, and Google Meet Live Classes.
+ * Optimized for YouTube links and Google Meet Live Classes.
+ * MP4 Binary uploads have been disabled.
  */
 export const uploadSession = async ({
   title,
@@ -35,11 +35,9 @@ export const uploadSession = async ({
       finalThumbnail = "https://images.unsplash.com/photo-1588196749597-9ff075ee6b5b?q=80&w=800&auto=format&fit=crop";
       category = "Live Stream";
     } 
-    // 2. Handle Binary File Upload (MP4)
+    // 2. Handle Binary File (Disabled)
     else if (file) {
-      console.log("Transmitting binary node to Cloudinary...");
-      finalVideoUrl = await uploadFileToCloudinary(file, "sessions");
-      finalType = "mp4";
+      throw new Error("Direct binary uploads are currently disabled. Please use YouTube links.");
     } 
     // 3. Handle YouTube Link
     else if (youtubeUrl) {
@@ -48,7 +46,7 @@ export const uploadSession = async ({
       finalThumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
       finalType = "youtube";
     } else {
-      throw new Error("No source provided (Meeting, YouTube, or MP4).");
+      throw new Error("No source provided (Meeting or YouTube).");
     }
 
     // 4. Anchor Metadata to Firestore

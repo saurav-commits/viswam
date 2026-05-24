@@ -29,14 +29,12 @@ import { cn } from "@/lib/utils";
 export default function AddSession() {
   const router = useRouter();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [activeTab, setActiveTab] = useState("youtube");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [instructorName, setInstructorName] = useState("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
@@ -58,11 +56,6 @@ export default function AddSession() {
         if (!youtubeUrl) return window.alert("YouTube URL is required.");
         payload.youtubeUrl = youtubeUrl;
         payload.category = "Masterclass";
-        payload.status = "recorded";
-      } else if (activeTab === "binary") {
-        if (!selectedFile) return window.alert("MP4 file is required.");
-        payload.file = selectedFile;
-        payload.category = "Internal Masterclass";
         payload.status = "recorded";
       } else if (activeTab === "live") {
         setLoading(true);
@@ -104,12 +97,9 @@ export default function AddSession() {
       <main className="max-w-2xl mx-auto">
         <Card className="p-8 md:p-10 border-none rounded-[3rem] bg-card shadow-2xl space-y-8 border border-border/50">
           <Tabs defaultValue="youtube" onValueChange={setActiveTab} className="space-y-8">
-            <TabsList className="bg-secondary p-1.5 rounded-2xl w-full grid grid-cols-3 h-14">
+            <TabsList className="bg-secondary p-1.5 rounded-2xl w-full grid grid-cols-2 h-14">
               <TabsTrigger value="youtube" className="rounded-xl font-bold text-[10px] uppercase tracking-widest gap-2">
                 <MonitorPlay className="w-4 h-4" /> YouTube
-              </TabsTrigger>
-              <TabsTrigger value="binary" className="rounded-xl font-bold text-[10px] uppercase tracking-widest gap-2">
-                <FileVideo className="w-4 h-4" /> MP4
               </TabsTrigger>
               <TabsTrigger value="live" className="rounded-xl font-bold text-[10px] uppercase tracking-widest gap-2">
                 <Radio className="w-4 h-4" /> Live Class
@@ -155,30 +145,6 @@ export default function AddSession() {
                     onChange={(e) => setYoutubeUrl(e.target.value)}
                     className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12"
                   />
-                </div>
-              </TabsContent>
-
-              <TabsContent value="binary" className="mt-0 space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Binary Ingestion (MP4)</Label>
-                <div 
-                  onClick={() => !loading && fileInputRef.current?.click()}
-                  className={cn(
-                    "h-32 border-2 border-dashed rounded-[2rem] flex flex-col items-center justify-center transition-all cursor-pointer group",
-                    selectedFile ? "bg-green-500/5 border-green-500/30" : "bg-secondary border-border hover:border-primary/50"
-                  )}
-                >
-                   <input type="file" ref={fileInputRef} className="hidden" accept="video/mp4" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
-                   {selectedFile ? (
-                      <div className="text-center">
-                         <Check className="w-8 h-8 text-green-500 mx-auto mb-1" />
-                         <p className="text-[10px] font-black uppercase text-green-600 truncate max-w-[200px]">{selectedFile.name}</p>
-                      </div>
-                   ) : (
-                      <>
-                        <FileVideo className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
-                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Select Masterclass Video</p>
-                      </>
-                   )}
                 </div>
               </TabsContent>
 
