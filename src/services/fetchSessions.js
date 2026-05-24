@@ -1,3 +1,4 @@
+
 import {
   collection,
   getDocs,
@@ -5,7 +6,7 @@ import {
   query
 } from "firebase/firestore";
 
-import { db } from "../firebase";
+import { db } from "@/firebase";
 
 /**
  * FETCH ALL SESSIONS
