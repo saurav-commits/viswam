@@ -4,6 +4,7 @@
 /**
  * Unified Firebase Compatibility Bridge
  * Consolidates React hooks and Firebase instances into a single export hub.
+ * Ensures compatibility with @/firebase imports across the application.
  */
 
 import { useState, useEffect } from 'react';
@@ -19,12 +20,21 @@ export {
   storage 
 };
 
-// --- REACT HOOKS (Durable Real-time Implementation) ---
+// --- REAL-TIME REACTIVE HOOKS ---
 
+/**
+ * Returns the Firestore instance.
+ */
 export const useFirestore = () => db;
 
+/**
+ * Returns the Firebase Auth instance.
+ */
 export const useAuth = () => auth;
 
+/**
+ * Returns the current authenticated user state.
+ */
 export const useUser = () => {
   const [user, setUser] = useState(auth.currentUser);
   const [loading, setLoading] = useState(!auth.currentUser);
@@ -39,6 +49,9 @@ export const useUser = () => {
   return { user, data: user, loading };
 };
 
+/**
+ * Subscribes to a Firestore collection query and returns real-time data.
+ */
 export const useCollection = (query) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +80,9 @@ export const useCollection = (query) => {
   return { data, loading, error };
 };
 
+/**
+ * Subscribes to a Firestore document and returns real-time data.
+ */
 export const useDoc = (ref) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
