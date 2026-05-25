@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -60,11 +59,15 @@ function DashboardContent() {
   useEffect(() => {
     if (!profileLoading && profile) {
       const userData = profile as any;
+      
+      // Security Check: Sanctioned users are routed back to auth
       if (userData.banned) {
         toast({ variant: "destructive", title: "Access Revoked" });
         router.replace('/auth');
         return;
       }
+
+      // Onboarding Check: If new user hasn't completed setup, kick back to /setup
       if (!userData.onboardingCompleted && !isPreview) {
         router.replace('/auth/setup');
         return;
@@ -165,7 +168,7 @@ function DashboardContent() {
               
               {sessionsLoading ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
-                   {[1,2].map(i => <Skeleton key={i} className="aspect-video rounded-[2.5rem] md:rounded-[3.5rem]" />)}
+                   {[1,2].map(i => <Skeleton className="aspect-video rounded-[2.5rem] md:rounded-[3.5rem]" key={i} />)}
                 </div>
               ) : !sessions || sessions.length === 0 ? (
                 <div className="py-16 md:py-20 text-center space-y-6 opacity-20 bg-secondary/30 rounded-[2.5rem] md:rounded-[3rem] border-2 border-dashed border-border flex flex-col items-center">
@@ -206,7 +209,7 @@ function DashboardContent() {
               
               <div className="space-y-4 md:space-y-6">
                 {coursesLoading ? (
-                   [1,2,3].map(i => <Skeleton key={i} className="h-40 rounded-[2.5rem] md:rounded-[3.5rem]" />)
+                   [1,2,3].map(i => <Skeleton className="h-40 rounded-[2.5rem] md:rounded-[3.5rem]" key={i} />)
                 ) : courses?.map((course: any, idx) => (
                   <Card 
                     key={course.id} 

@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/popover";
 import { Loader2, Search, Check, ChevronDown, Rocket, Target, BrainCircuit, GraduationCap } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { updateProfile } from 'firebase/auth';
 import { cn } from '@/lib/utils';
 import { countries } from '@/lib/countries';
 import { Input } from '@/components/ui/input';
@@ -66,6 +65,7 @@ export default function ProfileSetupPage() {
       try {
         const docRef = doc(db, 'users', user.uid);
         const docSnap = await getDoc(docRef);
+        // If already completed, bypass setup entirely for existing users
         if (docSnap.exists() && docSnap.data()?.onboardingCompleted) {
           router.replace('/dashboard');
         } else {
@@ -95,6 +95,7 @@ export default function ProfileSetupPage() {
     try {
       const isAdmin = user.email === "emr09147@gmail.com";
       
+      // Update identity node in Firestore
       await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         email: user.email || '',
@@ -108,6 +109,8 @@ export default function ProfileSetupPage() {
       }, { merge: true });
 
       toast({ title: "Setup Complete", description: "Your academic node is now active." });
+      
+      // Snappy redirection to dashboard
       router.replace('/dashboard');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Sync Failed", description: error.message });
@@ -195,7 +198,7 @@ export default function ProfileSetupPage() {
           <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-300">
             <div className="space-y-4">
               <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-[1.1]">Primary Focus? 🎯</h1>
-              <p className="text-xl text-muted-foreground font-medium">What is your main goal today?</p>
+              <p className="text-xl text-muted-foreground font-medium">What is your focus to learn in this platform?</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {LEARNING_FOCUS.map((focus) => (
