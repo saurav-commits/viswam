@@ -11,7 +11,9 @@ import {
   FileText,
   User,
   Sparkles,
-  ChevronDown
+  ChevronDown,
+  AlertCircle,
+  WifiOff
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +34,10 @@ export function AIExpertChat({ open, onOpenChange }: { open: boolean; onOpenChan
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [linkStatus, setLinkStatus] = useState<'active' | 'offline'>('active');
+  const [showErrorBanner, setShowErrorBanner] = useState(false);
   const [selectedMedia, setSelectedMedia] = useState<{ url: string; type: string; file: File } | null>(null);
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -79,13 +84,19 @@ export function AIExpertChat({ open, onOpenChange }: { open: boolean; onOpenChan
     const currentMedia = selectedMedia;
     setSelectedMedia(null);
     setIsLoading(true);
+    setShowErrorBanner(false);
 
     try {
+      // 3. Make the network request (via server action which wraps our AI flow)
       const response = await resolveDoubt({
         query: userMessage.text,
         mediaUri: currentMedia?.url,
         mediaType: currentMedia?.type
       });
+
+      // Clear network failure indicators
+      setLinkStatus('active');
+      setShowErrorBanner(false);
 
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -95,7 +106,20 @@ export function AIExpertChat({ open, onOpenChange }: { open: boolean; onOpenChan
 
       setMessages(prev => [...prev, aiMessage]);
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Expert Node Offline', description: 'Failed to establish AI link. Please try again.' });
+      console.error("Link Terminal Execution Failure:", error);
+      
+      // Trigger error states
+      setLinkStatus('offline');
+      setShowErrorBanner(true);
+
+      const errorMsg: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'ai',
+        text: "System connection lost. Please check your configuration or try again."
+      };
+      setMessages(prev => [...prev, errorMsg]);
+      
+      toast({ variant: 'destructive', title: 'Expert Node Offline', description: 'Failed to establish AI link.' });
     } finally {
       setIsLoading(false);
     }
@@ -106,8 +130,9 @@ export function AIExpertChat({ open, onOpenChange }: { open: boolean; onOpenChan
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-end p-4 md:p-8 pointer-events-none">
       <div className="w-full max-w-[450px] h-[600px] max-h-[80vh] bg-card border-none rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden pointer-events-auto animate-in slide-in-from-bottom-4 duration-500 ring-1 ring-border">
+        
         {/* Header */}
-        <div className="bg-primary p-6 text-white flex items-center justify-between">
+        <div className="bg-primary p-6 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center shadow-inner">
               <BrainCircuit className="w-6 h-6 text-white" />
@@ -115,8 +140,16 @@ export function AIExpertChat({ open, onOpenChange }: { open: boolean; onOpenChan
             <div>
               <h3 className="font-black italic uppercase tracking-tighter text-lg leading-none">24/7 Expert Hub</h3>
               <div className="flex items-center gap-1.5 mt-1.5">
-                <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                <span className="text-[9px] font-black uppercase tracking-widest opacity-70">AI Link Active</span>
+                <div className={cn(
+                  "w-2 h-2 rounded-full",
+                  linkStatus === 'active' ? "bg-green-400 animate-pulse" : "bg-red-500"
+                )} />
+                <span className={cn(
+                  "text-[9px] font-black uppercase tracking-widest",
+                  linkStatus === 'active' ? "text-white/70" : "text-red-200"
+                )}>
+                  ● AI LINK {linkStatus === 'active' ? 'ACTIVE' : 'OFFLINE'}
+                </span>
               </div>
             </div>
           </div>
@@ -124,6 +157,14 @@ export function AIExpertChat({ open, onOpenChange }: { open: boolean; onOpenChan
             <X className="w-5 h-5" />
           </Button>
         </div>
+
+        {/* Error Banner */}
+        {showErrorBanner && (
+          <div className="bg-red-600 p-3 flex items-center justify-center gap-3 animate-in slide-in-from-top duration-300">
+             <WifiOff className="w-4 h-4 text-white" />
+             <p className="text-[10px] font-black text-white uppercase tracking-widest">Connection to academic engine interrupted</p>
+          </div>
+        )}
 
         {/* Chat Area */}
         <ScrollArea className="flex-1 p-6 bg-secondary/20">
@@ -176,7 +217,7 @@ export function AIExpertChat({ open, onOpenChange }: { open: boolean; onOpenChan
         </ScrollArea>
 
         {/* Input Area */}
-        <div className="p-6 bg-card border-t border-border space-y-4">
+        <div className="p-6 bg-card border-t border-border space-y-4 shrink-0">
           {selectedMedia && (
             <div className="flex items-center gap-3 bg-primary/5 p-3 rounded-2xl border border-primary/20 animate-in fade-in zoom-in-95">
               {selectedMedia.type.includes('image') ? <ImageIcon className="w-5 h-5 text-primary" /> : <FileText className="w-5 h-5 text-primary" />}
@@ -201,6 +242,7 @@ export function AIExpertChat({ open, onOpenChange }: { open: boolean; onOpenChan
             </Button>
             <div className="relative flex-1">
               <Input 
+                id="studentInput"
                 placeholder="Query expert systems..."
                 className="h-14 bg-secondary border-none rounded-2xl px-6 text-base font-bold focus-visible:ring-2 focus-visible:ring-primary/20 transition-all shadow-inner"
                 value={input}
