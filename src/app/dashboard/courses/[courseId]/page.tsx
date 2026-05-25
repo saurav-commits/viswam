@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useMemo, use, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc, useUser, useCollection } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
 import { doc, collection, query, where, orderBy, addDoc, serverTimestamp, getDocs, limit } from 'firebase/firestore';
 import { 
   ArrowLeft, 
@@ -16,7 +17,8 @@ import {
   ShieldCheck,
   Zap,
   Info,
-  ChevronRight
+  ChevronRight,
+  BrainCircuit
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -24,6 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import SessionPlayer from '@/components/SessionPlayer';
+import { DoubtHub } from '@/components/DoubtHub';
 
 export default function CourseDetailPage(props: { params: Promise<{ courseId: string }> }) {
   const router = useRouter();
@@ -219,19 +222,17 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 md:px-6 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8 space-y-8">
-          <div className="w-full flex justify-center">
-            <div className="w-full">
-              {currentVideo ? (
-                <SessionPlayer session={currentVideo} />
-              ) : (
-                <div className="aspect-video bg-secondary rounded-[3rem] flex flex-col items-center justify-center opacity-30 gap-4 border-8 border-secondary">
-                   <PlayCircle className="w-20 h-20" />
-                   <p className="text-xl font-black uppercase italic">Durable Playlist Empty</p>
-                </div>
-              )}
-            </div>
+      <main className="max-w-[1600px] mx-auto px-4 md:px-6 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <div className="lg:col-span-8 space-y-12">
+          <div className="w-full">
+            {currentVideo ? (
+              <SessionPlayer session={currentVideo} />
+            ) : (
+              <div className="aspect-video bg-secondary rounded-[3rem] flex flex-col items-center justify-center opacity-30 gap-4 border-8 border-secondary">
+                 <PlayCircle className="w-20 h-20" />
+                 <p className="text-xl font-black uppercase italic">Durable Playlist Empty</p>
+              </div>
+            )}
           </div>
 
           <Card className="rounded-[3rem] bg-card border-none p-10 md:p-12 shadow-sm relative overflow-hidden">
@@ -248,6 +249,16 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
               </p>
             </div>
           </Card>
+
+          {/* Direct Doubt Resolution Hub */}
+          {currentVideo && (
+            <div className="pt-8 border-t border-border">
+              <DoubtHub 
+                targetId={currentVideo.id} 
+                targetTitle={`${courseData.title}: ${currentVideo.title}`} 
+              />
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-4 space-y-8">
@@ -258,7 +269,7 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
              <span className="text-[9px] font-black text-muted-foreground uppercase">{videoList.length} Nodes</span>
           </div>
 
-          <div className="space-y-3 overflow-y-auto max-h-[70vh] no-scrollbar pr-2">
+          <div className="space-y-3 overflow-y-auto max-h-[60vh] no-scrollbar pr-2">
             {videosLoading ? (
                [1, 2, 3].map(i => <div key={i} className="h-20 bg-secondary rounded-3xl animate-pulse" />)
             ) : videoList.map((video: any) => {
@@ -297,12 +308,15 @@ export default function CourseDetailPage(props: { params: Promise<{ courseId: st
                    <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Faculty Lead</p>
                 </div>
              </div>
-             <Button 
-                onClick={() => router.push(`/dashboard/chat`)}
-                className="w-full h-14 rounded-2xl bg-slate-900 text-white font-black uppercase text-[10px] tracking-widest shadow-lg active:scale-95 transition-all"
-             >
-                RESOLVE DOUBT HUB
-             </Button>
+             <div className="space-y-3">
+                <Button 
+                   onClick={() => router.push(`/dashboard/chat`)}
+                   className="w-full h-14 rounded-2xl bg-slate-900 text-white font-black uppercase text-[10px] tracking-widest shadow-lg active:scale-95 transition-all"
+                >
+                   DIRECT FACULTY CHAT
+                </Button>
+                <p className="text-[8px] text-center font-bold text-muted-foreground uppercase tracking-widest">Queries logged below are tracked per module.</p>
+             </div>
           </Card>
         </div>
       </main>

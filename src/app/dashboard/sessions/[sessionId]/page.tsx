@@ -28,6 +28,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { format } from 'date-fns';
 import { AIExpertChat } from '@/components/AIExpertChat';
 import SessionPlayer from '@/components/SessionPlayer';
+import { DoubtHub } from '@/components/DoubtHub';
 
 export default function VideoWatchPage(props: { 
   params: Promise<{ sessionId: string }>,
@@ -41,7 +42,7 @@ export default function VideoWatchPage(props: {
   const { user } = useUser();
 
   const [hasTrackedView, setHasTrackedView] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isAIChatOpen, setIsAIChatOpen] = useState(false);
 
   const sessionRef = useMemo(() => {
     if (!db || !sessionId) return null;
@@ -123,7 +124,7 @@ export default function VideoWatchPage(props: {
   const isLive = sessionData.status === 'live';
 
   return (
-    <div className="min-h-screen bg-[#F0F4F8] text-foreground font-body pb-24 select-none">
+    <div className="min-h-screen bg-[#F0F4F8] text-foreground font-body pb-32 select-none">
       <header className="flex items-center justify-between p-6 max-w-7xl mx-auto w-full">
         <Button 
           variant="secondary" 
@@ -149,9 +150,9 @@ export default function VideoWatchPage(props: {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto space-y-6">
-        <div className="w-full px-6 flex justify-center">
-          <div className="w-full max-w-5xl">
+      <main className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 px-6">
+        <div className="lg:col-span-8 space-y-10">
+          <div className="w-full">
             {isLive ? (
               <Card className="aspect-video w-full rounded-[2rem] bg-slate-900 border-none shadow-2xl flex flex-col items-center justify-center p-12 text-center relative overflow-hidden group">
                  <div className="absolute inset-0 opacity-20">
@@ -183,28 +184,26 @@ export default function VideoWatchPage(props: {
               <SessionPlayer session={sessionData} />
             )}
           </div>
-        </div>
 
-        <div className="px-6 space-y-8 max-w-5xl mx-auto">
-           <Card className="rounded-[2rem] bg-[#E8EEF5] border-none p-8 space-y-2 shadow-sm">
-              <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight leading-none">
-                 {sessionData.title}
-              </h1>
-              <p className="text-sm font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                 {sessionData.viewCount || 0} views <span className="opacity-30">•</span> {sessionData.createdAt ? format(new Date(sessionData.createdAt.seconds * 1000), 'MMMM d') : 'Recently'}
-              </p>
-           </Card>
+          <div className="space-y-8">
+             <Card className="rounded-[2rem] bg-[#E8EEF5] border-none p-8 space-y-2 shadow-sm">
+                <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight leading-none">
+                   {sessionData.title}
+                </h1>
+                <p className="text-sm font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                   {sessionData.viewCount || 0} views <span className="opacity-30">•</span> {sessionData.createdAt ? format(new Date(sessionData.createdAt.seconds * 1000), 'MMMM d') : 'Recently'}
+                </p>
+             </Card>
 
-           <div className="grid grid-cols-4 gap-4 px-2">
-              <InteractionNode icon={<ThumbsUp />} label="Like" />
-              <InteractionNode icon={<ThumbsDown />} label="Dislike" />
-              <InteractionNode icon={<Flag />} label="Report" />
-              <InteractionNode icon={<MessageCircleMore />} label="Feedback" />
-           </div>
+             <div className="grid grid-cols-4 gap-4 px-2">
+                <InteractionNode icon={<ThumbsUp />} label="Like" />
+                <InteractionNode icon={<ThumbsDown />} label="Dislike" />
+                <InteractionNode icon={<Flag />} label="Report" />
+                <InteractionNode icon={<MessageCircleMore />} label="Feedback" />
+             </div>
 
-           <div className="pt-4 border-t border-slate-300">
-              <div className="flex items-center justify-between gap-4">
-                 <div className="flex items-center justify-between gap-4 flex-1">
+             <div className="pt-8 border-t border-slate-300 space-y-12">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                     <div className="flex items-center gap-4">
                        <Avatar className="w-14 h-14 rounded-full border-2 border-white shadow-md">
                           <AvatarFallback className="bg-slate-200 text-slate-600"><User /></AvatarFallback>
@@ -215,24 +214,48 @@ export default function VideoWatchPage(props: {
                        </div>
                     </div>
                     <Button 
-                      onClick={() => setIsChatOpen(true)}
-                      className="rounded-full bg-primary text-white px-8 h-14 font-black text-sm uppercase tracking-widest shadow-xl shadow-primary/20 active:scale-95 transition-all flex items-center gap-3"
+                      onClick={() => setIsAIChatOpen(true)}
+                      className="rounded-full bg-slate-950 text-white px-8 h-14 font-black text-[10px] uppercase tracking-widest shadow-xl active:scale-95 transition-all flex items-center gap-3"
                     >
-                       <BrainCircuit className="w-5 h-5" /> ASK DOUBT
+                       <BrainCircuit className="w-5 h-5 text-primary" /> 24/7 AI AGENT
                     </Button>
+                </div>
+
+                <div className="bg-[#E8EEF5] rounded-[2rem] p-8">
+                   <p className="text-slate-600 text-base leading-relaxed font-medium">
+                      {sessionData.description || "This course covers foundational and advanced principles of physical systems designed for high-level academic mastery."}
+                   </p>
+                </div>
+
+                {/* Direct Teacher Doubt Resolution Section */}
+                <DoubtHub targetId={sessionId} targetTitle={sessionData.title} className="pt-8 border-t border-slate-300" />
+             </div>
+          </div>
+        </div>
+
+        <aside className="lg:col-span-4 space-y-10">
+           <Card className="rounded-[2.5rem] bg-slate-900 p-8 text-white space-y-6 shadow-2xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
+              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary relative z-10">Academic Progress</h3>
+              <div className="space-y-2 relative z-10">
+                 <p className="text-sm font-medium opacity-80">You are currently synchronized with the regional academy node for {profile?.nationality || 'Global'}.</p>
+                 <div className="h-1.5 w-full bg-white/10 rounded-full mt-4">
+                    <div className="h-full w-1/3 bg-primary rounded-full shadow-[0_0_10px_rgba(var(--primary),0.5)]" />
                  </div>
               </div>
+           </Card>
 
-              <div className="mt-8 bg-[#E8EEF5] rounded-[2rem] p-8">
-                 <p className="text-slate-600 text-base leading-relaxed font-medium">
-                    {sessionData.description || "This course covers foundational and advanced principles of physical systems designed for high-level academic mastery."}
-                 </p>
+           <div className="p-8 bg-[#E8EEF5] rounded-[2.5rem] space-y-6">
+              <div className="flex items-center gap-3">
+                 <Radio className="w-4 h-4 text-primary" />
+                 <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-800">Faculty Pulse</h4>
               </div>
+              <p className="text-xs text-slate-500 leading-relaxed font-bold uppercase">All doubts lodge below are directly routed to the verified session instructor. Responses appear in your activity feed.</p>
            </div>
-        </div>
+        </aside>
       </main>
 
-      <AIExpertChat open={isChatOpen} onOpenChange={setIsChatOpen} />
+      <AIExpertChat open={isAIChatOpen} onOpenChange={setIsAIChatOpen} />
     </div>
   );
 }
@@ -245,5 +268,14 @@ function InteractionNode({ icon, label }: { icon: React.ReactNode, label: string
       </div>
       <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">{label}</span>
     </button>
+  );
+}
+
+function BreakdownRow({ label, value }: { label: string, value: string }) {
+  return (
+    <div className="flex justify-between items-center text-sm">
+      <span className="font-bold text-muted-foreground uppercase tracking-tighter text-[10px]">{label}</span>
+      <span className="font-black text-foreground">{value}</span>
+    </div>
   );
 }

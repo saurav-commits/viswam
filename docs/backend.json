@@ -77,6 +77,22 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["courseId", "title", "videoUrl", "type"]
+    },
+    "Doubt": {
+      "title": "Doubt",
+      "description": "Student academic queries linked to specific curriculum nodes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "text": { "type": "string" },
+        "targetId": { "type": "string", "description": "Reference to Session or Course Video ID." },
+        "status": { "type": "string", "enum": ["pending", "answered"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "targetId", "status"]
     }
   },
   "firestore": {
@@ -91,6 +107,10 @@
     "/sessions/{sessionId}": {
       "schema": "Session",
       "description": "Video masterclasses linked to courses."
+    },
+    "/doubts/{doubtId}": {
+      "schema": "Doubt",
+      "description": "Direct student-to-teacher academic queries."
     }
   }
 }
