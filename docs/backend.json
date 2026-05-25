@@ -3,30 +3,25 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Stores extended information about a student, teacher, or admin.",
+      "description": "Stores extended information about a student, teacher, or admin node.",
       "type": "object",
       "properties": {
-        "uid": { "type": "string" },
+        "uid": { "type": "string", "description": "Primary key from Firebase Auth." },
         "email": { "type": "string" },
         "displayName": { "type": "string" },
         "username": { "type": "string" },
-        "phoneNumber": { "type": "string" },
         "photoUrl": { "type": "string" },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin", "superuser"] },
         "nationality": { "type": "string" },
-        "role": { "type": "string", "enum": ["student", "teacher", "superuser"] },
-        "bio": { "type": "string", "description": "Professional bio for teachers." },
-        "experience": { "type": "string", "description": "Teaching experience details." },
-        "isPublic": { "type": "boolean", "description": "Whether the profile is visible to the public (Teachers only)." },
+        "onboardingCompleted": { "type": "boolean" },
         "purchasedCourses": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "courseId": { "type": "string" },
+              "courseId": { "type": "string", "description": "Reference to Course document." },
               "courseName": { "type": "string" },
               "purchaseDate": { "type": "string", "format": "date-time" },
-              "autoPay": { "type": "boolean" },
-              "paymentStatus": { "type": "string", "enum": ["active", "expired", "failed"] },
               "nextBillingDate": { "type": "string", "format": "date-time" },
               "access": { "type": "boolean" }
             }
@@ -36,183 +31,66 @@
           "type": "object",
           "properties": {
             "notifications": { "type": "boolean" },
-            "privacy": { "type": "string", "enum": ["public", "private"] },
             "theme": { "type": "string" },
-            "eyeProtect": { "type": "boolean" },
-            "highContrast": { "type": "boolean" }
+            "eyeProtect": { "type": "boolean" }
           }
         },
         "createdAt": { "type": "string", "format": "date-time" },
         "lastLoginAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["uid", "role"]
+      "required": ["uid", "email", "role"]
     },
     "Course": {
       "title": "Course",
-      "description": "Academic study track for physics exams.",
+      "description": "Primary academic track for physics education.",
       "type": "object",
       "properties": {
+        "id": { "type": "string", "description": "Auto-generated Firestore ID." },
         "title": { "type": "string" },
-        "targetExam": { "type": "string", "enum": ["NEET", "JEE", "Board", "Advanced"] },
-        "price": { "type": "string" },
+        "genre": { "type": "string", "description": "Category like 'NEET' or 'JEE'." },
+        "price": { "type": "string", "description": "Price with currency symbol, e.g., '₹2500'." },
         "description": { "type": "string" },
-        "thumbnailUrl": { "type": "string" },
-        "popularityScore": { "type": "number" },
+        "thumbnail": { "type": "string", "description": "Secure Cloudinary URL." },
+        "teacher": { "type": "string" },
+        "totalVideos": { "type": "number", "default": 0 },
+        "isPublished": { "type": "boolean", "default": true },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["title", "targetExam", "price"]
-    },
-    "Batch": {
-      "title": "Batch",
-      "description": "A group of students enrolled in a specific course track.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "courseId": { "type": "string" },
-        "courseTitle": { "type": "string" },
-        "schedule": { "type": "string" },
-        "timing": { "type": "string" },
-        "status": { "type": "string", "enum": ["active", "upcoming", "completed"] },
-        "studentCount": { "type": "number" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["name", "courseId", "status"]
+      "required": ["title", "price", "thumbnail"]
     },
     "Session": {
       "title": "Session",
-      "description": "A live or recorded academic class session with video streaming capabilities.",
+      "description": "A specific video lecture or live class node.",
       "type": "object",
       "properties": {
+        "id": { "type": "string" },
+        "courseId": { "type": "string", "description": "Foreign key reference to a Course document." },
         "title": { "type": "string" },
         "description": { "type": "string" },
-        "tutor": { "type": "string" },
-        "batchId": { "type": "string" },
-        "courseId": { "type": "string" },
-        "startTime": { "type": "string", "format": "date-time" },
-        "duration": { "type": "number" },
-        "meetingLink": { "type": "string" },
-        "videoUrl": { "type": "string", "description": "Permanent cloud storage URL for the lecture video." },
-        "thumbnailUrl": { "type": "string" },
-        "status": { "type": "string", "enum": ["upcoming", "live", "recorded", "canceled"] },
-        "viewCount": { "type": "number", "default": 0 }
-      },
-      "required": ["title", "tutor", "startTime", "status"]
-    },
-    "StudyMaterial": {
-      "title": "StudyMaterial",
-      "description": "Proprietary PDFs and notes for students.",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "subject": { "type": "string" },
-        "fileUrl": { "type": "string" },
-        "courseId": { "type": "string" },
-        "batchId": { "type": "string" },
-        "description": { "type": "string" },
-        "fileSize": { "type": "number" },
+        "videoUrl": { "type": "string", "description": "YouTube link or Google Meet link." },
+        "thumbnail": { "type": "string" },
+        "instructorName": { "type": "string" },
+        "type": { "type": "string", "enum": ["youtube", "meeting"] },
+        "status": { "type": "string", "enum": ["recorded", "live", "upcoming"] },
+        "duration": { "type": "number", "description": "Length in minutes." },
+        "viewCount": { "type": "number", "default": 0 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["title", "fileUrl", "courseId"]
-    },
-    "SecurityLog": {
-      "title": "SecurityLog",
-      "description": "Audit logs for suspicious activity and security events.",
-      "type": "object",
-      "properties": {
-        "type": { "type": "string" },
-        "userId": { "type": "string" },
-        "details": { "type": "string" },
-        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "platform": { "type": "string" },
-        "locationHint": { "type": "string" }
-      },
-      "required": ["type", "details", "severity", "timestamp"]
-    },
-    "Notification": {
-      "title": "Notification",
-      "description": "In-app alerts for users.",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "title": { "type": "string" },
-        "message": { "type": "string" },
-        "type": { "type": "string", "enum": ["info", "success", "warning", "announcement"] },
-        "status": { "type": "string", "enum": ["unread", "read"] },
-        "timestamp": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "title", "message", "status"]
-    },
-    "Exam": {
-      "title": "Exam",
-      "description": "An academic test which uses a PDF question paper and a PDF answer key.",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "durationMinutes": { "type": "number" },
-        "totalMarks": { "type": "number" },
-        "status": { "type": "string", "enum": ["draft", "published"] },
-        "pdfData": { "type": "string" },
-        "answerKeyPdf": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["title", "pdfData", "answerKeyPdf"]
-    },
-    "Purchase": {
-      "title": "Purchase",
-      "description": "Financial record of a course purchase.",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "userEmail": { "type": "string" },
-        "courseId": { "type": "string" },
-        "courseTitle": { "type": "string" },
-        "amount": { "type": "number" },
-        "status": { "type": "string", "enum": ["success", "failed", "pending"] },
-        "timestamp": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "courseId", "amount", "status"]
+      "required": ["courseId", "title", "videoUrl", "type"]
     }
-  },
-  "auth": {
-    "providers": ["password", "google.com"]
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "UserProfile",
-      "description": "User profiles and settings."
+      "description": "Academy user profiles."
     },
     "/courses/{courseId}": {
       "schema": "Course",
-      "description": "Available course tracks."
-    },
-    "/batches/{batchId}": {
-      "schema": "Batch",
-      "description": "Academic batches for courses."
+      "description": "Available curriculum tracks."
     },
     "/sessions/{sessionId}": {
       "schema": "Session",
-      "description": "Live and recorded classes."
-    },
-    "/studyMaterials/{materialId}": {
-      "schema": "StudyMaterial",
-      "description": "Notes and PDFs for academic modules."
-    },
-    "/securityLogs/{logId}": {
-      "schema": "SecurityLog",
-      "description": "Security audit logs."
-    },
-    "/notifications/{notifId}": {
-      "schema": "Notification",
-      "description": "In-app user notifications."
-    },
-    "/exams/{examId}": {
-      "schema": "Exam",
-      "description": "Generated quizzes and exams."
-    },
-    "/purchases/{purchaseId}": {
-      "schema": "Purchase",
-      "description": "Financial transactions."
+      "description": "Video masterclasses linked to courses."
     }
   }
 }
