@@ -30,11 +30,12 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { collection, query, orderBy, doc, addDoc, serverTimestamp, getDocs, limit } from 'firebase/firestore';
+import { collection, query, orderBy, doc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { seedPlatformData } from '@/services/seedService';
+import Link from 'next/link';
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
@@ -116,61 +117,63 @@ export default function SuperuserDashboard() {
              )}
              <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12 shadow-sm">{theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</Button>
              <Button 
-                onClick={() => router.push('/dashboard?preview=true')} 
+                asChild
                 className="rounded-full h-14 font-black uppercase text-[10px] tracking-widest px-8 bg-primary text-white hover:bg-primary/90 gap-3 shadow-xl shadow-primary/20 border-none group"
               >
-                <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" /> VIEW STUDENT MODE
+                <Link href="/dashboard?preview=true">
+                  <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" /> VIEW STUDENT MODE
+                </Link>
               </Button>
           </div>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
            <AdminActionCard 
-              onClick={() => router.push('/admin/add-course')} 
+              href="/admin/add-course" 
               icon={<GraduationCap />} 
               title="Add Course" 
               description="Curriculum Architecture" 
               highlight 
             />
            <AdminActionCard 
-              onClick={() => router.push('/admin/add-session')} 
+              href="/admin/add-session" 
               icon={<Video />} 
               title="Add Session" 
               description="Masterclass Ingestion" 
               highlight
             />
            <AdminActionCard 
-              onClick={() => router.push('/admin/users')} 
+              href="/admin/users" 
               icon={<Users />} 
               title="Identity Hub" 
               description="RBAC & Faculty" 
             />
            <AdminActionCard 
-              onClick={() => router.push('/admin/notifications')} 
+              href="/admin/notifications" 
               icon={<BellRing />} 
               title="Alert Forge" 
               description="Global Broadcasts" 
             />
            <AdminActionCard 
-              onClick={() => router.push('/admin/leads')} 
+              href="/admin/leads" 
               icon={<ShoppingCart />} 
               title="Opportunity" 
               description="Lead Center" 
             />
            <AdminActionCard 
-              onClick={() => router.push('/admin/quizzes')} 
+              href="/admin/quizzes" 
               icon={<BrainCircuit />} 
               title="Quiz Studio" 
               description="Assessments" 
             />
            <AdminActionCard 
-              onClick={() => router.push('/admin/manage')} 
+              href="/admin/manage" 
               icon={<Database />} 
               title="Asset Control" 
               description="Purge Hub" 
             />
            <AdminActionCard 
-              onClick={() => router.push('/admin/batches')} 
+              href="/admin/batches" 
               icon={<Users />} 
               title="Batch Control" 
               description="Student Groups" 
@@ -196,12 +199,12 @@ function StatCard({ label, value, icon }: any) {
   );
 }
 
-function AdminActionCard({ onClick, icon, title, description, highlight }: any) {
+function AdminActionCard({ href, icon, title, description, highlight }: any) {
   return (
-    <button onClick={onClick} className={cn("p-8 rounded-[2.5rem] text-left border group transition-all duration-500", highlight ? "bg-primary border-none text-white shadow-2xl hover:scale-[1.03]" : "bg-card border-border hover:bg-secondary hover:shadow-lg")}>
+    <Link href={href} className={cn("p-8 rounded-[2.5rem] text-left border group transition-all duration-500", highlight ? "bg-primary border-none text-white shadow-2xl hover:scale-[1.03]" : "bg-card border-border hover:bg-secondary hover:shadow-lg")}>
       <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center mb-8 shadow-inner transition-transform group-hover:rotate-12", highlight ? "bg-white/10" : "bg-primary/10 text-primary")}>{icon}</div>
       <span className="text-xl font-black block uppercase italic tracking-tight leading-none">{title}</span>
       <span className={cn("text-[10px] font-bold uppercase mt-2 block tracking-widest", highlight ? "opacity-60" : "text-muted-foreground")}>{description}</span>
-    </button>
+    </Link>
   );
 }

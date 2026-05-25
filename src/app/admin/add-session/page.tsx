@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -55,7 +56,7 @@ export default function AddSession() {
     setProgress(10);
 
     const interval = setInterval(() => {
-      setProgress(prev => (prev < 90 ? prev + 15 : prev));
+      setProgress(prev => (prev < 95 ? prev + 15 : prev));
     }, 300);
 
     try {
@@ -76,7 +77,8 @@ export default function AddSession() {
       if (result.success) {
         setProgress(100);
         toast({ title: "Node Anchored", description: "Masterclass successfully saved." });
-        setTimeout(() => router.push("/admin/manage?tab=sessions"), 800);
+        // Immediate redirection to main axis
+        router.replace("/admin");
       } else {
         throw new Error(result.error);
       }
@@ -102,14 +104,19 @@ export default function AddSession() {
       </header>
 
       <main className="max-w-2xl mx-auto">
-        <Card className="p-8 md:p-10 border-none rounded-[3rem] bg-card shadow-2xl space-y-8">
+        <Card className="p-8 md:p-10 border-none rounded-[3rem] bg-card shadow-2xl space-y-8 relative overflow-hidden">
           {loading && (
-            <div className="space-y-4">
-               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
-                  <span>Establishing Academic Link...</span>
-                  <span>{progress}%</span>
+            <div className="absolute inset-0 z-50 bg-card/90 backdrop-blur-sm flex flex-col items-center justify-center p-12 space-y-6">
+               <div className="w-full space-y-4">
+                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
+                    <span>Establishing Hub Link...</span>
+                    <span>{progress}%</span>
+                  </div>
+                  <Progress value={progress} className="h-3 bg-secondary" />
                </div>
-               <Progress value={progress} className="h-3 bg-secondary" />
+               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground animate-pulse text-center">
+                 Anchoring academic stream to durable axis.<br /> Redirection imminent.
+               </p>
             </div>
           )}
 

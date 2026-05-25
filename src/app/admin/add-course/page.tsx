@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef } from "react";
@@ -56,8 +57,8 @@ export default function AddCourse() {
     setProgress(10);
 
     const interval = setInterval(() => {
-      setProgress(prev => (prev < 90 ? prev + 15 : prev));
-    }, 400);
+      setProgress(prev => (prev < 95 ? prev + 15 : prev));
+    }, 300);
 
     try {
       const thumbnailUrl = await uploadFileToCloudinary(selectedThumb, 'courses/thumbnails');
@@ -78,7 +79,7 @@ export default function AddCourse() {
       if (result.success) {
         setProgress(100);
         toast({ title: "Curriculum Published", description: "Redirecting to Axis..." });
-        // Immediate redirection to main Admin panel
+        // Immediate redirection to main Admin panel axis
         router.replace("/admin");
       } else {
         throw new Error(result.error);
