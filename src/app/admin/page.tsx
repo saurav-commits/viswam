@@ -24,14 +24,17 @@ import {
   BellRing,
   ShoppingCart,
   Eye,
-  ArrowRight
+  ArrowRight,
+  DatabaseZap,
+  CheckCircle2
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { collection, query, orderBy, doc } from 'firebase/firestore';
+import { collection, query, orderBy, doc, addDoc, serverTimestamp, getDocs, limit } from 'firebase/firestore';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { seedPlatformData } from '@/services/seedService';
 
 export default function SuperuserDashboard() {
   const { user, loading: authLoading } = useUser();
@@ -40,6 +43,7 @@ export default function SuperuserDashboard() {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
 
   const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
   const { data: profile, loading: profileLoading } = useDoc(profileRef);
@@ -69,6 +73,21 @@ export default function SuperuserDashboard() {
   const { data: courses } = useCollection(db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc')) : null);
   const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
 
+  const handleSeedData = async () => {
+    if (!isSuperAdminEmail || !db) return;
+    if (!confirm("This will forge sample NEET/JEE tracks and masterclasses. Proceed?")) return;
+
+    setIsSeeding(true);
+    try {
+      await seedPlatformData(db);
+      toast({ title: "Ecosystem Forged", description: "Sample tracks and sessions are now live." });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Forge Failed", description: e.message });
+    } finally {
+      setIsSeeding(false);
+    }
+  };
+
   if (authLoading || profileLoading || !mounted) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
 
   const userRole = (profile as any)?.role || (isSuperAdminEmail ? 'superadmin' : 'student');
@@ -85,6 +104,16 @@ export default function SuperuserDashboard() {
             </div>
           </div>
           <div className="flex items-center gap-3">
+             {isSuperAdminEmail && (
+               <Button 
+                onClick={handleSeedData}
+                disabled={isSeeding}
+                className="rounded-full h-12 bg-secondary text-foreground hover:bg-primary hover:text-white font-black uppercase text-[9px] tracking-widest gap-2 shadow-sm"
+               >
+                 {isSeeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <DatabaseZap className="w-4 h-4" />}
+                 FORGE SAMPLE ECOSYSTEM
+               </Button>
+             )}
              <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12 shadow-sm">{theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</Button>
              <Button 
                 onClick={() => router.push('/dashboard?preview=true')} 
@@ -97,17 +126,18 @@ export default function SuperuserDashboard() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
            <AdminActionCard 
-              onClick={() => router.push('/admin/courses')} 
+              onClick={() => router.push('/admin/add-course')} 
               icon={<GraduationCap />} 
-              title="Curriculum" 
-              description="Course Architecture" 
+              title="Add Course" 
+              description="Curriculum Architecture" 
               highlight 
             />
            <AdminActionCard 
-              onClick={() => router.push('/admin/sessions')} 
+              onClick={() => router.push('/admin/add-session')} 
               icon={<Video />} 
-              title="Masterclasses" 
-              description="Session Ingestion" 
+              title="Add Session" 
+              description="Masterclass Ingestion" 
+              highlight
             />
            <AdminActionCard 
               onClick={() => router.push('/admin/users')} 
