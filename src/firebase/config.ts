@@ -15,7 +15,7 @@ export const firebaseConfig = {
   measurementId: "G-WE6SFMPCKS"
 };
 
-// Singleton initialization for Next.js
+// Singleton initialization for Next.js to prevent duplicate initialization during HMR
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const auth = getAuth(app);
