@@ -144,6 +144,10 @@ export function MobileNav() {
           </Link>
         );
       })}
+      <Link href="/dashboard/chat" className={cn("flex flex-col items-center gap-2 transition-all flex-1 py-1", pathname === '/dashboard/chat' ? "text-primary scale-110" : "text-muted-foreground opacity-60")}>
+        <MessageSquare className="w-6 h-6" />
+        <span className="text-[8px] font-black uppercase tracking-[0.1em]">Chat</span>
+      </Link>
       <Link href={isSuperAdmin ? "/admin" : "/dashboard/profile"} className={cn("flex flex-col items-center gap-2 transition-all flex-1 py-1", (pathname === '/admin' || pathname === '/dashboard/profile') ? "text-primary scale-110" : "text-muted-foreground opacity-60")}>
         {isSuperAdmin ? <ShieldAlert className="w-6 h-6" /> : <User className="w-6 h-6" />}
         <span className="text-[8px] font-black uppercase tracking-[0.1em]">{isSuperAdmin ? 'Axis' : 'Profile'}</span>

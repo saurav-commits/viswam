@@ -77,17 +77,17 @@ export default function AddCourse() {
 
       if (result.success) {
         setProgress(100);
-        toast({ title: "Curriculum Published", description: "Node anchored to Firestore Hub." });
-        setTimeout(() => router.push("/admin/manage?tab=courses"), 800);
+        toast({ title: "Curriculum Published", description: "Redirecting to Axis..." });
+        // Immediate redirection to main Admin panel
+        router.replace("/admin");
       } else {
         throw new Error(result.error);
       }
     } catch (error: any) {
       clearInterval(interval);
+      setLoading(false);
       setProgress(0);
       window.alert("Ingestion Failure: " + error.message);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -104,14 +104,19 @@ export default function AddCourse() {
       </header>
 
       <main className="max-w-2xl mx-auto">
-        <Card className="p-8 md:p-10 border-none rounded-[3rem] bg-card shadow-2xl space-y-8">
+        <Card className="p-8 md:p-10 border-none rounded-[3rem] bg-card shadow-2xl space-y-8 overflow-hidden relative">
           {loading && (
-            <div className="space-y-4 animate-in fade-in zoom-in-95 duration-500">
-               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
-                  <span>Anchoring Logic...</span>
-                  <span>{progress}%</span>
+            <div className="absolute inset-0 z-50 bg-card/90 backdrop-blur-sm flex flex-col items-center justify-center p-12 space-y-6">
+               <div className="w-full space-y-4">
+                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
+                    <span>Anchoring Logic...</span>
+                    <span>{progress}%</span>
+                  </div>
+                  <Progress value={progress} className="h-3 bg-secondary" />
                </div>
-               <Progress value={progress} className="h-3 bg-secondary" />
+               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground animate-pulse text-center">
+                 Transmitting binary nodes to durable hub.<br /> Redirection imminent.
+               </p>
             </div>
           )}
 
@@ -150,7 +155,7 @@ export default function AddCourse() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Nationality (Filtering)</Label>
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Nationality</Label>
                     <Select value={targetCountry} onValueChange={setTargetCountry}>
                        <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
                           <SelectValue placeholder="Select Country" />

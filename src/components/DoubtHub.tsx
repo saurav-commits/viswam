@@ -1,7 +1,7 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
 import { 
   collection, 
@@ -25,7 +25,8 @@ import {
   MoreVertical,
   Flag,
   CircleDashed,
-  BrainCircuit
+  BrainCircuit,
+  UserCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -45,6 +46,7 @@ interface DoubtHubProps {
 export function DoubtHub({ targetId, targetTitle, className }: DoubtHubProps) {
   const { user } = useUser();
   const db = useFirestore();
+  const router = useRouter();
   const { toast } = useToast();
   const [doubtText, setDoubtText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -115,7 +117,7 @@ export function DoubtHub({ targetId, targetTitle, className }: DoubtHubProps) {
 
   return (
     <div className={cn("space-y-8", className)}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
             <BrainCircuit className="w-5 h-5" />
@@ -125,9 +127,18 @@ export function DoubtHub({ targetId, targetTitle, className }: DoubtHubProps) {
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Ask faculty anything</p>
           </div>
         </div>
-        <Badge variant="outline" className="rounded-full font-black text-[9px] px-3 uppercase tracking-tighter">
-          {doubts?.length || 0} Queries Active
-        </Badge>
+        <div className="flex items-center gap-3">
+           <Button 
+            onClick={() => router.push('/dashboard/chat')}
+            variant="outline" 
+            className="rounded-full border-primary/20 text-primary font-black uppercase text-[9px] tracking-widest px-4 h-10 gap-2 hover:bg-primary/5"
+           >
+             <UserCheck className="w-3 h-3" /> CONSULT INSTRUCTOR
+           </Button>
+           <Badge variant="outline" className="rounded-full font-black text-[9px] px-3 h-10 uppercase tracking-tighter flex items-center">
+            {doubts?.length || 0} Queries
+           </Badge>
+        </div>
       </div>
 
       {/* Input Hub */}
