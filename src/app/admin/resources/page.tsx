@@ -22,6 +22,7 @@ import {
   DialogContent, 
   DialogTitle 
 } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
 import { collection, deleteDoc, doc, query, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { uploadFileToCloudinary, validatePDF } from '@/lib/storage';
@@ -37,11 +38,11 @@ export default function ResourceManagementPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [formData, setFormData] = useState({ title: '', category: '', description: '' });
 
-  // 1. Permanent Fetch from 'pdfs' collection
   const pdfsQuery = useMemo(() => db ? query(collection(db, 'pdfs'), orderBy('createdAt', 'desc')) : null, [db]);
   const { data: materials, loading } = useCollection(pdfsQuery);
 
@@ -59,24 +60,20 @@ export default function ResourceManagementPage() {
       return;
     }
     
-    setIsDialogOpen(false);
     setIsSubmitting(true);
-    const { dismiss } = toast({ 
-      title: "Anchoring PDF Node...", 
-      description: "Transmitting binary document to Cloudinary hub." 
-    });
+    setUploadProgress(10);
+    
+    const progressInterval = setInterval(() => {
+      setUploadProgress(prev => (prev < 90 ? prev + 10 : prev));
+    }, 400);
 
     try {
-      // 1. Validation
       validatePDF(selectedFile);
-
-      // 2. Storage
       const secureUrl = await uploadFileToCloudinary(selectedFile, 'materials');
+      setUploadProgress(80);
 
-      // 3. Firestore Anchor
-      const docId = uuidv4();
       const docData = {
-        docId,
+        docId: uuidv4(),
         title: formData.title,
         description: formData.description,
         category: formData.category,
@@ -88,14 +85,20 @@ export default function ResourceManagementPage() {
 
       await addDoc(collection(db, 'pdfs'), docData);
       
-      dismiss();
+      clearInterval(progressInterval);
+      setUploadProgress(100);
       toast({ title: "Note Published", description: "Document successfully anchored to Firestore hub." });
-      setSelectedFile(null);
-      setFormData({ title: '', category: '', description: '' });
+      
+      setTimeout(() => {
+        setIsDialogOpen(false);
+        setFormData({ title: '', category: '', description: '' });
+        setSelectedFile(null);
+        router.push('/admin/manage?tab=resources');
+      }, 800);
     } catch (e: any) {
-      dismiss();
+      clearInterval(progressInterval);
+      setUploadProgress(0);
       toast({ variant: "destructive", title: "Upload Failed", description: e.message });
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -168,10 +171,21 @@ export default function ResourceManagementPage() {
         )}
       </main>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isDialogOpen} onOpenChange={(o) => !isSubmitting && setIsDialogOpen(o)}>
         <DialogContent className="max-w-xl rounded-[3rem] p-10 outline-none border-none shadow-2xl">
           <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter mb-4">New Academic Note</DialogTitle>
-          <div className="space-y-6">
+          
+          {isSubmitting && (
+            <div className="space-y-4 mb-6 animate-in fade-in zoom-in-95 duration-500">
+               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
+                  <span>Anchoring Binary Document...</span>
+                  <span>{uploadProgress}%</span>
+               </div>
+               <Progress value={uploadProgress} className="h-3 bg-secondary" />
+            </div>
+          )}
+
+          <div className={cn("space-y-6", isSubmitting && "opacity-20 pointer-events-none grayscale")}>
             <div 
               onClick={() => !isSubmitting && fileInputRef.current?.click()} 
               className={cn(
@@ -205,7 +219,7 @@ export default function ResourceManagementPage() {
             </div>
 
             <Button onClick={handleSave} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 rounded-full transition-all">
-              {isSubmitting ? <Loader2 className="animate-spin mr-2 w-5 h-5" /> : "PUBLISH TO CLOUD"}
+              PUBLISH TO CLOUD
             </Button>
           </div>
         </DialogContent>

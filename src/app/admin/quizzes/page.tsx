@@ -30,6 +30,7 @@ import {
   DialogDescription
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from '@/components/ui/progress';
 import { collection, query, deleteDoc, doc, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { parseExamContent } from '@/ai/flows/exam-parser-flow';
@@ -44,7 +45,7 @@ export default function AdminQuizManagement() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isAiProcessing, setIsAiProcessing] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [formData, setFormData] = useState({ 
@@ -64,6 +65,14 @@ export default function AdminQuizManagement() {
     );
   }, [quizzes, searchQuery]);
 
+  const startProgress = () => {
+    setUploadProgress(10);
+    const interval = setInterval(() => {
+      setUploadProgress(prev => (prev < 90 ? prev + 15 : prev));
+    }, 400);
+    return interval;
+  };
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && file.type === 'application/pdf') {
@@ -74,18 +83,10 @@ export default function AdminQuizManagement() {
   };
 
   const handleAiForge = async () => {
-    if (!formData.chapterName) {
-      toast({ variant: "destructive", title: "Designation Required", description: "Name the assessment before forging." });
-      return;
-    }
+    if (!formData.chapterName || !selectedFile || !db) return;
 
-    if (!selectedFile) {
-      toast({ variant: "destructive", title: "Document Required", description: "Select a PDF node for AI analysis." });
-      return;
-    }
-
-    setIsAiProcessing(true);
-    const { dismiss } = toast({ title: "Initiating AI Forge...", description: "Analyzing document intel in background." });
+    setIsSubmitting(true);
+    const progressInterval = startProgress();
 
     try {
       const reader = new FileReader();
@@ -100,33 +101,36 @@ export default function AdminQuizManagement() {
       });
 
       if (extracted && extracted.questions?.length > 0) {
-        await addDoc(collection(db!, 'quizzes'), {
+        await addDoc(collection(db, 'quizzes'), {
           chapterName: extracted.chapterName,
           questions: extracted.questions.map((q, i) => ({ ...q, id: String(i + 1) })),
           createdAt: serverTimestamp(),
           source: 'ai_forge'
         });
         
-        dismiss();
-        toast({ title: "Intelligence Anchored", description: `${extracted.questions.length} questions fledged from document.` });
-        setIsDialogOpen(false);
-        resetForm();
+        clearInterval(progressInterval);
+        setUploadProgress(100);
+        toast({ title: "Intelligence Anchored", description: "AI module forged and saved." });
+        
+        setTimeout(() => {
+          setIsDialogOpen(false);
+          router.push('/admin/manage?tab=quizzes');
+        }, 800);
       }
     } catch (e: any) {
-      dismiss();
+      clearInterval(progressInterval);
+      setUploadProgress(0);
       toast({ variant: "destructive", title: "Forge Failed", description: e.message });
-    } finally {
-      setIsAiProcessing(false);
+      setIsSubmitting(false);
     }
   };
 
   const handleSaveQuiz = async () => {
-    if (!formData.chapterName || formData.questions.some(q => !q.text || !q.correctAnswer) || !db) {
-      toast({ variant: "destructive", title: "Incomplete Data", description: "Please complete all question nodes." });
-      return;
-    }
+    if (!formData.chapterName || !db) return;
     
     setIsSubmitting(true);
+    const progressInterval = startProgress();
+
     try {
       await addDoc(collection(db, 'quizzes'), {
         ...formData,
@@ -134,12 +138,18 @@ export default function AdminQuizManagement() {
         source: 'manual'
       });
       
+      clearInterval(progressInterval);
+      setUploadProgress(100);
       toast({ title: "Assessment Anchored", description: "Manual quiz saved successfully." });
-      setIsDialogOpen(false);
-      resetForm();
+      
+      setTimeout(() => {
+        setIsDialogOpen(false);
+        router.push('/admin/manage?tab=quizzes');
+      }, 800);
     } catch (e: any) {
+      clearInterval(progressInterval);
+      setUploadProgress(0);
       toast({ variant: "destructive", title: "Upload Failed", description: e.message });
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -147,6 +157,8 @@ export default function AdminQuizManagement() {
   const resetForm = () => {
     setFormData({ chapterName: '', questions: [{ id: '1', text: '', options: ['', '', '', ''], correctAnswer: '', explanation: '', type: 'mcq' }] });
     setSelectedFile(null);
+    setUploadProgress(0);
+    setIsSubmitting(false);
   };
 
   const updateQuestion = (index: number, field: string, value: any) => {
@@ -178,7 +190,7 @@ export default function AdminQuizManagement() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
             <Input placeholder="Search quizzes..." className="h-12 pl-11 bg-secondary border-none rounded-2xl font-bold" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
-          <Button onClick={() => setIsDialogOpen(true)} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-xl shadow-primary/20 hover:scale-105 transition-all">
+          <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} className="h-12 rounded-full bg-primary text-white font-black px-6 shadow-xl shadow-primary/20 hover:scale-105 transition-all">
             <Plus className="mr-2 w-5 h-5" /> CREATE ASSESSMENT
           </Button>
         </div>
@@ -228,88 +240,100 @@ export default function AdminQuizManagement() {
         )}
       </main>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isDialogOpen} onOpenChange={(o) => !isSubmitting && setIsDialogOpen(o)}>
         <DialogContent className="max-w-4xl rounded-[3rem] p-10 outline-none gap-8 shadow-2xl overflow-y-auto max-h-[90vh]">
           <div className="space-y-2">
             <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Forge Assessment Node</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Select your ingestion method</DialogDescription>
           </div>
-          
-          <Tabs defaultValue="ai" className="space-y-8">
-            <TabsList className="bg-secondary p-1 rounded-2xl w-full grid grid-cols-2">
-              <TabsTrigger value="ai" className="rounded-xl font-bold uppercase text-[10px] tracking-widest gap-2">
-                <Sparkles className="w-3.5 h-3.5" /> AI Intel Forge
-              </TabsTrigger>
-              <TabsTrigger value="manual" className="rounded-xl font-bold uppercase text-[10px] tracking-widest gap-2">
-                <Save className="w-3.5 h-3.5" /> Manual Entry
-              </TabsTrigger>
-            </TabsList>
 
-            <TabsContent value="ai" className="space-y-6 mt-0">
-               <div className="space-y-4">
-                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assessment Name</Label>
-                    <Input placeholder="e.g. Chapter 4 Intel Module" value={formData.chapterName} onChange={(e) => setFormData({...formData, chapterName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
-                 </div>
-                 
-                 <div onClick={() => fileInputRef.current?.click()} className={cn("h-40 border-2 border-dashed rounded-[2rem] flex flex-col items-center justify-center gap-3 cursor-pointer transition-all", selectedFile ? "bg-green-500/5 border-green-500/30" : "bg-secondary border-border hover:border-primary/40")}>
-                    <input type="file" ref={fileInputRef} className="hidden" accept="application/pdf" onChange={handleFileSelect} />
-                    {selectedFile ? (
-                      <div className="text-center">
-                        <Check className="w-8 h-8 text-green-500 mx-auto mb-1" />
-                        <p className="text-[10px] font-black uppercase text-green-600 truncate max-w-[200px]">{selectedFile.name}</p>
-                      </div>
-                    ) : (
-                      <>
-                        <FileUp className="w-8 h-8 text-muted-foreground" />
-                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select Intel PDF Document</p>
-                      </>
-                    )}
-                 </div>
+          {isSubmitting && (
+            <div className="space-y-4 animate-in fade-in zoom-in-95 duration-500">
+               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
+                  <span>Anchoring Logic Node...</span>
+                  <span>{uploadProgress}%</span>
                </div>
+               <Progress value={uploadProgress} className="h-3 bg-secondary" />
+            </div>
+          )}
+          
+          <div className={cn("space-y-8", isSubmitting && "opacity-20 pointer-events-none grayscale")}>
+            <Tabs defaultValue="ai" className="space-y-8">
+              <TabsList className="bg-secondary p-1 rounded-2xl w-full grid grid-cols-2">
+                <TabsTrigger value="ai" className="rounded-xl font-bold uppercase text-[10px] tracking-widest gap-2">
+                  <Sparkles className="w-3.5 h-3.5" /> AI Intel Forge
+                </TabsTrigger>
+                <TabsTrigger value="manual" className="rounded-xl font-bold uppercase text-[10px] tracking-widest gap-2">
+                  <Save className="w-3.5 h-3.5" /> Manual Entry
+                </TabsTrigger>
+              </TabsList>
 
-               <Button onClick={handleAiForge} disabled={isAiProcessing} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl rounded-full transition-all">
-                 {isAiProcessing ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Sparkles className="w-5 h-5 mr-2" />}
-                 {isAiProcessing ? 'FORGING INTEL NODE...' : 'START AI EXTRACTION'}
-               </Button>
-            </TabsContent>
+              <TabsContent value="ai" className="space-y-6 mt-0">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assessment Name</Label>
+                      <Input placeholder="e.g. Chapter 4 Intel Module" value={formData.chapterName} onChange={(e) => setFormData({...formData, chapterName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                  </div>
+                  
+                  <div onClick={() => fileInputRef.current?.click()} className={cn("h-40 border-2 border-dashed rounded-[2rem] flex flex-col items-center justify-center gap-3 cursor-pointer transition-all", selectedFile ? "bg-green-500/5 border-green-500/30" : "bg-secondary border-border hover:border-primary/40")}>
+                      <input type="file" ref={fileInputRef} className="hidden" accept="application/pdf" onChange={handleFileSelect} />
+                      {selectedFile ? (
+                        <div className="text-center">
+                          <Check className="w-8 h-8 text-green-500 mx-auto mb-1" />
+                          <p className="text-[10px] font-black uppercase text-green-600 truncate max-w-[200px]">{selectedFile.name}</p>
+                        </div>
+                      ) : (
+                        <>
+                          <FileUp className="w-8 h-8 text-muted-foreground" />
+                          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Select Intel PDF Document</p>
+                        </>
+                      )}
+                  </div>
+                </div>
 
-            <TabsContent value="manual" className="space-y-8 mt-0">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Chapter Name</Label>
-                <Input placeholder="e.g. Modern Physics NEET" value={formData.chapterName} onChange={(e) => setFormData({...formData, chapterName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
-              </div>
-
-              <div className="space-y-6">
-                {formData.questions.map((q, qIdx) => (
-                  <Card key={qIdx} className="p-8 rounded-[2rem] bg-secondary/50 border-none space-y-6">
-                    <div className="flex items-center justify-between">
-                       <span className="text-[10px] font-black uppercase text-primary">Question #{qIdx + 1}</span>
-                       <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => {
-                          const newQ = formData.questions.filter((_, i) => i !== qIdx);
-                          setFormData({...formData, questions: newQ});
-                       }}><X className="w-4 h-4" /></Button>
-                    </div>
-                    <Input value={q.text} placeholder="Question text" onChange={(e) => updateQuestion(qIdx, 'text', e.target.value)} className="bg-background border-none rounded-xl font-bold" />
-                    <div className="grid grid-cols-2 gap-4">
-                      {q.options.map((opt, oIdx) => (
-                        <Input key={oIdx} value={opt} placeholder={`Option ${oIdx+1}`} onChange={(e) => updateOption(qIdx, oIdx, e.target.value)} className="bg-background border-none rounded-xl text-sm" />
-                      ))}
-                    </div>
-                    <Input value={q.correctAnswer} placeholder="Correct Answer" onChange={(e) => updateQuestion(qIdx, 'correctAnswer', e.target.value)} className="bg-background border-none rounded-xl font-bold text-primary" />
-                  </Card>
-                ))}
-                <Button variant="outline" onClick={() => setFormData({...formData, questions: [...formData.questions, { id: String(formData.questions.length+1), text: '', options: ['', '', '', ''], correctAnswer: '', explanation: '', type: 'mcq' }]})} className="w-full h-14 rounded-2xl border-dashed border-2 font-black uppercase text-[10px] tracking-widest">
-                  <PlusCircle className="w-4 h-4 mr-2" /> ADD QUESTION NODE
+                <Button onClick={handleAiForge} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl rounded-full transition-all">
+                  <Sparkles className="w-5 h-5 mr-2" />
+                  START AI EXTRACTION
                 </Button>
-              </div>
+              </TabsContent>
 
-              <Button onClick={handleSaveQuiz} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl rounded-full transition-all">
-                {isSubmitting ? <Loader2 className="animate-spin mr-2 w-5 h-5" /> : <Save className="mr-2 w-5 h-5" />}
-                ANCHOR QUIZ HUB
-              </Button>
-            </TabsContent>
-          </Tabs>
+              <TabsContent value="manual" className="space-y-8 mt-0">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Chapter Name</Label>
+                  <Input placeholder="e.g. Modern Physics NEET" value={formData.chapterName} onChange={(e) => setFormData({...formData, chapterName: e.target.value})} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                </div>
+
+                <div className="space-y-6">
+                  {formData.questions.map((q, qIdx) => (
+                    <Card key={qIdx} className="p-8 rounded-[2rem] bg-secondary/50 border-none space-y-6">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-black uppercase text-primary">Question #{qIdx + 1}</span>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => {
+                            const newQ = formData.questions.filter((_, i) => i !== qIdx);
+                            setFormData({...formData, questions: newQ});
+                        }}><X className="w-4 h-4" /></Button>
+                      </div>
+                      <Input value={q.text} placeholder="Question text" onChange={(e) => updateQuestion(qIdx, 'text', e.target.value)} className="bg-background border-none rounded-xl font-bold" />
+                      <div className="grid grid-cols-2 gap-4">
+                        {q.options.map((opt, oIdx) => (
+                          <Input key={oIdx} value={opt} placeholder={`Option ${oIdx+1}`} onChange={(e) => updateOption(qIdx, oIdx, e.target.value)} className="bg-background border-none rounded-xl text-sm" />
+                        ))}
+                      </div>
+                      <Input value={q.correctAnswer} placeholder="Correct Answer" onChange={(e) => updateQuestion(qIdx, 'correctAnswer', e.target.value)} className="bg-background border-none rounded-xl font-bold text-primary" />
+                    </Card>
+                  ))}
+                  <Button variant="outline" onClick={() => setFormData({...formData, questions: [...formData.questions, { id: String(formData.questions.length+1), text: '', options: ['', '', '', ''], correctAnswer: '', explanation: '', type: 'mcq' }]})} className="w-full h-14 rounded-2xl border-dashed border-2 font-black uppercase text-[10px] tracking-widest">
+                    <PlusCircle className="w-4 h-4 mr-2" /> ADD QUESTION NODE
+                  </Button>
+                </div>
+
+                <Button onClick={handleSaveQuiz} disabled={isSubmitting} className="w-full h-16 bg-primary text-white font-black uppercase tracking-widest shadow-xl rounded-full transition-all">
+                  <Save className="mr-2 w-5 h-5" />
+                  ANCHOR QUIZ HUB
+                </Button>
+              </TabsContent>
+            </Tabs>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
