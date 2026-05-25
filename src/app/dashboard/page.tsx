@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useEffect, useState, Suspense } from 'react';
@@ -42,9 +43,10 @@ function DashboardContent() {
   const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
   const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
-  // REGIONAL FILTERING LOGIC
+  // REGIONAL FILTERING LOGIC - Durable fallback included
   const userNationality = (profile as any)?.nationality || 'Global';
 
+  // Ensure regional nodes are fetched, always including 'Global' as a durable anchor
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
     return query(
@@ -83,7 +85,8 @@ function DashboardContent() {
         router.replace('/auth');
         return;
       }
-      if (!userData.onboardingCompleted && !isPreview) {
+      // Only redirect if onboarding is strictly false, ensuring persistence across app refreshes
+      if (userData.onboardingCompleted === false && !isPreview) {
         router.replace('/auth/setup');
         return;
       }
@@ -130,7 +133,7 @@ function DashboardContent() {
                 </div>
                 <div className="space-y-0.5">
                   <h2 className="text-xl md:text-2xl font-black text-white italic uppercase tracking-tight">Superuser Logic Node</h2>
-                  <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Access control is restricted to emr09147</p>
+                  <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Authorized Cloud Hub Active</p>
                 </div>
               </div>
               <Button asChild size="lg" className="w-full md:w-auto h-14 md:h-16 px-10 rounded-2xl bg-white text-slate-900 hover:bg-primary hover:text-white font-black uppercase tracking-widest text-[10px] transition-all shadow-xl group/btn">
@@ -226,7 +229,7 @@ function DashboardContent() {
                    [1,2,3].map(i => <Skeleton className="h-40 rounded-[2.5rem] md:rounded-[3.5rem]" key={i} />)
                 ) : !courses || courses.length === 0 ? (
                   <div className="p-8 text-center opacity-20 border-2 border-dashed border-border rounded-3xl">
-                     <p className="text-xs font-bold uppercase">No tracks for {userNationality}</p>
+                     <p className="text-xs font-bold uppercase">No tracks discovered</p>
                   </div>
                 ) : courses?.map((course: any, idx) => (
                   <Card 
