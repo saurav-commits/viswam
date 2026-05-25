@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { TopNav } from '@/components/Navigation';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc, where } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,7 +18,7 @@ import {
   Calendar,
   MonitorPlay,
   Filter,
-  FileVideo,
+  Globe,
   ChevronRight,
   CheckCircle2,
   Bookmark
@@ -29,6 +28,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { countries } from '@/lib/countries';
 
 export default function SessionsLibrary() {
   const { user, loading: authLoading } = useUser();
@@ -37,6 +37,7 @@ export default function SessionsLibrary() {
   
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState<string | 'all'>('all');
+  const [activeCountry, setActiveCountry] = useState<string>('Auto');
 
   const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
   const { data: profile } = useDoc(profileRef);
@@ -47,11 +48,20 @@ export default function SessionsLibrary() {
     }
   }, [user, authLoading, router]);
 
-  // DURABLE REAL-TIME FETCH FROM FIRESTORE HUB
+  const finalCountry = useMemo(() => {
+    if (activeCountry === 'Auto') return (profile as any)?.nationality || 'Global';
+    return activeCountry;
+  }, [activeCountry, profile]);
+
   const sessionsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'sessions'), orderBy('createdAt', 'desc'), limit(100));
-  }, [db]);
+    return query(
+      collection(db, 'sessions'), 
+      where('targetCountry', 'in', [finalCountry, 'Global']),
+      orderBy('createdAt', 'desc'), 
+      limit(100)
+    );
+  }, [db, finalCountry]);
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
@@ -82,7 +92,6 @@ export default function SessionsLibrary() {
 
   const liveSessions = useMemo(() => filteredSessions.filter((s: any) => s.status === 'live'), [filteredSessions]);
   const recordedSessions = useMemo(() => filteredSessions.filter((s: any) => s.status === 'recorded' || s.type === 'mp4'), [filteredSessions]);
-  const upcomingSessions = useMemo(() => filteredSessions.filter((s: any) => s.status === 'upcoming'), [filteredSessions]);
 
   if (authLoading) {
     return (
@@ -103,12 +112,23 @@ export default function SessionsLibrary() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-10">
           <div className="space-y-4">
             <h1 className="text-5xl md:text-7xl font-black text-foreground tracking-tighter leading-none italic uppercase">Master Classes</h1>
-            <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-2xl opacity-80 leading-relaxed">
-              Proprietary lectures from India's Viswam Physics faculty. High-integrity academic nodes.
+            <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-2">
+              <Globe className="w-4 h-4 text-primary" /> Regional Sync: {finalCountry}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
-            <div className="relative flex-1 lg:w-[400px] group">
+             <div className="w-full sm:w-48">
+                <select 
+                  className="h-20 w-full px-6 bg-secondary/60 border-none rounded-2xl text-[10px] font-black uppercase tracking-widest appearance-none cursor-pointer"
+                  value={activeCountry}
+                  onChange={(e) => setActiveCountry(e.target.value)}
+                >
+                   <option value="Auto">Sync Identity</option>
+                   <option value="Global">Global Axis</option>
+                   {countries.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                </select>
+             </div>
+            <div className="relative flex-1 lg:w-[350px] group">
               <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input 
                 placeholder="Search concepts..." 
@@ -116,19 +136,6 @@ export default function SessionsLibrary() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
-            </div>
-            <div className="relative">
-               <select 
-                 className="h-20 px-8 bg-secondary/60 border-none rounded-[2rem] text-sm font-black uppercase tracking-widest appearance-none cursor-pointer hover:bg-secondary transition-all pr-14 outline-none"
-                 value={selectedCourseId}
-                 onChange={(e) => setSelectedCourseId(e.target.value)}
-               >
-                 <option value="all">Global Hub</option>
-                 {courses?.map((c: any) => (
-                   <option key={c.id} value={c.id}>{c.title}</option>
-                 ))}
-               </select>
-               <Filter className="absolute right-6 top-1/2 -translate-y-1/2 w-5 h-5 text-primary pointer-events-none" />
             </div>
           </div>
         </div>
@@ -149,13 +156,13 @@ export default function SessionsLibrary() {
           ) : (
             <div className="outline-none">
               <TabsContent value="all" className="mt-0">
-                <SessionGrid sessions={filteredSessions} />
+                <SessionGrid sessions={filteredSessions} country={finalCountry} />
               </TabsContent>
               <TabsContent value="live" className="mt-0">
-                <SessionGrid sessions={liveSessions} emptyMessage="No nodes are currently transmitting live data." />
+                <SessionGrid sessions={liveSessions} country={finalCountry} emptyMessage="No nodes are currently transmitting live data for this region." />
               </TabsContent>
               <TabsContent value="recorded" className="mt-0">
-                <SessionGrid sessions={recordedSessions} emptyMessage="Your permanent cloud archive is empty for this filter." />
+                <SessionGrid sessions={recordedSessions} country={finalCountry} emptyMessage="No archived nodes found for this region sync." />
               </TabsContent>
             </div>
           )}
@@ -165,7 +172,7 @@ export default function SessionsLibrary() {
   );
 }
 
-function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }: { sessions: any[], emptyMessage?: string }) {
+function SessionGrid({ sessions, country, emptyMessage = "No academic nodes detected." }: { sessions: any[], country: string, emptyMessage?: string }) {
   if (sessions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-48 text-center space-y-8 animate-in fade-in duration-700">
@@ -173,7 +180,7 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
           <MonitorPlay className="w-12 h-12 text-muted-foreground opacity-30" />
         </div>
         <div className="space-y-2">
-          <p className="text-3xl font-black italic uppercase tracking-tighter">Connection Empty</p>
+          <p className="text-3xl font-black italic uppercase tracking-tighter">Region sync: {country}</p>
           <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs max-w-xs mx-auto leading-relaxed">{emptyMessage}</p>
         </div>
       </div>
@@ -210,12 +217,9 @@ function SessionGrid({ sessions, emptyMessage = "No academic nodes detected." }:
                         <span className="text-[10px] font-black text-white uppercase tracking-tighter">Live</span>
                       </div>
                     )}
-                    {(session.type === 'mp4' || session.type === 'youtube') && (
-                      <div className="flex items-center gap-2 bg-slate-900/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-900" />
-                        <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest">Masterclass</span>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-2 bg-slate-900/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
+                      <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest">{session.targetCountry || 'Global'}</span>
+                    </div>
                   </div>
 
                   <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

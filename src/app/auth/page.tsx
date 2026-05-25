@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -12,8 +11,7 @@ import {
   Mail, 
   Lock, 
   UserPlus, 
-  LogIn, 
-  Chrome,
+  LogIn
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useFirestore, useUser } from '@/firebase';
@@ -22,8 +20,6 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   updateProfile,
-  GoogleAuthProvider,
-  signInWithPopup,
   User as FirebaseUser
 } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -50,7 +46,6 @@ export default function AuthPage() {
     
     const finalName = sanitizeInput(name || user.displayName || 'Student');
 
-    // Use setDoc with merge to avoid an extra getDoc call, speeding up the redirect.
     await setDoc(userRef, {
       uid: user.uid,
       email: user.email?.toLowerCase() || '',
@@ -58,21 +53,6 @@ export default function AuthPage() {
       lastLoginAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     }, { merge: true });
-  };
-
-  const handleGoogleSignIn = async () => {
-    if (!auth || !db) return;
-    
-    setIsLoading(true);
-    const provider = new GoogleAuthProvider();
-    try {
-      const result = await signInWithPopup(auth, provider);
-      await syncUserProfile(result.user);
-      router.replace('/dashboard');
-    } catch (error: any) {
-      toast({ variant: "destructive", title: "Sign In Failed", description: error.message });
-      setIsLoading(false);
-    }
   };
 
   const handleAuth = async (e: React.FormEvent) => {
@@ -146,17 +126,6 @@ export default function AuthPage() {
         </div>
 
         <div className="space-y-4 md:space-y-6">
-          <Button onClick={handleGoogleSignIn} disabled={isLoading} variant="outline" className="w-full h-12 md:h-14 rounded-xl md:rounded-2xl border-border bg-card text-foreground hover:bg-accent font-bold flex items-center justify-center gap-3 transition-all shadow-sm">
-            <Chrome className="w-4 h-4 md:w-5 md:h-5 text-primary" />
-            Continue with Google
-          </Button>
-
-          <div className="relative py-1 flex items-center">
-            <div className="flex-grow border-t border-border"></div>
-            <span className="flex-shrink mx-4 text-[9px] md:text-[10px] text-muted-foreground font-black uppercase tracking-widest">or direct entry</span>
-            <div className="flex-grow border-t border-border"></div>
-          </div>
-
           <form onSubmit={handleAuth} className="space-y-4 md:space-y-6">
             <div className="space-y-3 md:space-y-4">
               {authMode === 'signup' && (
@@ -164,7 +133,7 @@ export default function AuthPage() {
                   <Label className="text-muted-foreground font-black uppercase text-[9px] tracking-[0.3em] ml-1">Full Name</Label>
                   <Input 
                     placeholder="Enter your name" 
-                    className="h-12 md:h-14 bg-secondary/50 border-none rounded-xl md:rounded-2xl text-base md:text-lg focus:border-primary/50 transition-all font-bold"
+                    className="h-14 bg-secondary/50 border-none rounded-xl md:rounded-2xl text-lg focus:border-primary/50 transition-all font-bold"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     required={authMode === 'signup'}
@@ -177,7 +146,7 @@ export default function AuthPage() {
                 <Input 
                   type="email"
                   placeholder="name@example.com" 
-                  className="h-12 md:h-14 bg-secondary/50 border-none rounded-xl md:rounded-2xl text-base md:text-lg focus:border-primary/50 transition-all font-bold"
+                  className="h-14 bg-secondary/50 border-none rounded-xl md:rounded-2xl text-lg focus:border-primary/50 transition-all font-bold"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -195,7 +164,7 @@ export default function AuthPage() {
                   <Input 
                     type="password"
                     placeholder="••••••••" 
-                    className="h-12 md:h-14 bg-secondary/50 border-none rounded-xl md:rounded-2xl text-base md:text-lg focus:border-primary/50 transition-all font-bold"
+                    className="h-14 bg-secondary/50 border-none rounded-xl md:rounded-2xl text-lg focus:border-primary/50 transition-all font-bold"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required={authMode !== 'forgot'}
@@ -204,7 +173,7 @@ export default function AuthPage() {
               )}
             </div>
 
-            <Button type="submit" className="w-full h-12 md:h-14 rounded-xl md:rounded-2xl bg-primary text-white font-black uppercase tracking-widest text-sm shadow-xl shadow-primary/20 hover:scale-[1.01] active:scale-[0.98] transition-all" disabled={isLoading}>
+            <Button type="submit" className="w-full h-16 rounded-xl md:rounded-2xl bg-primary text-white font-black uppercase tracking-widest text-sm shadow-xl shadow-primary/20 hover:scale-[1.01] active:scale-[0.98] transition-all" disabled={isLoading}>
               {isLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : authMode === 'login' ? 'ESTABLISH LINK' : authMode === 'signup' ? 'ANCHOR IDENTITY' : 'SEND RESET NODE'}
             </Button>
           </form>

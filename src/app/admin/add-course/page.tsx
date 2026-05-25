@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef } from "react";
@@ -10,8 +9,7 @@ import {
   Loader2, 
   BookOpen, 
   Camera, 
-  User, 
-  DollarSign, 
+  Globe, 
   Check, 
   Sparkles 
 } from "lucide-react";
@@ -21,8 +19,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { countries } from "@/lib/countries";
 
 export default function AddCourse() {
   const router = useRouter();
@@ -35,6 +41,7 @@ export default function AddCourse() {
   const [genre, setGenre] = useState("Physics");
   const [teacher, setTeacher] = useState("");
   const [price, setPrice] = useState("2500");
+  const [targetCountry, setTargetCountry] = useState("Global");
   
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -48,24 +55,22 @@ export default function AddCourse() {
     setLoading(true);
     setProgress(10);
 
-    // Speed-tuned progress interval (guaranteed < 10s)
     const interval = setInterval(() => {
       setProgress(prev => (prev < 90 ? prev + 15 : prev));
     }, 400);
 
     try {
-      // 1. Synchronize Cover Art to Cloudinary
       const thumbnailUrl = await uploadFileToCloudinary(selectedThumb, 'courses/thumbnails');
       setProgress(70);
 
-      // 2. Anchor Track to Firestore
       const result = await uploadCourse({
         title,
         description,
         thumbnail: thumbnailUrl,
         teacher: teacher || "Academy Faculty",
         price: price.startsWith('₹') ? price : `₹${price}`,
-        genre
+        genre,
+        targetCountry
       });
 
       clearInterval(interval);
@@ -143,18 +148,35 @@ export default function AddCourse() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Genre</Label>
-                    <Input value={genre} onChange={(e) => setGenre(e.target.value)} className="h-14 bg-secondary border-none rounded-2xl font-bold" />
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Nationality (Filtering)</Label>
+                    <Select value={targetCountry} onValueChange={setTargetCountry}>
+                       <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
+                          <SelectValue placeholder="Select Country" />
+                       </SelectTrigger>
+                       <SelectContent className="max-h-80 rounded-2xl">
+                          <SelectItem value="Global" className="font-bold">Global Context</SelectItem>
+                          {countries.map(c => (
+                            <SelectItem key={c.name} value={c.name} className="font-bold">{c.emoji} {c.name}</SelectItem>
+                          ))}
+                       </SelectContent>
+                    </Select>
                  </div>
                  <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Faculty</Label>
-                    <Input value={teacher} onChange={(e) => setTeacher(e.target.value)} placeholder="Instructor Name" className="h-14 bg-secondary border-none rounded-2xl font-bold" />
+                    <Input value={teacher} onChange={(e) => setTeacher(e.target.value)} placeholder="Instructor Name" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Genre</Label>
+                    <Input value={genre} onChange={(e) => setGenre(e.target.value)} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                  </div>
                  <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Price (INR)</Label>
-                    <Input value={price} onChange={(e) => setPrice(e.target.value)} type="number" className="h-14 bg-secondary border-none rounded-2xl font-bold" />
+                    <Input value={price} onChange={(e) => setPrice(e.target.value)} type="number" className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
                  </div>
               </div>
 

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -89,6 +88,15 @@ export default function BatchManagementPage() {
     );
   }, [batches, searchQuery]);
 
+  const generateBatchCode = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 8; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  };
+
   const handleOpenAdd = () => {
     setEditingBatch(null);
     setFormData({
@@ -118,7 +126,6 @@ export default function BatchManagementPage() {
   const handleSave = async () => {
     if (!db || !formData.name || !formData.courseId) return;
     
-    // INSTANT FEEDBACK: Close modal and show processing toast
     setIsNotifyOpen(false);
     const { dismiss } = toast({ title: "Synchronizing...", description: "Updating batch logic in background hub." });
 
@@ -127,7 +134,8 @@ export default function BatchManagementPage() {
       ...formData,
       courseTitle: selectedCourse?.courseName || 'Physics Module',
       studentCount: editingBatch ? editingBatch.studentCount : 0,
-      createdAt: editingBatch ? editingBatch.createdAt : new Date().toISOString()
+      createdAt: editingBatch ? editingBatch.createdAt : new Date().toISOString(),
+      code: editingBatch ? editingBatch.code : generateBatchCode()
     };
 
     try {
@@ -205,13 +213,16 @@ export default function BatchManagementPage() {
                     <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center">
                       <Users className="w-7 h-7 text-primary" />
                     </div>
-                    <span className={cn(
-                      "text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full",
-                      batch.status === 'active' ? "bg-green-500/10 text-green-600" : 
-                      batch.status === 'upcoming' ? "bg-amber-500/10 text-amber-600" : "bg-slate-500/10 text-slate-600"
-                    )}>
-                      {batch.status}
-                    </span>
+                    <div className="flex flex-col items-end gap-2">
+                       <span className="bg-slate-900 text-white text-[9px] font-black uppercase px-3 py-1 rounded-full">CODE: {batch.code}</span>
+                       <span className={cn(
+                        "text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full",
+                        batch.status === 'active' ? "bg-green-500/10 text-green-600" : 
+                        batch.status === 'upcoming' ? "bg-amber-500/10 text-amber-600" : "bg-slate-500/10 text-slate-600"
+                      )}>
+                        {batch.status}
+                      </span>
+                    </div>
                   </div>
 
                   <div>
@@ -272,7 +283,7 @@ export default function BatchManagementPage() {
           
           <div className="space-y-6">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Batch Name</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Batch Name (Academic Year)</Label>
               <Input 
                 placeholder="e.g. Physics Pro NEET-24"
                 className="h-14 bg-secondary border-none rounded-2xl font-bold px-6"
@@ -316,19 +327,14 @@ export default function BatchManagementPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Current Status</Label>
-              <Select value={formData.status} onValueChange={(v: any) => setFormData({...formData, status: v})}>
-                <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border rounded-2xl">
-                  <SelectItem value="active" className="font-bold">Active</SelectItem>
-                  <SelectItem value="upcoming" className="font-bold">Upcoming</SelectItem>
-                  <SelectItem value="completed" className="font-bold">Completed</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {!editingBatch && (
+              <div className="p-4 bg-primary/5 border border-primary/10 rounded-2xl flex items-center gap-3">
+                 <Check className="w-4 h-4 text-primary" />
+                 <p className="text-[9px] font-bold text-primary uppercase leading-relaxed">
+                   Forging this node will automatically generate a unique enrollment code for students.
+                 </p>
+              </div>
+            )}
           </div>
 
           <Button 
@@ -337,7 +343,7 @@ export default function BatchManagementPage() {
             className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-102"
           >
             {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5 mr-2" />}
-            {editingBatch ? 'UPDATE BATCH' : 'CREATE BATCH'}
+            {editingBatch ? 'UPDATE BATCH' : 'CREATE BATCH HUB'}
           </Button>
         </DialogContent>
       </Dialog>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -11,7 +10,8 @@ import {
   Link2, 
   Sparkles, 
   Radio,
-  MonitorPlay
+  MonitorPlay,
+  Globe
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,8 +20,16 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { countries } from "@/lib/countries";
 
 export default function AddSession() {
   const router = useRouter();
@@ -32,6 +40,7 @@ export default function AddSession() {
   const [description, setDescription] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [instructorName, setInstructorName] = useState("");
+  const [targetCountry, setTargetCountry] = useState("Global");
   
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -58,7 +67,8 @@ export default function AddSession() {
         courseId: "general",
         instructorName: instructorName || "Academy Faculty",
         status: activeTab === 'live' ? 'live' : 'recorded',
-        category: activeTab === 'live' ? 'Live Stream' : 'Masterclass'
+        category: activeTab === 'live' ? 'Live Stream' : 'Masterclass',
+        targetCountry
       });
 
       clearInterval(interval);
@@ -118,6 +128,21 @@ export default function AddSession() {
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Session Title</Label>
                   <Input placeholder="e.g. Quantum Electrodynamics" value={title} onChange={(e) => setTitle(e.target.value)} className="h-14 bg-secondary border-none rounded-2xl font-bold px-6" />
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Nationality Context</Label>
+                  <Select value={targetCountry} onValueChange={setTargetCountry}>
+                    <SelectTrigger className="h-14 bg-secondary border-none rounded-2xl font-bold px-6">
+                      <SelectValue placeholder="Select Country" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-80 rounded-2xl">
+                      <SelectItem value="Global" className="font-bold">Global Context</SelectItem>
+                      {countries.map(c => (
+                        <SelectItem key={c.name} value={c.name} className="font-bold">{c.emoji} {c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {activeTab === 'youtube' ? (

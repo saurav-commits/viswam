@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState } from 'react';
@@ -59,7 +58,8 @@ export default function BatchDiscoveryHub() {
     
     setIsJoining(true);
     try {
-      const q = query(collection(db, 'batches'), where('name', '==', batchCode.trim()));
+      // 1. Check for batch existence by unique code
+      const q = query(collection(db, 'batches'), where('code', '==', batchCode.trim().toUpperCase()));
       const snap = await getDocs(q);
       
       if (snap.empty) {
@@ -68,13 +68,22 @@ export default function BatchDiscoveryHub() {
       }
 
       const batchDoc = snap.docs[0];
+      const batchId = batchDoc.id;
+
+      // 2. Synchronize user profile with batch node
       await updateDoc(doc(db, 'users', user.uid), {
-        enrolledBatches: arrayUnion(batchDoc.id)
+        enrolledBatches: arrayUnion(batchId)
+      });
+
+      // 3. Increment batch occupant logic
+      await updateDoc(doc(db, 'batches', batchId), {
+        studentCount: (batchDoc.data().studentCount || 0) + 1
       });
 
       toast({ title: "Sync Successful", description: `You have joined ${batchDoc.data().name}.` });
       setIsJoinOpen(false);
       setBatchCode('');
+      router.push(`/dashboard/batches/${batchId}`);
     } catch (e: any) {
       toast({ variant: "destructive", title: "Sync Failed", description: e.message });
     } finally {
@@ -91,7 +100,7 @@ export default function BatchDiscoveryHub() {
           <div className="space-y-4">
             <h1 className="text-5xl md:text-7xl font-black text-foreground tracking-tighter leading-none italic uppercase">Study Groups</h1>
             <p className="text-muted-foreground text-lg md:text-xl font-medium max-w-2xl opacity-80 leading-relaxed">
-              Find and synchronize with your specialized academic module groups.
+              Find and synchronize with your specialized academic module groups using system batch codes.
             </p>
           </div>
           
@@ -157,8 +166,8 @@ export default function BatchDiscoveryHub() {
                         <p className="text-xs font-black text-slate-900 uppercase">{batch.schedule}</p>
                      </div>
                      <div className="space-y-1">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-900/40">Timing</p>
-                        <p className="text-xs font-black text-slate-900 uppercase">{batch.timing}</p>
+                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-900/40">Occupants</p>
+                        <p className="text-xs font-black text-slate-900 uppercase">{batch.studentCount || 0} Students</p>
                      </div>
                   </div>
 
@@ -178,8 +187,8 @@ export default function BatchDiscoveryHub() {
           <DialogContent className="max-w-[400px] rounded-[2rem] p-6 outline-none gap-6 shadow-2xl border-none">
             <div className="flex justify-between items-start">
                <div className="space-y-1">
-                  <DialogTitle className="text-xl font-bold tracking-tight">Join a Batch</DialogTitle>
-                  <p className="text-xs text-muted-foreground font-medium">Enter the code provided by your instructor</p>
+                  <DialogTitle className="text-xl font-bold tracking-tight">Join Academy Batch</DialogTitle>
+                  <p className="text-xs text-muted-foreground font-medium">Enter your specialized 8-digit code</p>
                </div>
                <DialogClose className="p-2 hover:bg-secondary rounded-lg transition-colors">
                   <X className="w-4 h-4 text-muted-foreground" />
@@ -188,36 +197,29 @@ export default function BatchDiscoveryHub() {
 
             <div className="bg-secondary/30 rounded-2xl p-8 flex flex-col items-center justify-center gap-4 text-center">
                <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-white shadow-lg">
-                  <Users className="w-6 h-6" />
+                  <GraduationCap className="w-6 h-6" />
                </div>
-               <p className="text-sm font-medium text-muted-foreground">Enter your batch code below to join your class</p>
+               <p className="text-sm font-medium text-muted-foreground">Submit the batch code assigned to you by faculty</p>
             </div>
 
             <div className="space-y-4">
                <div className="space-y-2">
                   <label className="text-[11px] font-semibold text-muted-foreground ml-1">Batch Code</label>
                   <Input 
-                    placeholder="e.g. JEE-BATCH-2026"
-                    className="h-12 bg-secondary/50 border-none rounded-xl font-medium"
+                    placeholder="e.g. AB12XY78"
+                    className="h-14 bg-secondary/50 border-none rounded-xl font-black text-center text-xl tracking-[0.2em] uppercase"
                     value={batchCode}
-                    onChange={(e) => setBatchCode(e.target.value)}
+                    onChange={(e) => setBatchCode(e.target.value.toUpperCase())}
                   />
-               </div>
-
-               <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 flex gap-3 items-start">
-                  <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <p className="text-[10px] text-primary/80 font-semibold leading-relaxed">
-                    Ask your instructor for the batch code. It is usually shared at the beginning of the course.
-                  </p>
                </div>
 
                <div className="flex flex-col gap-2 pt-2">
                   <Button 
                     onClick={handleJoinBatch}
-                    disabled={isJoining || !batchCode.trim()}
-                    className="h-12 w-full bg-primary hover:bg-primary/90 text-white font-bold rounded-xl shadow-lg transition-all"
+                    disabled={isJoining || batchCode.length < 4}
+                    className="h-14 w-full bg-primary hover:bg-primary/90 text-white font-bold rounded-xl shadow-lg transition-all"
                   >
-                    {isJoining ? <Loader2 className="w-4 h-4 animate-spin" /> : "Join Batch"}
+                    {isJoining ? <Loader2 className="w-4 h-4 animate-spin" /> : "ESTABLISH BATCH LINK"}
                   </Button>
                   <Button 
                     variant="ghost" 

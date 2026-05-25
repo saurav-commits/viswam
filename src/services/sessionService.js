@@ -1,4 +1,3 @@
-
 import {
   collection,
   addDoc,
@@ -10,7 +9,7 @@ import { db } from "@/firebase";
 /**
  * UNRESTRICTED SESSION INGESTION
  * Optimized for YouTube links and Google Meet Live Classes.
- * MP4 Binary uploads have been disabled.
+ * Includes targetCountry for regional filtering.
  */
 export const uploadSession = async ({
   title,
@@ -21,25 +20,23 @@ export const uploadSession = async ({
   courseId,
   instructorName,
   category,
-  status = 'recorded'
+  status = 'recorded',
+  targetCountry = 'Global'
 }) => {
   try {
     let finalVideoUrl = youtubeUrl || meetingLink || "";
     let finalType = "youtube";
     let finalThumbnail = "https://picsum.photos/seed/physics/600/400";
 
-    // 1. Handle Google Meet / Live Class
     if (status === 'live' || meetingLink) {
       finalType = "meeting";
       finalVideoUrl = meetingLink || "";
       finalThumbnail = "https://images.unsplash.com/photo-1588196749597-9ff075ee6b5b?q=80&w=800&auto=format&fit=crop";
       category = "Live Stream";
     } 
-    // 2. Handle Binary File (Disabled)
     else if (file) {
       throw new Error("Direct binary uploads are currently disabled. Please use YouTube links.");
     } 
-    // 3. Handle YouTube Link
     else if (youtubeUrl) {
       const videoId = extractYouTubeId(youtubeUrl);
       if (!videoId) throw new Error("Invalid YouTube URL node.");
@@ -49,7 +46,6 @@ export const uploadSession = async ({
       throw new Error("No source provided (Meeting or YouTube).");
     }
 
-    // 4. Anchor Metadata to Firestore
     const docRef = await addDoc(
       collection(db, "sessions"),
       {
@@ -61,13 +57,13 @@ export const uploadSession = async ({
         courseId: courseId || "general",
         instructorName: instructorName || "Academy Faculty",
         category: category || (status === 'live' ? "Live Stream" : "Masterclass"),
+        targetCountry: targetCountry,
         createdAt: serverTimestamp(),
         status: status,
         viewCount: 0
       }
     );
 
-    console.log("Academic Node Anchored Successfully:", docRef.id);
     return {
       success: true,
       id: docRef.id

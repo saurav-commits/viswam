@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect } from 'react';
@@ -6,58 +5,20 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-import { ArrowRight, Chrome, GraduationCap, Loader2 } from 'lucide-react';
+import { ArrowRight, GraduationCap, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser, useFirestore } from '@/firebase';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/firebase';
 
 export default function GreetPage() {
   const router = useRouter();
-  const { toast } = useToast();
-  const auth = useAuth();
-  const db = useFirestore();
   const { user, loading: authLoading } = useUser();
   const landingGraphic = PlaceHolderImages.find(img => img.id === 'landing-graphic') || PlaceHolderImages[0];
 
   useEffect(() => {
-    // FAST TRACK REDIRECTION
-    // If authenticated, jump to dashboard immediately.
-    // Logic for role-based admin redirection or onboarding happens inside /dashboard.
     if (!authLoading && user) {
       router.replace('/dashboard');
     }
   }, [user, authLoading, router]);
-
-  const handleGoogleSignIn = async () => {
-    if (!auth || !db) return;
-    const provider = new GoogleAuthProvider();
-    try {
-      const result = await signInWithPopup(auth, provider);
-      const firebaseUser = result.user;
-      
-      const userRef = doc(db, 'users', firebaseUser.uid);
-      
-      // Optimistic update: set core fields and lastLogin without blocking redirect
-      await setDoc(userRef, {
-        uid: firebaseUser.uid,
-        email: firebaseUser.email?.toLowerCase() || '',
-        displayName: firebaseUser.displayName || 'Student',
-        photoUrl: firebaseUser.photoURL || '',
-        lastLoginAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-
-      router.replace('/dashboard');
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Sign In Failed",
-        description: error.message,
-      });
-    }
-  };
 
   if (authLoading) {
     return (
@@ -103,23 +64,12 @@ export default function GreetPage() {
         </div>
 
         <div className="w-full max-w-xs md:max-w-sm space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-          <div className="flex flex-col gap-3">
-            <Button 
-              onClick={handleGoogleSignIn}
-              variant="outline"
-              className="w-full h-14 rounded-full bg-card border border-border text-foreground font-black uppercase tracking-widest text-[10px] md:text-xs hover:bg-secondary transition-all flex items-center justify-center gap-3 shadow-sm group"
-            >
-              <Chrome className="w-5 h-5 md:w-6 md:h-6 text-primary group-hover:scale-110 transition-transform" />
-              Continue with Google
+          <Link href="/auth" className="block w-full">
+            <Button className="w-full h-16 rounded-full bg-primary text-white font-black uppercase tracking-widest text-[10px] md:text-xs hover:bg-primary/90 transition-all flex items-center justify-center gap-3 shadow-2xl shadow-primary/20 group">
+              <GraduationCap className="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition-transform" />
+              Login to Academy Axis <ArrowRight className="w-3 h-3 md:w-4 md:h-4 ml-1 group-hover:translate-x-1 transition-transform" />
             </Button>
-
-            <Link href="/auth" className="block w-full">
-              <Button className="w-full h-14 rounded-full bg-primary text-white font-black uppercase tracking-widest text-[10px] md:text-xs hover:bg-primary/90 transition-all flex items-center justify-center gap-3 shadow-2xl shadow-primary/20 group">
-                <GraduationCap className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
-                Login to Hub <ArrowRight className="w-3 h-3 md:w-4 md:h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-              </Button>
-            </Link>
-          </div>
+          </Link>
           
           <div className="space-y-3 pt-4">
             <p className="text-[9px] md:text-[10px] text-muted-foreground font-bold uppercase tracking-widest">

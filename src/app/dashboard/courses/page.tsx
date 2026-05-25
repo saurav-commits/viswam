@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useMemo, useState } from 'react';
 import { TopNav } from '@/components/Navigation';
-import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { useFirestore, useCollection, useDoc, useUser } from '@/firebase';
+import { collection, query, orderBy, limit, where, doc } from 'firebase/firestore';
 import { Card } from '@/components/ui/card';
 import { 
   Search, 
@@ -14,27 +13,52 @@ import {
   LayoutGrid,
   Zap,
   Star,
-  Users
+  Users,
+  Globe
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { countries } from '@/lib/countries';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 
 export default function CoursesLibrary() {
   const db = useFirestore();
   const router = useRouter();
+  const { user } = useUser();
   
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
+  
+  const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
+  const { data: profile } = useDoc(profileRef);
+
+  const [activeCountry, setActiveCountry] = useState<string>('Auto');
+
+  const finalCountry = useMemo(() => {
+    if (activeCountry === 'Auto') return (profile as any)?.nationality || 'Global';
+    return activeCountry;
+  }, [activeCountry, profile]);
 
   const coursesQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(100));
-  }, [db]);
+    return query(
+      collection(db, 'courses'), 
+      where('targetCountry', 'in', [finalCountry, 'Global']),
+      orderBy('createdAt', 'desc'), 
+      limit(100)
+    );
+  }, [db, finalCountry]);
 
-  const { data: courses, loading } = useCollection(coursesQuery);
+  const { data: courses, loading } = useCollection(db ? coursesQuery : null);
 
   const genres = useMemo(() => {
     if (!courses) return [];
@@ -59,28 +83,40 @@ export default function CoursesLibrary() {
           <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-10">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-3 px-4 py-2 bg-primary/10 rounded-full text-primary font-black uppercase tracking-[0.3em] text-[10px]">
-                <LayoutGrid className="w-4 h-4" />
-                Global Resource Sync
+                <Globe className="w-4 h-4" />
+                Regional sync: {finalCountry}
               </div>
               <h1 className="text-6xl md:text-8xl font-black tracking-tighter leading-[0.9] italic uppercase">Academy<br />Tracks</h1>
               <p className="text-muted-foreground text-xl font-bold uppercase tracking-[0.4em] opacity-60">Elite Professional Nodes</p>
             </div>
             
-            <div className="flex items-center gap-4 w-full xl:w-auto">
-              <div className="relative group flex-1 xl:w-[600px]">
+            <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto">
+              <div className="w-full sm:w-64 space-y-2">
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Country Switch</Label>
+                 <Select value={activeCountry} onValueChange={setActiveCountry}>
+                    <SelectTrigger className="h-16 bg-secondary border-none rounded-2xl font-bold px-6">
+                       <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-80 rounded-2xl">
+                       <SelectItem value="Auto" className="font-bold">Sync Profile</SelectItem>
+                       <SelectItem value="Global" className="font-bold">Global View</SelectItem>
+                       {countries.map(c => (
+                         <SelectItem key={c.name} value={c.name} className="font-bold">{c.emoji} {c.name}</SelectItem>
+                       ))}
+                    </SelectContent>
+                 </Select>
+              </div>
+              <div className="relative group flex-1 xl:w-[400px]">
                 <div className="absolute left-8 top-1/2 -translate-y-1/2">
                   <Search className="w-6 h-6 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 </div>
                 <Input 
                   placeholder="Scan specific tracks..." 
-                  className="w-full h-22 pl-20 bg-secondary/60 border-none rounded-[2.5rem] text-2xl font-black italic focus-visible:ring-4 focus-visible:ring-primary/10 transition-all shadow-inner"
+                  className="w-full h-16 pl-20 bg-secondary/60 border-none rounded-2xl text-lg font-black italic focus-visible:ring-4 focus-visible:ring-primary/10 transition-all shadow-inner"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <Button variant="ghost" size="icon" className="h-22 w-22 rounded-[2.5rem] bg-secondary/80 hover:bg-secondary border border-border/50 shadow-sm active:scale-95 transition-all">
-                 <Filter className="w-8 h-8" />
-              </Button>
             </div>
           </div>
 
@@ -112,7 +148,7 @@ export default function CoursesLibrary() {
              <div className="w-32 h-32 bg-secondary rounded-full flex items-center justify-center">
                 <BookMarked className="w-16 h-16" />
              </div>
-             <p className="text-3xl font-black italic uppercase tracking-tighter">No modules detected in range</p>
+             <p className="text-3xl font-black italic uppercase tracking-tighter">No modules detected for {finalCountry}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-12">
@@ -137,7 +173,7 @@ export default function CoursesLibrary() {
 
                    <div className="space-y-4 flex-grow">
                       <div className="flex items-center gap-2 text-slate-900/40 text-[9px] font-black uppercase tracking-[0.2em]">
-                         <Zap className="w-3.5 h-3.5 fill-slate-900" /> Professional Track
+                         <Zap className="w-3.5 h-3.5 fill-slate-900" /> {course.targetCountry || 'Global Track'}
                       </div>
                       <h3 className="text-4xl font-black text-slate-900 leading-[1] italic uppercase tracking-tighter line-clamp-3">
                         {course.title}

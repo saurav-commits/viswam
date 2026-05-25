@@ -14,7 +14,6 @@ import {
   BrainCircuit,
   ChevronRight,
   Target,
-  ShieldAlert,
   ShieldCheck,
   ArrowLeft
 } from 'lucide-react';
@@ -23,7 +22,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { collection, query, limit, orderBy, doc } from 'firebase/firestore';
+import { collection, query, limit, orderBy, doc, where } from 'firebase/firestore';
 import { DailyQuiz } from '@/components/DailyQuiz';
 import { QuizSelector } from '@/components/QuizSelector';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -40,14 +39,34 @@ function DashboardContent() {
   const [mounted, setMounted] = useState(false);
   const [showQuizSelector, setShowQuizSelector] = useState(false);
 
-  const sessionsQuery = useMemo(() => db ? query(collection(db, 'sessions'), orderBy('createdAt', 'desc'), limit(2)) : null, [db]);
-  const coursesQuery = useMemo(() => db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc'), limit(3)) : null, [db]);
+  const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
+  const { data: profile, loading: profileLoading } = useDoc(profileRef);
+
+  // REGIONAL FILTERING LOGIC
+  const userNationality = (profile as any)?.nationality || 'Global';
+
+  const sessionsQuery = useMemo(() => {
+    if (!db) return null;
+    return query(
+      collection(db, 'sessions'), 
+      where('targetCountry', 'in', [userNationality, 'Global']),
+      orderBy('createdAt', 'desc'), 
+      limit(2)
+    );
+  }, [db, userNationality]);
+
+  const coursesQuery = useMemo(() => {
+    if (!db) return null;
+    return query(
+      collection(db, 'courses'), 
+      where('targetCountry', 'in', [userNationality, 'Global']),
+      orderBy('createdAt', 'desc'), 
+      limit(3)
+    );
+  }, [db, userNationality]);
   
   const { data: sessions, loading: sessionsLoading } = useCollection(db ? sessionsQuery : null);
   const { data: courses, loading: coursesLoading } = useCollection(coursesQuery);
-
-  const profileRef = useMemo(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
-  const { data: profile, loading: profileLoading } = useDoc(profileRef);
 
   useEffect(() => {
     setMounted(true);
@@ -59,15 +78,11 @@ function DashboardContent() {
   useEffect(() => {
     if (!profileLoading && profile) {
       const userData = profile as any;
-      
-      // Security Check: Sanctioned users are routed back to auth
       if (userData.banned) {
         toast({ variant: "destructive", title: "Access Revoked" });
         router.replace('/auth');
         return;
       }
-
-      // Onboarding Check: If new user hasn't completed setup, kick back to /setup
       if (!userData.onboardingCompleted && !isPreview) {
         router.replace('/auth/setup');
         return;
@@ -92,7 +107,6 @@ function DashboardContent() {
       <DailyQuiz />
       <QuizSelector open={showQuizSelector} onOpenChange={setShowQuizSelector} />
       
-      {/* Superuser Exclusive Toggle Axis */}
       {isSuperAdmin && isPreview && (
         <div className="fixed top-28 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-top-4 duration-500">
            <Button 
@@ -132,7 +146,7 @@ function DashboardContent() {
           <div className="space-y-4 md:space-y-6">
             <div className="inline-flex items-center gap-3 px-4 py-2 bg-primary/10 rounded-full text-primary font-black uppercase tracking-[0.3em] text-[9px] md:text-[10px]">
               <Target className="w-3.5 h-3.5" />
-              Intelligence Hub Active
+              Regional Hub Active: {userNationality}
             </div>
             <h1 className="text-5xl md:text-7xl lg:text-8xl font-headline font-black text-foreground tracking-tighter leading-[0.9] italic uppercase">
               Greetings,<br />{firstName}!
@@ -173,7 +187,7 @@ function DashboardContent() {
               ) : !sessions || sessions.length === 0 ? (
                 <div className="py-16 md:py-20 text-center space-y-6 opacity-20 bg-secondary/30 rounded-[2.5rem] md:rounded-[3rem] border-2 border-dashed border-border flex flex-col items-center">
                    <MonitorPlay className="w-12 h-12 md:w-16 md:h-16" />
-                   <p className="text-lg md:text-xl font-black uppercase italic">No sessions anchored</p>
+                   <p className="text-lg md:text-xl font-black uppercase italic">No regional sessions anchored</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
@@ -210,6 +224,10 @@ function DashboardContent() {
               <div className="space-y-4 md:space-y-6">
                 {coursesLoading ? (
                    [1,2,3].map(i => <Skeleton className="h-40 rounded-[2.5rem] md:rounded-[3.5rem]" key={i} />)
+                ) : !courses || courses.length === 0 ? (
+                  <div className="p-8 text-center opacity-20 border-2 border-dashed border-border rounded-3xl">
+                     <p className="text-xs font-bold uppercase">No tracks for {userNationality}</p>
+                  </div>
                 ) : courses?.map((course: any, idx) => (
                   <Card 
                     key={course.id} 

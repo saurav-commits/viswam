@@ -1,4 +1,3 @@
-
 import {
   collection,
   addDoc,
@@ -10,6 +9,7 @@ import { db } from "@/firebase";
 /**
  * Strictly implements Firestore course upload logic.
  * Anchors academic tracks to the "courses" collection.
+ * Includes targetCountry for regional filtering.
  */
 export const uploadCourse = async (courseData) => {
   try {
@@ -21,6 +21,7 @@ export const uploadCourse = async (courseData) => {
         thumbnail: courseData.thumbnail,
         teacher: courseData.teacher || "Academy Faculty",
         price: courseData.price,
+        targetCountry: courseData.targetCountry || "Global",
         createdAt: serverTimestamp(),
         // Support UI compatibility fields
         courseName: courseData.title,
