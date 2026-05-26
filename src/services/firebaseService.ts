@@ -11,13 +11,14 @@ import { db } from '@/firebase/config';
 import { uploadToFirebaseStorage } from '@/lib/storage';
 
 /**
- * @fileOverview Unified Forge Service aligned with User-Specified Schema.
- * Handles Storage -> Firestore anchoring for all academic nodes.
+ * @fileOverview Unified Forge Service strictly aligned with the user's schema.
+ * Anchors academic nodes to: admins, students, courses, chapters, videos, tests, liveClasses, announcements.
  */
 
 export const FirebaseForge = {
   /**
-   * Forges a new Curriculum Track in the 'courses' collection.
+   * Forges a new Course Track.
+   * Schema: title, description, thumbnail, price, teacher, createdAt
    */
   async forgeCourse(data: {
     title: string;
@@ -28,11 +29,9 @@ export const FirebaseForge = {
     genre?: string;
     targetCountry?: string;
   }, onProgress?: (p: number) => void) {
-    // 1. Upload Asset to Storage
     const path = `course_thumbnails/${Date.now()}_${data.thumbnailFile.name}`;
     const thumbnailUrl = await uploadToFirebaseStorage(data.thumbnailFile, path, onProgress);
 
-    // 2. Anchor Metadata to 'courses' collection
     const docRef = await addDoc(collection(db, 'courses'), {
       title: data.title,
       description: data.description,
@@ -40,7 +39,7 @@ export const FirebaseForge = {
       price: data.price.startsWith('₹') ? data.price : `₹${data.price}`,
       teacher: data.teacher,
       createdAt: serverTimestamp(),
-      // Meta for UI filtering
+      // Meta for UI regional filtering
       targetCountry: data.targetCountry || "Global",
       genre: data.genre || "Physics"
     });
@@ -49,7 +48,8 @@ export const FirebaseForge = {
   },
 
   /**
-   * Forges a new Video node in the 'videos' collection.
+   * Forges a new Video node.
+   * Schema: courseId, chapterId, title, videoUrl, duration, notesPdf, isFreePreview
    */
   async forgeVideo(data: {
     courseId: string;
@@ -75,7 +75,8 @@ export const FirebaseForge = {
   },
 
   /**
-   * Forges a Live Class node in the 'liveClasses' collection.
+   * Forges a Live Class node.
+   * Schema: title, youtubeLiveUrl, startTime, teacher
    */
   async forgeLiveClass(data: {
     title: string;
@@ -91,6 +92,19 @@ export const FirebaseForge = {
       createdAt: serverTimestamp()
     });
 
+    return { success: true, id: docRef.id };
+  },
+
+  /**
+   * Forges an Announcement.
+   * Schema: title, message, createdAt
+   */
+  async forgeAnnouncement(data: { title: string; message: string }) {
+    const docRef = await addDoc(collection(db, 'announcements'), {
+      title: data.title,
+      message: data.message,
+      createdAt: serverTimestamp()
+    });
     return { success: true, id: docRef.id };
   }
 };

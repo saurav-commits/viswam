@@ -7,16 +7,15 @@ import { collection, query, orderBy, limit, where, doc } from 'firebase/firestor
 import { Card } from '@/components/ui/card';
 import { 
   Search, 
-  Filter,
   ChevronRight,
   BookMarked,
-  LayoutGrid,
   Zap,
   Star,
   Users,
   Globe
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -193,7 +192,7 @@ export default function CoursesLibrary() {
                    <div className="pt-10 border-t border-slate-900/10 flex items-center justify-between">
                       <div className="flex flex-col">
                          <span className="text-[9px] font-black text-slate-900/40 uppercase tracking-widest">Enrollment Fee</span>
-                         <span className="text-3xl font-black text-slate-900 italic leading-none mt-1">{course.price || '₹2,500'}</span>
+                         <span className="text-3xl font-black text-slate-900 italic leading-none mt-1">{course.price}</span>
                       </div>
                       <div className="w-16 h-16 rounded-[1.8rem] bg-slate-900 text-white flex items-center justify-center transition-all duration-500 group-hover:scale-110 shadow-xl">
                          <ChevronRight className="w-8 h-8" />
