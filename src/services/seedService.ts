@@ -1,4 +1,3 @@
-
 'use client';
 
 import { 
@@ -12,85 +11,86 @@ import {
 } from 'firebase/firestore';
 
 /**
- * Seeding service to populate the academy with elite physics curriculum tracks
- * and masterclasses for a "ready-to-use" experience.
+ * Seeding service strictly following the User-Specified Schema.
+ * Populates 'admins', 'students', 'courses', 'chapters', 'videos', 'tests', 'liveClasses', 'announcements'.
  */
 export async function seedPlatformData(db: Firestore) {
-  const coursesRef = collection(db, 'courses');
-  const sessionsRef = collection(db, 'sessions');
-
   // 1. Check if already seeded to prevent duplicates
+  const coursesRef = collection(db, 'courses');
   const snap = await getDocs(query(coursesRef, limit(1)));
   if (!snap.empty) return;
 
-  const sampleCourses = [
-    {
-      title: "Advanced Mechanics JEE",
-      description: "Master classical mechanics from Newton's laws to Fluid Dynamics. Optimized for JEE Advanced.",
-      thumbnail: "https://picsum.photos/seed/physics1/600/400",
-      teacher: "Dr. Viswam",
-      price: "₹3500",
-      genre: "JEE-ADV",
-      courseName: "Advanced Mechanics JEE",
-      totalVideos: 12,
-      isPublished: true
-    },
-    {
-      title: "Modern Physics NEET",
-      description: "A comprehensive track covering Atoms, Nuclei, and Dual Nature of Matter for medical aspirants.",
-      thumbnail: "https://picsum.photos/seed/physics2/600/400",
-      teacher: "Prof. Sharma",
-      price: "₹2800",
-      genre: "NEET",
-      courseName: "Modern Physics NEET",
-      totalVideos: 8,
-      isPublished: true
-    },
-    {
-      title: "Electrostatics Hub",
-      description: "Foundational mastery of electric fields, potential, and capacitance. Class 12 core track.",
-      thumbnail: "https://picsum.photos/seed/physics3/600/400",
-      teacher: "Dr. Viswam",
-      price: "₹2200",
-      genre: "Class 12",
-      courseName: "Electrostatics Hub",
-      totalVideos: 15,
-      isPublished: true
-    }
-  ];
+  // Forge Sample Course
+  const courseDoc = await addDoc(collection(db, 'courses'), {
+    title: "Elite Mechanics NEET/JEE",
+    description: "High-fidelity physics module for competitive excellence.",
+    thumbnail: "https://picsum.photos/seed/physics1/600/400",
+    price: "₹3500",
+    teacher: "Dr. Viswam",
+    createdAt: serverTimestamp(),
+    targetCountry: "India",
+    genre: "JEE-ADV"
+  });
 
-  const sampleSessions = [
-    {
-      title: "Wave Optics Masterclass",
-      description: "Understanding Huygens principle and Interference patterns with high-fidelity visual aids.",
-      type: "youtube",
-      videoUrl: "https://www.youtube.com/watch?v=UV3RGHU80_0",
-      thumbnail: "https://img.youtube.com/vi/UV3RGHU80_0/maxresdefault.jpg",
-      courseId: "general",
-      instructorName: "Dr. Viswam",
-      category: "Masterclass",
-      status: "recorded",
-      viewCount: 1200
-    },
-    {
-      title: "Rotational Motion Concepts",
-      description: "Solving complex torque and angular momentum problems using the rigid body approach.",
-      type: "youtube",
-      videoUrl: "https://www.youtube.com/watch?v=W9fE0Y-zPto",
-      thumbnail: "https://img.youtube.com/vi/W9fE0Y-zPto/maxresdefault.jpg",
-      courseId: "general",
-      instructorName: "Prof. Sharma",
-      category: "Masterclass",
-      status: "recorded",
-      viewCount: 850
-    }
-  ];
+  // Forge Sample Chapter
+  const chapterDoc = await addDoc(collection(db, 'chapters'), {
+    courseId: courseDoc.id,
+    title: "Kinematics & Dynamics",
+    order: 1
+  });
 
-  // Atomic writes
-  const promises = [
-    ...sampleCourses.map(c => addDoc(coursesRef, { ...c, createdAt: serverTimestamp() })),
-    ...sampleSessions.map(s => addDoc(sessionsRef, { ...s, createdAt: serverTimestamp() }))
-  ];
+  // Forge Sample Video
+  await addDoc(collection(db, 'videos'), {
+    courseId: courseDoc.id,
+    chapterId: chapterDoc.id,
+    title: "Projectile Motion Analysis",
+    videoUrl: "https://www.youtube.com/watch?v=UV3RGHU80_0",
+    duration: "45:00",
+    notesPdf: "https://example.com/notes.pdf",
+    isFreePreview: true,
+    createdAt: serverTimestamp()
+  });
 
-  await Promise.all(promises);
+  // Forge Sample Test
+  await addDoc(collection(db, 'tests'), {
+    courseId: courseDoc.id,
+    questions: [
+      { text: "Define Torque in a rigid body system.", type: "short_answer" }
+    ],
+    answers: ["Torque is the rotational equivalent of linear force."],
+    totalMarks: 100
+  });
+
+  // Forge Sample Live Class
+  await addDoc(collection(db, 'liveClasses'), {
+    title: "Quantum Electrodynamics Live",
+    youtubeLiveUrl: "https://youtube.com/live/example",
+    startTime: new Date(Date.now() + 86400000).toISOString(),
+    teacher: "Dr. Viswam",
+    createdAt: serverTimestamp()
+  });
+
+  // Forge Sample Announcement
+  await addDoc(collection(db, 'announcements'), {
+    title: "New Module Published",
+    message: "Advanced Thermodynamics is now live in the course hub.",
+    createdAt: serverTimestamp()
+  });
+
+  // Forge Sample Admin Node
+  await addDoc(collection(db, 'admins'), {
+    name: "Viswam Admin",
+    role: "superadmin",
+    email: "emr09147@gmail.com"
+  });
+
+  // Forge Sample Student Node
+  await addDoc(collection(db, 'students'), {
+    fullName: "Sample Student",
+    class: "12th Science",
+    phone: "+91 99999-99999",
+    enrolledCourses: [courseDoc.id]
+  });
+
+  console.log("Database Hub Initialized with User-Specified Schema.");
 }

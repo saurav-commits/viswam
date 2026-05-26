@@ -1,25 +1,23 @@
-
 'use client';
 
 import { 
   collection, 
   addDoc, 
   serverTimestamp, 
-  updateDoc, 
-  doc, 
-  increment 
+  doc,
+  Firestore
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { uploadToFirebaseStorage } from '@/lib/storage';
 
 /**
- * @fileOverview Unified Forge Service for Viswam Physics Academy.
- * Handles Storage -> Firestore anchoring in single atomic-like operations.
+ * @fileOverview Unified Forge Service aligned with User-Specified Schema.
+ * Handles Storage -> Firestore anchoring for all academic nodes.
  */
 
 export const FirebaseForge = {
   /**
-   * Forges a new Curriculum Track.
+   * Forges a new Curriculum Track in the 'courses' collection.
    */
   async forgeCourse(data: {
     title: string;
@@ -27,70 +25,70 @@ export const FirebaseForge = {
     thumbnailFile: File;
     teacher: string;
     price: string;
-    genre: string;
-    targetCountry: string;
+    genre?: string;
+    targetCountry?: string;
   }, onProgress?: (p: number) => void) {
     // 1. Upload Asset to Storage
-    const path = `courses/thumbnails/${Date.now()}_${data.thumbnailFile.name}`;
+    const path = `course_thumbnails/${Date.now()}_${data.thumbnailFile.name}`;
     const thumbnailUrl = await uploadToFirebaseStorage(data.thumbnailFile, path, onProgress);
 
-    // 2. Anchor Metadata to Firestore
+    // 2. Anchor Metadata to 'courses' collection
     const docRef = await addDoc(collection(db, 'courses'), {
       title: data.title,
       description: data.description,
       thumbnail: thumbnailUrl,
-      teacher: data.teacher,
       price: data.price.startsWith('₹') ? data.price : `₹${data.price}`,
-      genre: data.genre,
-      targetCountry: data.targetCountry,
+      teacher: data.teacher,
       createdAt: serverTimestamp(),
-      totalVideos: 0,
-      isPublished: true,
-      // Compatibility fields
-      courseName: data.title
+      // Meta for UI filtering
+      targetCountry: data.targetCountry || "Global",
+      genre: data.genre || "Physics"
     });
 
     return { success: true, id: docRef.id };
   },
 
   /**
-   * Forges a new Academic Session (Masterclass).
+   * Forges a new Video node in the 'videos' collection.
    */
-  async forgeSession(data: {
+  async forgeVideo(data: {
+    courseId: string;
+    chapterId: string;
     title: string;
-    description: string;
-    thumbnailFile?: File | null;
-    youtubeUrl?: string;
-    meetingLink?: string;
-    instructorName: string;
-    targetCountry: string;
-    status: string;
-  }, onProgress?: (p: number) => void) {
-    let thumbnailUrl = "";
-    
-    // 1. Handle Thumbnail (Storage or YouTube Auto)
-    if (data.thumbnailFile) {
-      const path = `sessions/thumbnails/${Date.now()}_${data.thumbnailFile.name}`;
-      thumbnailUrl = await uploadToFirebaseStorage(data.thumbnailFile, path, onProgress);
-    } else if (data.youtubeUrl) {
-      const videoId = data.youtubeUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=))([^"&?\/\s]{11})/)?.[1];
-      thumbnailUrl = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
-    }
-
-    // 2. Anchor to Firestore
-    const docRef = await addDoc(collection(db, 'sessions'), {
+    videoUrl: string;
+    duration: string;
+    notesPdf?: string;
+    isFreePreview: boolean;
+  }) {
+    const docRef = await addDoc(collection(db, 'videos'), {
+      courseId: data.courseId,
+      chapterId: data.chapterId,
       title: data.title,
-      description: data.description,
-      thumbnail: thumbnailUrl,
-      videoUrl: data.youtubeUrl || data.meetingLink || "",
-      type: data.meetingLink ? "meeting" : "youtube",
-      instructorName: data.instructorName,
-      targetCountry: data.targetCountry,
-      status: data.status,
-      createdAt: serverTimestamp(),
-      viewCount: 0,
-      category: data.meetingLink ? "Live Stream" : "Masterclass",
-      courseId: "general"
+      videoUrl: data.videoUrl,
+      duration: data.duration,
+      notesPdf: data.notesPdf || "",
+      isFreePreview: data.isFreePreview,
+      createdAt: serverTimestamp()
+    });
+
+    return { success: true, id: docRef.id };
+  },
+
+  /**
+   * Forges a Live Class node in the 'liveClasses' collection.
+   */
+  async forgeLiveClass(data: {
+    title: string;
+    youtubeLiveUrl: string;
+    startTime: string;
+    teacher: string;
+  }) {
+    const docRef = await addDoc(collection(db, 'liveClasses'), {
+      title: data.title,
+      youtubeLiveUrl: data.youtubeLiveUrl,
+      startTime: data.startTime,
+      teacher: data.teacher,
+      createdAt: serverTimestamp()
     });
 
     return { success: true, id: docRef.id };

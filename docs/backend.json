@@ -1,116 +1,86 @@
-
 {
   "entities": {
-    "UserProfile": {
-      "title": "UserProfile",
-      "description": "Stores extended information about a student, teacher, or admin node.",
-      "type": "object",
+    "Admin": {
+      "collection": "admins",
       "properties": {
-        "uid": { "type": "string", "description": "Primary key from Firebase Auth." },
-        "email": { "type": "string" },
-        "displayName": { "type": "string" },
-        "username": { "type": "string" },
-        "photoUrl": { "type": "string" },
-        "role": { "type": "string", "enum": ["student", "teacher", "admin", "superuser"] },
-        "nationality": { "type": "string" },
-        "onboardingCompleted": { "type": "boolean" },
-        "purchasedCourses": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "courseId": { "type": "string", "description": "Reference to Course document." },
-              "courseName": { "type": "string" },
-              "purchaseDate": { "type": "string", "format": "date-time" },
-              "nextBillingDate": { "type": "string", "format": "date-time" },
-              "access": { "type": "boolean" }
-            }
-          }
-        },
-        "settings": {
-          "type": "object",
-          "properties": {
-            "notifications": { "type": "boolean" },
-            "theme": { "type": "string" },
-            "eyeProtect": { "type": "boolean" }
-          }
-        },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "lastLoginAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["uid", "email", "role"]
+        "adminId": { "type": "string", "description": "Primary key." },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["superadmin", "admin", "teacher"] },
+        "email": { "type": "string" }
+      }
+    },
+    "Student": {
+      "collection": "students",
+      "properties": {
+        "studentId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "class": { "type": "string" },
+        "phone": { "type": "string" },
+        "enrolledCourses": { "type": "array", "items": { "type": "string" } }
+      }
     },
     "Course": {
-      "title": "Course",
-      "description": "Primary academic track for physics education.",
-      "type": "object",
+      "collection": "courses",
       "properties": {
-        "id": { "type": "string", "description": "Auto-generated Firestore ID." },
-        "title": { "type": "string" },
-        "genre": { "type": "string", "description": "Category like 'NEET' or 'JEE'." },
-        "price": { "type": "string", "description": "Price with currency symbol, e.g., '₹2500'." },
-        "description": { "type": "string" },
-        "thumbnail": { "type": "string", "description": "Secure Cloudinary URL." },
-        "teacher": { "type": "string" },
-        "totalVideos": { "type": "number", "default": 0 },
-        "isPublished": { "type": "boolean", "default": true },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["title", "price", "thumbnail"]
-    },
-    "Session": {
-      "title": "Session",
-      "description": "A specific video lecture or live class node.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "courseId": { "type": "string", "description": "Foreign key reference to a Course document." },
+        "courseId": { "type": "string" },
         "title": { "type": "string" },
         "description": { "type": "string" },
-        "videoUrl": { "type": "string", "description": "YouTube link or Google Meet link." },
         "thumbnail": { "type": "string" },
-        "instructorName": { "type": "string" },
-        "type": { "type": "string", "enum": ["youtube", "meeting"] },
-        "status": { "type": "string", "enum": ["recorded", "live", "upcoming"] },
-        "duration": { "type": "number", "description": "Length in minutes." },
-        "viewCount": { "type": "number", "default": 0 },
+        "price": { "type": "string" },
+        "teacher": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["courseId", "title", "videoUrl", "type"]
+      }
     },
-    "Doubt": {
-      "title": "Doubt",
-      "description": "Student academic queries linked to specific curriculum nodes.",
-      "type": "object",
+    "Chapter": {
+      "collection": "chapters",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "userName": { "type": "string" },
-        "userPhoto": { "type": "string" },
-        "text": { "type": "string" },
-        "targetId": { "type": "string", "description": "Reference to Session or Course Video ID." },
-        "status": { "type": "string", "enum": ["pending", "answered"] },
+        "chapterId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "title": { "type": "string" },
+        "order": { "type": "number" }
+      }
+    },
+    "Video": {
+      "collection": "videos",
+      "properties": {
+        "videoId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "title": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "duration": { "type": "string" },
+        "notesPdf": { "type": "string" },
+        "isFreePreview": { "type": "boolean" }
+      }
+    },
+    "Test": {
+      "collection": "tests",
+      "properties": {
+        "testId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "questions": { "type": "array" },
+        "answers": { "type": "array" },
+        "totalMarks": { "type": "number" }
+      }
+    },
+    "LiveClass": {
+      "collection": "liveClasses",
+      "properties": {
+        "liveId": { "type": "string" },
+        "title": { "type": "string" },
+        "youtubeLiveUrl": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "teacher": { "type": "string" }
+      }
+    },
+    "Announcement": {
+      "collection": "announcements",
+      "properties": {
+        "announcementId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "text", "targetId", "status"]
-    }
-  },
-  "firestore": {
-    "/users/{userId}": {
-      "schema": "UserProfile",
-      "description": "Academy user profiles."
-    },
-    "/courses/{courseId}": {
-      "schema": "Course",
-      "description": "Available curriculum tracks."
-    },
-    "/sessions/{sessionId}": {
-      "schema": "Session",
-      "description": "Video masterclasses linked to courses."
-    },
-    "/doubts/{doubtId}": {
-      "schema": "Doubt",
-      "description": "Direct student-to-teacher academic queries."
+      }
     }
   }
 }

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -26,11 +25,13 @@ import {
   Eye,
   ArrowRight,
   DatabaseZap,
-  CheckCircle2
+  CheckCircle2,
+  Megaphone,
+  ClipboardCheck
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { collection, query, orderBy, doc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, orderBy, doc } from 'firebase/firestore';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -72,18 +73,18 @@ export default function SuperuserDashboard() {
   }, [user, authLoading, profileLoading, profile, router, mounted, toast, isSuperAdminEmail]);
 
   const { data: courses } = useCollection(db ? query(collection(db, 'courses'), orderBy('createdAt', 'desc')) : null);
-  const { data: allUsers } = useCollection(db ? collection(db, 'users') : null);
+  const { data: students } = useCollection(db ? collection(db, 'students') : null);
 
   const handleSeedData = async () => {
     if (!isSuperAdminEmail || !db) return;
-    if (!confirm("This will forge sample NEET/JEE tracks and masterclasses. Proceed?")) return;
+    if (!confirm("This will initialize ALL collections (Admins, Students, Courses, Videos, Tests, etc.) in your Firestore Console. Proceed?")) return;
 
     setIsSeeding(true);
     try {
       await seedPlatformData(db);
-      toast({ title: "Ecosystem Forged", description: "Sample tracks and sessions are now live." });
+      toast({ title: "Firestore Hub Synchronized", description: "All requested collections are now live in your database." });
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Forge Failed", description: e.message });
+      toast({ variant: "destructive", title: "Sync Failed", description: e.message });
     } finally {
       setIsSeeding(false);
     }
@@ -109,16 +110,16 @@ export default function SuperuserDashboard() {
                <Button 
                 onClick={handleSeedData}
                 disabled={isSeeding}
-                className="rounded-full h-12 bg-secondary text-foreground hover:bg-primary hover:text-white font-black uppercase text-[9px] tracking-widest gap-2 shadow-sm"
+                className="rounded-full h-12 bg-primary text-white hover:bg-primary/90 font-black uppercase text-[9px] tracking-widest gap-2 shadow-xl shadow-primary/20"
                >
                  {isSeeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <DatabaseZap className="w-4 h-4" />}
-                 FORGE SAMPLE ECOSYSTEM
+                 INITIALIZE DATABASE HUB
                </Button>
              )}
              <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12 shadow-sm">{theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</Button>
              <Button 
                 asChild
-                className="rounded-full h-14 font-black uppercase text-[10px] tracking-widest px-8 bg-primary text-white hover:bg-primary/90 gap-3 shadow-xl shadow-primary/20 border-none group"
+                className="rounded-full h-14 font-black uppercase text-[10px] tracking-widest px-8 bg-secondary text-foreground hover:bg-muted gap-3 shadow-sm border-none group"
               >
                 <Link href="/dashboard?preview=true">
                   <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" /> VIEW STUDENT MODE
@@ -132,38 +133,32 @@ export default function SuperuserDashboard() {
               href="/admin/add-course" 
               icon={<GraduationCap />} 
               title="Add Course" 
-              description="Curriculum Architecture" 
+              description="Curriculum Schema" 
               highlight 
             />
            <AdminActionCard 
               href="/admin/add-session" 
               icon={<Video />} 
-              title="Add Session" 
-              description="Masterclass Ingestion" 
+              title="Add Video" 
+              description="Lecture Node" 
               highlight
             />
            <AdminActionCard 
               href="/admin/users" 
               icon={<Users />} 
-              title="Identity Hub" 
-              description="RBAC & Faculty" 
+              title="Students" 
+              description="Academy Directory" 
             />
            <AdminActionCard 
               href="/admin/notifications" 
-              icon={<BellRing />} 
-              title="Alert Forge" 
-              description="Global Broadcasts" 
+              icon={<Megaphone />} 
+              title="Announcements" 
+              description="Global Feed" 
             />
            <AdminActionCard 
-              href="/admin/leads" 
-              icon={<ShoppingCart />} 
-              title="Opportunity" 
-              description="Lead Center" 
-            />
-           <AdminActionCard 
-              href="/admin/quizzes" 
-              icon={<BrainCircuit />} 
-              title="Quiz Studio" 
+              href="/admin/exams" 
+              icon={<ClipboardCheck />} 
+              title="Test Forge" 
               description="Assessments" 
             />
            <AdminActionCard 
@@ -172,18 +167,12 @@ export default function SuperuserDashboard() {
               title="Asset Control" 
               description="Purge Hub" 
             />
-           <AdminActionCard 
-              href="/admin/batches" 
-              icon={<Users />} 
-              title="Batch Control" 
-              description="Student Groups" 
-            />
         </div>
 
         <section className="pt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-           <StatCard label="Active Tracks" value={courses?.length || 0} icon={<LayoutGrid />} />
-           <StatCard label="Academy Users" value={allUsers?.length || 0} icon={<Users />} />
-           <StatCard label="Security Node" value={userRole.toUpperCase()} icon={<Lock />} />
+           <StatCard label="Total Courses" value={courses?.length || 0} icon={<LayoutGrid />} />
+           <StatCard label="Active Students" value={students?.length || 0} icon={<Users />} />
+           <StatCard label="Security Hub" value="ENCRYPTED" icon={<Lock />} />
         </section>
       </div>
     </div>
