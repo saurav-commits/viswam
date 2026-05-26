@@ -153,7 +153,7 @@ export default function SuperuserDashboard() {
               description="Global Feed" 
             />
            <AdminActionCard 
-              href="/admin/exams" 
+              href="/admin/exam-generator" 
               icon={<ClipboardCheck />} 
               title="Test Forge" 
               description="Assessments" 
@@ -163,6 +163,18 @@ export default function SuperuserDashboard() {
               icon={<Database />} 
               title="Asset Control" 
               description="Purge Hub" 
+            />
+           <AdminActionCard 
+              href="/admin/batches" 
+              icon={<Users />} 
+              title="Batches" 
+              description="Group Management" 
+            />
+           <AdminActionCard 
+              href="/admin/quizzes" 
+              icon={<DatabaseZap />} 
+              title="Quiz Hub" 
+              description="AI Assessments" 
             />
         </div>
 

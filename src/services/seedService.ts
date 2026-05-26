@@ -24,7 +24,7 @@ export async function seedPlatformData(db: Firestore) {
     return;
   }
 
-  // FORGE COURSE (admins/students/courses/chapters/videos/tests/liveClasses/announcements)
+  // FORGE CORE COLLECTIONS
   
   // 1. admins (adminId, name, role, email)
   await addDoc(collection(db, 'admins'), {
@@ -50,7 +50,9 @@ export async function seedPlatformData(db: Firestore) {
     teacher: "Dr. Viswam",
     createdAt: serverTimestamp(),
     targetCountry: "Global",
-    genre: "Physics"
+    genre: "Physics",
+    courseName: "Quantum Physics Mastery", // UI compatibility
+    totalVideos: 1
   });
 
   // 4. chapters (chapterId, courseId, title, order)
@@ -68,15 +70,18 @@ export async function seedPlatformData(db: Firestore) {
     videoUrl: "https://www.youtube.com/watch?v=UV3RGHU80_0",
     duration: "45:00",
     notesPdf: "",
-    isFreePreview: true
+    isFreePreview: true,
+    createdAt: serverTimestamp()
   });
 
   // 6. tests (testId, courseId, questions, answers, totalMarks)
   await addDoc(collection(db, 'tests'), {
     courseId: courseDoc.id,
+    title: "Unit 1 Mock Test",
     questions: ["Fundamental unit of Charge?"],
     answers: ["Coulomb"],
-    totalMarks: 100
+    totalMarks: 100,
+    date: new Date().toISOString()
   });
 
   // 7. liveClasses (liveId, title, youtubeLiveUrl, startTime, teacher)
@@ -84,7 +89,8 @@ export async function seedPlatformData(db: Firestore) {
     title: "Live Concept Clearing",
     youtubeLiveUrl: "https://youtube.com/live/example",
     startTime: new Date(Date.now() + 86400000).toISOString(),
-    teacher: "Dr. Viswam"
+    teacher: "Dr. Viswam",
+    createdAt: serverTimestamp()
   });
 
   // 8. announcements (announcementId, title, message, createdAt)
@@ -94,5 +100,19 @@ export async function seedPlatformData(db: Firestore) {
     createdAt: serverTimestamp()
   });
 
-  console.log("Database Hub Initialized with exact user schema.");
+  // 9. sessions (Used for Dashboard Library Feed)
+  await addDoc(collection(db, 'sessions'), {
+    title: "Welcome Masterclass",
+    description: "Introductory session for new students.",
+    thumbnail: "https://picsum.photos/seed/physics/600/400",
+    videoUrl: "https://www.youtube.com/watch?v=UV3RGHU80_0",
+    instructorName: "Dr. Viswam",
+    targetCountry: "Global",
+    status: "recorded",
+    createdAt: serverTimestamp(),
+    viewCount: 0,
+    type: "youtube"
+  });
+
+  console.log("Database Hub Initialized with exact user schema and dashboard sync.");
 }
