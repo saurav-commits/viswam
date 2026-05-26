@@ -7,27 +7,18 @@ import {
   ShieldCheck, 
   Loader2,
   GraduationCap,
-  FileUp,
   Users,
   Sun,
   Moon,
   Video,
-  BookMarked,
   LayoutGrid,
-  TrendingUp,
-  BrainCircuit,
-  Settings2,
-  Trash2,
   Database,
   Lock,
-  BellRing,
-  ShoppingCart,
   Eye,
-  ArrowRight,
   DatabaseZap,
-  CheckCircle2,
   Megaphone,
-  ClipboardCheck
+  ClipboardCheck,
+  AlertCircle
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -107,14 +98,20 @@ export default function SuperuserDashboard() {
           </div>
           <div className="flex items-center gap-3">
              {isSuperAdminEmail && (
-               <Button 
-                onClick={handleSeedData}
-                disabled={isSeeding}
-                className="rounded-full h-12 bg-primary text-white hover:bg-primary/90 font-black uppercase text-[9px] tracking-widest gap-2 shadow-xl shadow-primary/20"
-               >
-                 {isSeeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <DatabaseZap className="w-4 h-4" />}
-                 INITIALIZE DATABASE HUB
-               </Button>
+               <div className="flex flex-col items-end gap-2">
+                 <Button 
+                  onClick={handleSeedData}
+                  disabled={isSeeding}
+                  className="rounded-full h-12 bg-primary text-white hover:bg-primary/90 font-black uppercase text-[9px] tracking-widest gap-2 shadow-xl shadow-primary/20"
+                 >
+                   {isSeeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <DatabaseZap className="w-4 h-4" />}
+                   INITIALIZE DATABASE HUB
+                 </Button>
+                 <div className="flex items-center gap-1.5 text-amber-500 animate-pulse">
+                    <AlertCircle className="w-3 h-3" />
+                    <span className="text-[8px] font-black uppercase tracking-tighter">Tap only if collections are missing or not working</span>
+                 </div>
+               </div>
              )}
              <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-full bg-secondary h-12 w-12 shadow-sm">{theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</Button>
              <Button 
