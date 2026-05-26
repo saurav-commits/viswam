@@ -9,14 +9,14 @@ import { db } from "@/firebase";
 /**
  * UNRESTRICTED SESSION INGESTION
  * Optimized for YouTube links and Google Meet Live Classes.
- * Includes targetCountry for regional filtering.
+ * Supports custom thumbnail nodes from Gallery/Storage.
  */
 export const uploadSession = async ({
   title,
   description,
   youtubeUrl,
   meetingLink,
-  file,
+  thumbnail,
   courseId,
   instructorName,
   category,
@@ -26,21 +26,22 @@ export const uploadSession = async ({
   try {
     let finalVideoUrl = youtubeUrl || meetingLink || "";
     let finalType = "youtube";
-    let finalThumbnail = "https://picsum.photos/seed/physics/600/400";
+    let finalThumbnail = thumbnail || "https://picsum.photos/seed/physics/600/400";
 
     if (status === 'live' || meetingLink) {
       finalType = "meeting";
       finalVideoUrl = meetingLink || "";
-      finalThumbnail = "https://images.unsplash.com/photo-1588196749597-9ff075ee6b5b?q=80&w=800&auto=format&fit=crop";
+      // Use provided thumbnail or a high-fidelity default for live classes
+      finalThumbnail = thumbnail || "https://images.unsplash.com/photo-1588196749597-9ff075ee6b5b?q=80&w=800&auto=format&fit=crop";
       category = "Live Stream";
-    } 
-    else if (file) {
-      throw new Error("Direct binary uploads are currently disabled. Please use YouTube links.");
     } 
     else if (youtubeUrl) {
       const videoId = extractYouTubeId(youtubeUrl);
       if (!videoId) throw new Error("Invalid YouTube URL node.");
-      finalThumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+      // If no custom thumb provided, auto-generate from YT ID
+      if (!thumbnail) {
+        finalThumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+      }
       finalType = "youtube";
     } else {
       throw new Error("No source provided (Meeting or YouTube).");

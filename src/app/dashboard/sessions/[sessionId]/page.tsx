@@ -1,9 +1,8 @@
-
 "use client";
 
 import { useMemo, use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc, useUser } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
 import { doc, updateDoc, increment } from 'firebase/firestore';
 import { 
   ArrowLeft, 
@@ -121,7 +120,7 @@ export default function VideoWatchPage(props: {
   }
 
   const sessionData = session as any;
-  const isLive = sessionData.status === 'live';
+  const isLive = sessionData.status === 'live' || sessionData.type === 'meeting';
 
   return (
     <div className="min-h-screen bg-[#F0F4F8] text-foreground font-body pb-32 select-none">
@@ -154,22 +153,30 @@ export default function VideoWatchPage(props: {
         <div className="lg:col-span-8 space-y-10">
           <div className="w-full">
             {isLive ? (
-              <Card className="aspect-video w-full rounded-[2rem] bg-slate-900 border-none shadow-2xl flex flex-col items-center justify-center p-12 text-center relative overflow-hidden group">
+              <Card className="aspect-video w-full rounded-[2rem] bg-slate-900 border-none shadow-2xl flex flex-col items-center justify-center p-6 md:p-12 text-center relative overflow-hidden group">
                  <div className="absolute inset-0 opacity-20">
                     <img src={sessionData.thumbnail} className="w-full h-full object-cover blur-2xl" />
                  </div>
-                 <div className="relative z-10 space-y-8 animate-in zoom-in-95 duration-700">
-                    <div className="w-24 h-24 bg-red-500/20 backdrop-blur-md rounded-full flex items-center justify-center mx-auto border border-red-500/30">
-                       <Radio className="w-10 h-10 text-red-500 animate-pulse" />
+                 <div className="relative z-10 space-y-6 md:space-y-8 animate-in zoom-in-95 duration-700 w-full max-w-lg">
+                    <div className="w-20 h-20 md:w-24 md:h-24 bg-red-500/20 backdrop-blur-md rounded-full flex items-center justify-center mx-auto border border-red-500/30">
+                       <Radio className="w-8 h-8 md:w-10 md:h-10 text-red-500 animate-pulse" />
                     </div>
                     <div className="space-y-2">
-                       <h2 className="text-3xl md:text-5xl font-black text-white italic uppercase tracking-tighter">Synchronous Link Active</h2>
-                       <p className="text-slate-400 font-bold uppercase tracking-widest text-sm">Hosted by {sessionData.instructorName}</p>
+                       <h2 className="text-2xl md:text-5xl font-black text-white italic uppercase tracking-tighter leading-tight">Synchronous Link Active</h2>
+                       <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] md:text-sm">Hosted by {sessionData.instructorName}</p>
                     </div>
+                    
+                    <div className="aspect-video w-full max-w-sm mx-auto rounded-3xl overflow-hidden border-4 border-white/10 shadow-2xl relative mb-4">
+                       <img src={sessionData.thumbnail} className="w-full h-full object-cover" />
+                       <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                          <ExternalLink className="w-10 h-10 text-white opacity-60" />
+                       </div>
+                    </div>
+
                     <Button 
                       asChild 
                       size="lg" 
-                      className="h-20 px-12 rounded-[2rem] bg-white text-slate-900 font-black uppercase tracking-widest text-sm shadow-[0_20px_50px_-10px_rgba(255,255,255,0.3)] hover:scale-105 active:scale-95 transition-all"
+                      className="w-full h-16 md:h-20 px-12 rounded-[1.5rem] md:rounded-[2rem] bg-white text-slate-900 hover:bg-white/90 font-black uppercase tracking-widest text-xs md:text-sm shadow-[0_20px_50px_-10px_rgba(255,255,255,0.3)] hover:scale-105 active:scale-95 transition-all"
                     >
                        <a href={sessionData.videoUrl} target="_blank" rel="noopener noreferrer">
                           JOIN MEETING HUB <ExternalLink className="ml-3 w-5 h-5" />
@@ -268,14 +275,5 @@ function InteractionNode({ icon, label }: { icon: React.ReactNode, label: string
       </div>
       <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">{label}</span>
     </button>
-  );
-}
-
-function BreakdownRow({ label, value }: { label: string, value: string }) {
-  return (
-    <div className="flex justify-between items-center text-sm">
-      <span className="font-bold text-muted-foreground uppercase tracking-tighter text-[10px]">{label}</span>
-      <span className="font-black text-foreground">{value}</span>
-    </div>
   );
 }
