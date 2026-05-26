@@ -1,9 +1,9 @@
+
 "use client";
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { uploadSession } from "@/services/sessionService";
-import { uploadFileToCloudinary } from "@/lib/storage";
+import { FirebaseForge } from "@/services/firebaseService";
 import { 
   ArrowLeft, 
   Loader2, 
@@ -12,9 +12,7 @@ import {
   Sparkles, 
   Radio,
   MonitorPlay,
-  Globe,
   Camera,
-  Check,
   X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,58 +56,31 @@ export default function AddSession() {
       return;
     }
 
-    if (activeTab === 'youtube' && !youtubeUrl) {
-      window.alert("YouTube link is required for async nodes.");
-      return;
-    }
-
-    if (activeTab === 'live' && !meetingLink) {
-      window.alert("Google Meet link is required for synchronous nodes.");
-      return;
-    }
-
     setLoading(true);
-    setProgress(10);
-
-    const interval = setInterval(() => {
-      setProgress(prev => (prev < 90 ? prev + 15 : prev));
-    }, 300);
+    setProgress(5);
 
     try {
-      let thumbnailUrl = "";
-      if (selectedThumb) {
-        thumbnailUrl = await uploadFileToCloudinary(selectedThumb, 'sessions/thumbnails');
-        setProgress(60);
-      }
-
-      const result = await uploadSession({
+      // Direct Pure Firebase Forge
+      const result = await FirebaseForge.forgeSession({
         title,
         description,
+        thumbnailFile: selectedThumb,
         youtubeUrl: activeTab === 'youtube' ? youtubeUrl : '',
         meetingLink: activeTab === 'live' ? meetingLink : '',
-        thumbnail: thumbnailUrl,
-        courseId: "general",
         instructorName: instructorName || "Academy Faculty",
-        status: activeTab === 'live' ? 'live' : 'recorded',
-        category: activeTab === 'live' ? 'Live Stream' : 'Masterclass',
-        targetCountry
-      });
-
-      clearInterval(interval);
+        targetCountry,
+        status: activeTab === 'live' ? 'live' : 'recorded'
+      }, (p) => setProgress(Math.max(5, Math.floor(p))));
 
       if (result.success) {
         setProgress(100);
-        toast({ title: "Node Anchored", description: "Masterclass successfully saved." });
-        // Immediate redirection to main axis
-        router.replace("/admin");
-      } else {
-        throw new Error(result.error);
+        toast({ title: "Node Anchored", description: "Masterclass successfully saved to Firebase hub." });
+        setTimeout(() => router.replace("/admin"), 800);
       }
     } catch (error: any) {
-      clearInterval(interval);
       setProgress(0);
       setLoading(false);
-      window.alert("Ingestion Failed: " + error.message);
+      window.alert("Forge Failed: " + error.message);
     }
   };
 
@@ -121,7 +92,7 @@ export default function AddSession() {
         </Button>
         <div className="space-y-1">
           <h1 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Forge Session</h1>
-          <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Synchronous Hub Manager</p>
+          <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Pure Firebase Axis</p>
         </div>
       </header>
 
@@ -131,20 +102,19 @@ export default function AddSession() {
             <div className="absolute inset-0 z-50 bg-card/95 backdrop-blur-sm flex flex-col items-center justify-center p-12 space-y-6">
                <div className="w-full space-y-4">
                   <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
-                    <span>Establishing Hub Link...</span>
+                    <span>Establishing Cloud Link...</span>
                     <span>{progress}%</span>
                   </div>
                   <Progress value={progress} className="h-3 bg-secondary" />
                </div>
                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground animate-pulse text-center leading-relaxed">
-                 Anchoring academic stream to durable axis.<br /> Redirection imminent.
+                 Transmitting academic binary to durable axis.<br /> Redirecting in seconds.
                </p>
             </div>
           )}
 
           <div className={cn("space-y-8", loading && "opacity-20 pointer-events-none")}>
             
-            {/* Custom Thumbnail Axis */}
             <div className="space-y-4">
                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Session Cover Art (Optional)</Label>
                <div 
@@ -158,19 +128,12 @@ export default function AddSession() {
                  {selectedThumb ? (
                    <>
                      <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" />
-                     <button 
-                       onClick={(e) => { e.stopPropagation(); setSelectedThumb(null); }}
-                       className="absolute top-4 right-4 w-10 h-10 bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center text-white"
-                     >
-                       <X className="w-4 h-4" />
-                     </button>
+                     <button onClick={(e) => { e.stopPropagation(); setSelectedThumb(null); }} className="absolute top-4 right-4 bg-black/60 p-2 rounded-full text-white"><X className="w-4 h-4" /></button>
                    </>
                  ) : (
                    <div className="text-center p-6">
-                     <div className="w-16 h-16 bg-card rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm group-hover:scale-110 transition-transform">
-                       <Camera className="text-muted-foreground group-hover:text-primary transition-colors" />
-                     </div>
-                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upload from Gallery</p>
+                     <Camera className="text-muted-foreground mx-auto mb-2 group-hover:text-primary" />
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upload Custom Node Cover</p>
                    </div>
                  )}
                </div>
@@ -222,7 +185,6 @@ export default function AddSession() {
                        <Radio className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500 animate-pulse" />
                        <Input placeholder="https://meet.google.com/abc-defg-hij" value={meetingLink} onChange={(e) => setMeetingLink(e.target.value)} className="h-14 bg-secondary border-none rounded-2xl font-bold pl-12" />
                     </div>
-                    <p className="text-[9px] text-muted-foreground font-medium italic ml-1">* Synchronous meeting node will be highlighted on the student dashboard.</p>
                   </div>
                 )}
 

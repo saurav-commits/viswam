@@ -3,8 +3,7 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { uploadCourse } from "@/services/courseService";
-import { uploadFileToCloudinary } from "@/lib/storage";
+import { FirebaseForge } from "@/services/firebaseService";
 import { 
   ArrowLeft, 
   Loader2, 
@@ -12,7 +11,8 @@ import {
   Camera, 
   Globe, 
   Check, 
-  Sparkles 
+  Sparkles,
+  X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,41 +54,29 @@ export default function AddCourse() {
     }
 
     setLoading(true);
-    setProgress(10);
-
-    const interval = setInterval(() => {
-      setProgress(prev => (prev < 95 ? prev + 15 : prev));
-    }, 300);
+    setProgress(5);
 
     try {
-      const thumbnailUrl = await uploadFileToCloudinary(selectedThumb, 'courses/thumbnails');
-      setProgress(70);
-
-      const result = await uploadCourse({
+      // Direct Pure Firebase Forge
+      const result = await FirebaseForge.forgeCourse({
         title,
         description,
-        thumbnail: thumbnailUrl,
+        thumbnailFile: selectedThumb,
         teacher: teacher || "Academy Faculty",
-        price: price.startsWith('₹') ? price : `₹${price}`,
+        price,
         genre,
         targetCountry
-      });
-
-      clearInterval(interval);
+      }, (p) => setProgress(Math.max(5, Math.floor(p))));
 
       if (result.success) {
         setProgress(100);
-        toast({ title: "Curriculum Published", description: "Redirecting to Axis..." });
-        // Immediate redirection to main Admin panel axis
-        router.replace("/admin");
-      } else {
-        throw new Error(result.error);
+        toast({ title: "Curriculum Published", description: "Identity anchored to durable cloud hub." });
+        setTimeout(() => router.replace("/admin"), 800);
       }
     } catch (error: any) {
-      clearInterval(interval);
       setLoading(false);
       setProgress(0);
-      window.alert("Ingestion Failure: " + error.message);
+      window.alert("Forge Failure: " + error.message);
     }
   };
 
@@ -100,23 +88,23 @@ export default function AddCourse() {
         </Button>
         <div className="space-y-1">
           <h1 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Forge Track</h1>
-          <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Curriculum Architecture Hub</p>
+          <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em]">Pure Firebase Hub</p>
         </div>
       </header>
 
       <main className="max-w-2xl mx-auto">
         <Card className="p-8 md:p-10 border-none rounded-[3rem] bg-card shadow-2xl space-y-8 overflow-hidden relative">
           {loading && (
-            <div className="absolute inset-0 z-50 bg-card/90 backdrop-blur-sm flex flex-col items-center justify-center p-12 space-y-6">
+            <div className="absolute inset-0 z-50 bg-card/90 backdrop-blur-md flex flex-col items-center justify-center p-12 space-y-6">
                <div className="w-full space-y-4">
                   <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
-                    <span>Anchoring Logic...</span>
+                    <span>Transmitting Binary...</span>
                     <span>{progress}%</span>
                   </div>
                   <Progress value={progress} className="h-3 bg-secondary" />
                </div>
                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground animate-pulse text-center">
-                 Transmitting binary nodes to durable hub.<br /> Redirection imminent.
+                 Anchoring logic to Durable Firebase Axis.<br /> Redirecting in {Math.max(0, 10 - Math.floor(progress/10))}s.
                </p>
             </div>
           )}
@@ -125,13 +113,16 @@ export default function AddCourse() {
             <div 
               onClick={() => thumbInputRef.current?.click()}
               className={cn(
-                "aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex flex-col items-center justify-center cursor-pointer overflow-hidden group transition-all",
+                "aspect-video bg-secondary rounded-[2rem] border-2 border-dashed border-border flex flex-col items-center justify-center cursor-pointer overflow-hidden group transition-all relative",
                 selectedThumb && "border-primary/50 bg-primary/5"
               )}
             >
               <input type="file" ref={thumbInputRef} className="hidden" accept="image/*" onChange={(e) => setSelectedThumb(e.target.files?.[0] || null)} />
               {selectedThumb ? (
-                <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" />
+                <>
+                  <img src={URL.createObjectURL(selectedThumb)} className="w-full h-full object-cover" />
+                  <button onClick={(e) => { e.stopPropagation(); setSelectedThumb(null); }} className="absolute top-4 right-4 bg-black/60 p-2 rounded-full text-white"><X className="w-4 h-4" /></button>
+                </>
               ) : (
                 <div className="text-center">
                   <Camera className="mx-auto mb-2 text-muted-foreground group-hover:text-primary transition-colors" />
